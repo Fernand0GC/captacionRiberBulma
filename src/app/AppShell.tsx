@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { Link, Outlet, useRouterState } from '@tanstack/react-router'
 import {
   MdDashboard,
+  MdInsights,
   MdPeopleAlt,
   MdSwapHoriz,
   MdFlag,
@@ -57,6 +58,7 @@ const MANAGE_NAV: NavItem[] = [
   { to: '/repartir', label: 'Repartir', icon: <MdSwapHoriz />, roles: MANAGER_ROLES },
   { to: '/planificacion', label: 'Planificación', icon: <MdEventNote />, roles: MANAGER_ROLES },
   { to: '/metas', label: 'Metas', icon: <MdFlag />, roles: MANAGER_ROLES },
+  { to: '/rendimiento', label: 'Rendimiento', icon: <MdInsights />, roles: MANAGER_ROLES },
   { to: '/equipo', label: 'Mi equipo', icon: <MdGroups />, roles: MANAGER_ROLES },
   { to: '/referidos', label: 'Referidos', icon: <MdShare />, allow: canSeeReferrals },
   {
@@ -78,6 +80,7 @@ const FIELD_NAV: NavItem[] = [
   // Organización (spec 003): el supervisor la gestiona; el auxiliar ve solo lo suyo; la volantera no la ve.
   { to: '/planificacion', label: 'Planificación', icon: <MdEventNote />, roles: ['field_supervisor'] },
   { to: '/metas', label: 'Metas', icon: <MdFlag />, roles: ['field_supervisor'] },
+  { to: '/rendimiento', label: 'Rendimiento', icon: <MdInsights />, roles: ['field_supervisor'] },
   { to: '/planificacion', label: 'Mi plan', icon: <MdEventNote />, roles: ['field_assistant'] },
   // Cobros (spec 006): solo esta pantalla.
   {

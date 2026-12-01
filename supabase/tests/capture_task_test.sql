@@ -24,6 +24,12 @@ select (now() at time zone 'America/La_Paz')::date as today,
        (select id from public.channels where name = 'Messenger') as o_messenger,
        (select id from public.channels where name = 'Tienda') as o_tienda;
 grant select on k to authenticated;
+-- Lo que la auxiliar ya tenía sin tarea en el rango (datos locales de otras pruebas): la prueba suma sobre eso.
+create temp table base_sin_tarea as
+select count(*)::int as n from public.prospects p, k
+where p.created_by = '00000000-0000-4000-8000-000000000004' and p.status = 'active' and p.assignment_id is null
+  and (p.client_created_at at time zone 'America/La_Paz')::date between k.today - 1 and k.today;
+grant select on base_sin_tarea to authenticated;
 
 -- Tareas de hoy en Verdolago (insertadas directo: la Planificación no es lo que se prueba acá).
 create temp table t (name text, id uuid);
@@ -174,7 +180,7 @@ select is((select (x ->> 'marked_sales')::int from qa),
 select is((select (x ->> 'tasks_with_goal')::int || '/' || (x ->> 'tasks_with_result')::int from qa), '2/1',
   'RF-07: tareas con meta antes de hoy y cuántas con resultado');
 select is((select (e ->> 'captures')::int from qa, jsonb_array_elements(x -> 'without_task') e
-           where e ->> 'profile_id' = '00000000-0000-4000-8000-000000000004'), 5,
+           where e ->> 'profile_id' = '00000000-0000-4000-8000-000000000004'), (select n + 5 from base_sin_tarea),
   'RF-07: la auxiliar registró 5 sin tarea en el rango (Cuatro, Once, Cinco, Seis y Siete)');
 
 select tests.login_as('00000000-0000-4000-8000-000000000006');

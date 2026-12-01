@@ -209,6 +209,12 @@ const goalsLayout = createRoute({
     </RequireRole>
   ),
 })
+const performanceRoute = createRoute({
+  getParentRoute: () => goalsLayout,
+  path: '/rendimiento',
+  component: lazyRouteComponent(() => import('@/features/performance/PerformancePage'), 'PerformancePage'),
+})
+
 const goalsRoute = createRoute({
   getParentRoute: () => goalsLayout,
   path: '/metas',
@@ -294,7 +300,7 @@ const routeTree = rootRoute.addChildren([
     mineLayout.addChildren([mineRoute]),
     clientLayout.addChildren([clientRoute]),
     planningLayout.addChildren([planningRoute, planningHistoryRoute]),
-    goalsLayout.addChildren([goalsRoute]),
+    goalsLayout.addChildren([goalsRoute, performanceRoute]),
     verifyLayout.addChildren([verifySharesRoute]),
     permissionsLayout.addChildren([permissionsRoute]),
     manageLayout.addChildren([

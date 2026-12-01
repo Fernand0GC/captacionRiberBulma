@@ -129,7 +129,7 @@ describe('performanceAlerts', () => {
     ]
     const out = performanceAlerts(rows, today, [{ branch_name: 'VERDOLAGO', per_day: 1 }])
     expect(out.map((a) => a.kind)).toEqual(['abandoned_winner', 'dropping', 'pace'])
-    expect(out[0].text).toContain('Volantes: 6 ventas')
-    expect(out[0].text).toContain('hace 15 días')
+    expect(out[0]?.text).toContain('Volantes: 6 ventas')
+    expect(out[0]?.text).toContain('hace 15 días')
   })
 })

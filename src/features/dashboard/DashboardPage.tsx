@@ -12,7 +12,9 @@ import { useDataQuality, useMetrics } from './api'
 import { laPazDate } from '@/lib/dates'
 import { qualityAlerts } from './qualityAlerts'
 import { useDailyReport } from '@/features/monitoring/api'
-import { useGoalsForDay } from '@/features/goals/api'
+import { usePerformance } from '@/features/performance/api'
+import { monthlyPace, performanceAlerts, shortDate } from '@/features/performance/logic'
+import { useMonthly, useGoalsForDay } from '@/features/goals/api'
 import { GoalProgress } from '@/features/goals/GoalProgress'
 import { todaySubtitle } from '@/features/goals/logic'
 import { Card, DayColumns, HBars, InlineBar, StatTile } from './charts'
@@ -54,6 +56,11 @@ export function DashboardPage() {
   const qualityTo = laPazDate(new Date(today.getTime() - 86400000))
   const quality = useDataQuality(qualityFrom, qualityTo, branch)
   const alerts = qualityAlerts(quality.data ?? [])
+  const performanceTo = laPazDate(today)
+  const performanceFrom = laPazDate(new Date(today.getTime() - 29 * 86400000))
+  const performance = usePerformance(performanceFrom, performanceTo, branch)
+  const monthly = useMonthly(`${performanceTo.slice(0, 7)}-01`, branch)
+  const performanceNotices = performanceAlerts(performance.data?.rows ?? [], performanceTo, monthlyPace(monthly.data ?? []))
   const hasGoals = !!goals.data && Object.values(goals.data.goals).some((v) => v !== null)
   const k = m.data?.kpis
   const branchName = isGlobal
@@ -135,6 +142,21 @@ export function DashboardPage() {
             ))}
           </ul>
         ) : <p className="text-ink/70">Datos al día ✓</p>}
+      </Card>
+
+      <Card title="Rendimiento por canal" subtitle="Últimos 30 días">
+        {performance.isError ? <p role="alert" className="text-rb-red">No se pudo cargar el rendimiento.</p>
+          : !performance.data ? <p className="text-ink/45">Cargando…</p>
+          : !performance.data.mature ? <p className="text-gold-dark">En maduración hasta el {shortDate(performance.data.mature_from)}</p>
+          : <>
+            {monthly.isError && <p role="alert" className="text-rb-red">No se pudo cargar el ritmo de la meta mensual.</p>}
+            {performanceNotices.length ? <ul className="flex flex-col gap-3 text-sm">
+              {performanceNotices.slice(0, 5).map((alert, i) => <li key={i} className={`rounded-xl p-3 ${alert.severity === 'high' ? 'bg-rb-red/10 text-rb-red' : alert.severity === 'medium' ? 'bg-gold/10 text-gold-dark' : 'bg-ink/5 text-ink'}`}>
+                {alert.severity === 'high' ? '🔴' : alert.severity === 'medium' ? '🟠' : '🔵'} {alert.text}
+              </li>)}
+            </ul> : <p className="text-ink/60">Sin alertas</p>}
+          </>}
+        <Link to="/rendimiento" className="inline-flex min-h-11 items-center font-semibold text-gold-dark underline">Ver Rendimiento</Link>
       </Card>
 
       {m.isError ? (

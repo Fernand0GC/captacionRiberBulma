@@ -1,6 +1,12 @@
 # Spec 043 · Rendimiento por canal (qué actividad produce ventas)
 
-- Estado: **En desarrollo** (rama `feat/043-rendimiento-canal`, sale de `feat/042-captacion-tarea`; sin push).
+- Estado: **Implementada en local 2026-12-01** (rama `feat/043-rendimiento-canal`, sale de `feat/042-captacion-tarea`;
+  sin push). Evidencia: pgTAP `channel_performance_test.sql` 22/22; batería completa igual que antes (solo los 6
+  archivos que ya fallaban); Vitest 504/504; tsc y eslint limpios; migración reaplicada dos veces; navegador 15/15
+  (encargada, gerente, supervisor, volantera, Panel, 360 px). Pendiente: producción (Fer) junto con 041 y 042; validar
+  umbrales con ventas; los datos valen desde `capture_task_since() + 30` (el tablero lo avisa solo).
+- Cambios de prueba: `capture_task_test.sql` (042) cuenta los «sin tarea» sobre lo que ya había en la base local.
+- Decisión de Codex: el esfuerzo de una persona se reparte entre todas sus tareas del día y turno en el alcance.
 - Pedido: usuario, 2026-12-01: programarlo **hoy** y que las encargadas no lo tomen en cuenta hasta que los datos
   maduren (~1 mes). Decisiones aprobadas: (1) aviso automático de «datos en maduración» con fecha; (2) las alertas de
   rendimiento no salen en el Panel hasta esa fecha, pero se ven en el tablero como «preliminar». Ya acordado antes:
