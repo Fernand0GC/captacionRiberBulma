@@ -1,0 +1,1 @@
+-- Spec 041: ventas del día cargadas a mano (mañana y tarde). Pendiente: la programa Codex.
