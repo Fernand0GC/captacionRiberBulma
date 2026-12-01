@@ -83,7 +83,9 @@
   time zone 'America/La_Paz')::date`; turno = `public.shift_for(p_client)`.
 - **RF-06** `submit_capture`: con **parches de texto** (no reescribir): calcula `v_task :=
   public._capture_task(v_uid, v_branch, v_client, <canal del payload>, nullif(p ->> 'assignment_id', '')::uuid)`
-  (un `assignment_id` mal formado cuenta como null, no da error) y lo inserta en `assignment_id`. Idempotencia igual.
+  (un `assignment_id` mal formado cuenta como null, no da error) y lo inserta en `assignment_id`. Si el payload trae
+  `no_task: true` («Ninguna de estas»), `v_task` es null sin inferir nada (corrección del paso 1, visto por Codex).
+  Idempotencia igual.
 - **RF-07** `public.data_quality_alerts(p_from date, p_to date, p_branch smallint default null) returns jsonb`:
   `is_manager()` y `scoped_branch(p_branch)` como `monthly_goals_progress`. Por sucursal activa del alcance:
   `branch_id`, `branch_name`, `manual_sales` (suma `daily_sales.units` en el rango), `marked_sales` (prospectos activos
@@ -108,7 +110,8 @@
 - **RF-10** `CaptureForm`: debajo del origen, si `pickTask` da `choose`: grupo «¿De qué tarea vino?» (botones con
   `taskLabel`, `aria-pressed`, más «Ninguna de estas»), con `preselected` marcada; si el origen cambia y la persona no
   tocó la elección, se recalcula. Obligatorio elegir para guardar en `choose`. En `auto` no se muestra nada (se manda
-  esa). El payload suma `assignment_id?: string` (`CapturePayload`), null/ausente con «Ninguna de estas» o `none`.
+  esa). El payload suma `assignment_id?: string` y `no_task?: boolean` (`CapturePayload`): con «Ninguna de estas» manda
+  `no_task: true` y sin `assignment_id`; con `none` no manda ninguno de los dos (el servidor intenta vincular).
 - **RF-11** `src/features/dashboard/qualityAlerts.ts` (pruebas `tests/unit/qualityAlerts.test.ts`):
   `qualityAlerts(rows: QualityRow[]): { kind: 'unmarked_sales' | 'missing_results' | 'no_task'; severity: 'high' |
   'medium'; text: string }[]` con umbrales: ventas sin marcar si `manual_sales >= 5` y `marked_sales < manual_sales *
