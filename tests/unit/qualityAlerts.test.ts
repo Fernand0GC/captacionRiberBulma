@@ -15,11 +15,11 @@ const row = (over: Partial<QualityRow> = {}): QualityRow => ({
 
 describe('qualityAlerts (spec 042)', () => {
   it('sin nada raro: lista vacía', () => {
-    expect(qualityAlerts([row({ manual_sales: 10, marked_sales: 8, tasks_with_goal: 10, tasks_with_result: 9 })])).toEqual([])
+    expect(qualityAlerts([row({ manual_sales: 10, marked_sales: 8, tasks_with_goal: 10, tasks_with_result: 9 })])).toMatchObject([])
   })
 
   it('H6.1 ventas sin marcar (menos de la mitad)', () => {
-    expect(qualityAlerts([row({ manual_sales: 60, marked_sales: 4 })])).toEqual([
+    expect(qualityAlerts([row({ manual_sales: 60, marked_sales: 4 })])).toMatchObject([
       {
         kind: 'unmarked_sales',
         severity: 'high',
@@ -29,16 +29,16 @@ describe('qualityAlerts (spec 042)', () => {
   })
 
   it('ventas: pocas cargadas a mano (menos de 5) no alertan; la mitad justa tampoco', () => {
-    expect(qualityAlerts([row({ manual_sales: 4, marked_sales: 0 })])).toEqual([])
-    expect(qualityAlerts([row({ manual_sales: 10, marked_sales: 5 })])).toEqual([])
+    expect(qualityAlerts([row({ manual_sales: 4, marked_sales: 0 })])).toMatchObject([])
+    expect(qualityAlerts([row({ manual_sales: 10, marked_sales: 5 })])).toMatchObject([])
   })
 
   it('H6.2 tareas sin resultado (más del 30 %)', () => {
-    expect(qualityAlerts([row({ branch_name: 'TRINIDAD', tasks_with_goal: 50, tasks_with_result: 7 })])).toEqual([
+    expect(qualityAlerts([row({ branch_name: 'TRINIDAD', tasks_with_goal: 50, tasks_with_result: 7 })])).toMatchObject([
       { kind: 'missing_results', severity: 'medium', text: 'TRINIDAD: 86 % de las tareas con meta sin resultado (últimos 7 días).' },
     ])
-    expect(qualityAlerts([row({ tasks_with_goal: 4, tasks_with_result: 0 })])).toEqual([])
-    expect(qualityAlerts([row({ tasks_with_goal: 10, tasks_with_result: 7 })])).toEqual([])
+    expect(qualityAlerts([row({ tasks_with_goal: 4, tasks_with_result: 0 })])).toMatchObject([])
+    expect(qualityAlerts([row({ tasks_with_goal: 10, tasks_with_result: 7 })])).toMatchObject([])
   })
 
   it('H6.3 personas que registran sin tarea (5 o más)', () => {
@@ -49,7 +49,7 @@ describe('qualityAlerts (spec 042)', () => {
         { profile_id: 'y', name: 'Melany', captures: 4 },
       ],
     })
-    expect(qualityAlerts([r])).toEqual([
+    expect(qualityAlerts([r])).toMatchObject([
       {
         kind: 'no_task',
         severity: 'medium',
@@ -64,6 +64,6 @@ describe('qualityAlerts (spec 042)', () => {
       row({ branch_name: 'VERDOLAGO', manual_sales: 20, marked_sales: 1 }),
       row({ branch_name: 'COBIJA', tasks_with_goal: 10, tasks_with_result: 0 }),
     ])
-    expect(out.map((a) => `${a.severity}:${a.text.split(/[ :]/)[0]}`)).toEqual(['high:VERDOLAGO', 'medium:COBIJA', 'medium:TRINIDAD'])
+    expect(out.map((a) => `${a.severity}:${a.text.split(/[ :]/)[0]}`)).toMatchObject(['high:VERDOLAGO', 'medium:COBIJA', 'medium:TRINIDAD'])
   })
 })

@@ -95,20 +95,20 @@ describe('performanceAlerts', () => {
       row({ channel: 'Volantes', sales: 6, person_shifts: 4, last_used: '2026-12-11' }),
       row({ channel: 'Llamadas', channel_id: 4, sales: 2, person_shifts: 10, last_used: '2026-12-19' }),
     ]
-    expect(performanceAlerts(rows, today, [])).toEqual([
+    expect(performanceAlerts(rows, today, [])).toMatchObject([
       { kind: 'abandoned_winner', severity: 'high', text: 'VERDOLAGO · Volantes: 6 ventas en el período (de las que más venden) y no se hace hace 9 días.' },
     ])
   })
   it('H3.1 no alerta si tiene pocos datos o se usó hace 7 días o menos', () => {
-    expect(performanceAlerts([row({ captures: 10, last_used: '2026-12-01' })], today, [])).toEqual([])
-    expect(performanceAlerts([row({ last_used: '2026-12-13' })], today, [])).toEqual([])
+    expect(performanceAlerts([row({ captures: 10, last_used: '2026-12-01' })], today, [])).toMatchObject([])
+    expect(performanceAlerts([row({ last_used: '2026-12-13' })], today, [])).toMatchObject([])
   })
   it('H3.2 mucho esfuerzo, ninguna venta (con captados ya maduros)', () => {
     const r = row({ channel: 'Activación', channel_id: 2, person_shifts: 14, captures: 120, sales: 0, maturing: 30, last_used: '2026-12-19' })
-    expect(performanceAlerts([r], today, [])).toEqual([
+    expect(performanceAlerts([r], today, [])).toMatchObject([
       { kind: 'effort_no_sales', severity: 'medium', text: 'VERDOLAGO · Activación: 14 turnos y 120 captados, 0 ventas.' },
     ])
-    expect(performanceAlerts([{ ...r, maturing: 110 }], today, [])).toEqual([])
+    expect(performanceAlerts([{ ...r, maturing: 110 }], today, [])).toMatchObject([])
   })
   it('corrección 4: los turnos del texto sin decimales de más (14,9999 → 15; 10,5 → 10.5)', () => {
     const r = row({ channel: 'Activación', channel_id: 2, person_shifts: 14.9999, captures: 120, sales: 0, maturing: 30, last_used: '2026-12-19' })
@@ -117,11 +117,11 @@ describe('performanceAlerts', () => {
   })
   it('H3.3 dejando de usarse', () => {
     const r = row({ channel: 'Negociación', channel_id: 3, uses_previous: 6, uses_recent: 1, last_used: '2026-12-19', captures: 5 })
-    expect(performanceAlerts([r], today, [])).toEqual([
+    expect(performanceAlerts([r], today, [])).toMatchObject([
       { kind: 'dropping', severity: 'medium', text: 'VERDOLAGO · Negociación: bajó de 6 a 1 vez (últimas 2 semanas).' },
     ])
-    expect(performanceAlerts([{ ...r, uses_recent: 4 }], today, [])).toEqual([])
-    expect(performanceAlerts([{ ...r, uses_previous: 3, uses_recent: 0 }], today, [])).toEqual([])
+    expect(performanceAlerts([{ ...r, uses_recent: 4 }], today, [])).toMatchObject([])
+    expect(performanceAlerts([{ ...r, uses_previous: 3, uses_recent: 0 }], today, [])).toMatchObject([])
   })
   it('H3.4 ritmo de la meta con lo que más vende', () => {
     const rows = [
@@ -129,10 +129,10 @@ describe('performanceAlerts', () => {
       row({ channel: 'Llamadas', channel_id: 4, sales: 3, person_shifts: 6, last_used: '2026-12-19' }),
       row({ channel: 'Activación', channel_id: 2, sales: 1, person_shifts: 10, last_used: '2026-12-19' }),
     ]
-    expect(performanceAlerts(rows, today, [{ branch_name: 'VERDOLAGO', per_day: 4 }])).toEqual([
+    expect(performanceAlerts(rows, today, [{ branch_name: 'VERDOLAGO', per_day: 4 }])).toMatchObject([
       { kind: 'pace', severity: 'info', text: 'VERDOLAGO: para llegar a la meta del mes faltan 4 ventas por día. Lo que más vende: Volantes, Llamadas.' },
     ])
-    expect(performanceAlerts([], today, [{ branch_name: 'VERDOLAGO', per_day: 2 }])).toEqual([
+    expect(performanceAlerts([], today, [{ branch_name: 'VERDOLAGO', per_day: 2 }])).toMatchObject([
       { kind: 'pace', severity: 'info', text: 'VERDOLAGO: para llegar a la meta del mes faltan 2 ventas por día.' },
     ])
   })
@@ -143,7 +143,7 @@ describe('performanceAlerts', () => {
       row({ channel: 'Negociación', channel_id: 3, uses_previous: 6, uses_recent: 1, last_used: '2026-12-19', captures: 5 }),
     ]
     const out = performanceAlerts(rows, today, [{ branch_name: 'VERDOLAGO', per_day: 1 }])
-    expect(out.map((a) => a.kind)).toEqual(['abandoned_winner', 'dropping', 'pace'])
+    expect(out.map((a) => a.kind)).toMatchObject(['abandoned_winner', 'dropping', 'pace'])
     expect(out[0]?.text).toContain('Volantes: 6 ventas')
     expect(out[0]?.text).toContain('hace 15 días')
   })

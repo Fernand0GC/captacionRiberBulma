@@ -1,0 +1,1 @@
+-- Spec 044: suscripciones a avisos del navegador y alcance sin sesión para el envío. Pendiente: la programa Codex.
