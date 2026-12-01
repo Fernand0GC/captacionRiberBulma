@@ -1,0 +1,1 @@
+-- Spec 042: cada cliente dice de qué tarea vino + alertas de calidad de datos. Pendiente: la programa Codex.
