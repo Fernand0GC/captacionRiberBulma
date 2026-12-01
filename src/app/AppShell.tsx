@@ -42,7 +42,12 @@ type NavItem = {
 }
 
 // Permisos por persona (spec 029): en los dos menús, porque Sistemas puede estar actuando como alguien de campo.
-const PERMISSIONS_NAV: NavItem = { to: '/permisos', label: 'Permisos', icon: <MdKey />, allow: canGrantPermissions }
+const PERMISSIONS_NAV: NavItem = {
+  to: '/permisos',
+  label: 'Permisos',
+  icon: <MdKey />,
+  allow: canGrantPermissions,
+}
 
 // Una sola app para todos los roles: cada uno ve solo sus secciones. Gestión primero para quien gestiona;
 // para el personal de campo, Mis contactos primero (si hace seguimiento) y luego Registrar.
@@ -72,6 +77,7 @@ const FIELD_NAV: NavItem[] = [
   { to: '/mis-registros', label: 'Mis registros', icon: <MdListAlt />, roles: ['field_assistant'] },
   // Organización (spec 003): el supervisor la gestiona; el auxiliar ve solo lo suyo; la volantera no la ve.
   { to: '/planificacion', label: 'Planificación', icon: <MdEventNote />, roles: ['field_supervisor'] },
+  { to: '/metas', label: 'Metas', icon: <MdFlag />, roles: ['field_supervisor'] },
   { to: '/planificacion', label: 'Mi plan', icon: <MdEventNote />, roles: ['field_assistant'] },
   // Cobros (spec 006): solo esta pantalla.
   {

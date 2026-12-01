@@ -1,6 +1,8 @@
 # Spec 041 · Ventas del día cargadas a mano (mañana y tarde) en Metas
 
-- Estado: **En desarrollo** (rama `feat/041-ventas-manuales`)
+- Estado: **Implementada en local 2026-12-01** (rama `feat/041-ventas-manuales`, sin push). Evidencia: pgTAP
+  `daily_sales_test.sql` 33/33 y metas 48/48 sin cambios; Vitest 466/466; tsc y eslint limpios; navegador 20/20
+  (encargada, supervisor, jefe de ventas, 360 px). Pendiente: validar con ventas y publicar (Fer).
 - Pedido: usuario, 2026-12-01. Decisiones A–E aprobadas el mismo día.
 - Origen: la encargada hoy reporta por WhatsApp con este formato:
 
@@ -138,6 +140,10 @@ Escenarios:
 - ¿La meta mensual se pone también separada en crédito y contado? (hoy: una por línea).
 
 ## Nota para Fer
+
+- Archivos de app: `src/features/goals/*` (nuevos `sales.ts`, `DailySalesTab.tsx`, `styles.ts`), `src/lib/errors.ts`
+  (`day_closed`), `src/app/router.tsx` (layout de `/metas` admite supervisor), `src/app/AppShell.tsx` (menú del supervisor).
+- Orden: migraciones primero, push después. Sin variables de entorno nuevas.
 
 - Migraciones en orden: `20261201000100_small_appliances_line.sql` y luego `20261201000200_daily_sales.sql`
   (archivos separados a propósito). Revisión previa: md5 de `monthly_goals_progress`.

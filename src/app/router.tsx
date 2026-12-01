@@ -1,4 +1,11 @@
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  Outlet,
+  redirect,
+} from '@tanstack/react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { SsoLanding } from '@/features/auth/SsoLanding'
 import { canGrantPermissions, canSeeReferrals } from '@/features/auth/access'
@@ -7,6 +14,7 @@ import {
   FOLLOWUP_ROLES,
   MANAGER_ROLES,
   ORG_VIEW_ROLES,
+  ORG_MANAGE_ROLES,
   ROLE_LABEL,
   VERIFY_SHARES_ROLES,
   type AppRole,
@@ -36,10 +44,15 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/login',
   // ?sso=<motivo>: falla del ingreso con la cuenta única (specs/002-cuenta-unica-portal).
-  validateSearch: (s: Record<string, unknown>): { sso?: string } => (typeof s.sso === 'string' ? { sso: s.sso } : {}),
+  validateSearch: (s: Record<string, unknown>): { sso?: string } =>
+    typeof s.sso === 'string' ? { sso: s.sso } : {},
   component: LoginPage,
 })
-const ssoLandingRoute = createRoute({ getParentRoute: () => rootRoute, path: '/ingreso-unico', component: SsoLanding })
+const ssoLandingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/ingreso-unico',
+  component: SsoLanding,
+})
 
 // Marco único (barra lateral / barra superior) para todas las secciones.
 const shellLayout = createRoute({
@@ -61,8 +74,16 @@ const captureLayout = createRoute({
     </RequireRole>
   ),
 })
-const registerRoute = createRoute({ getParentRoute: () => captureLayout, path: '/registrar', component: RegisterHome })
-const registerNewRoute = createRoute({ getParentRoute: () => captureLayout, path: '/registrar/nuevo', component: CaptureForm })
+const registerRoute = createRoute({
+  getParentRoute: () => captureLayout,
+  path: '/registrar',
+  component: RegisterHome,
+})
+const registerNewRoute = createRoute({
+  getParentRoute: () => captureLayout,
+  path: '/registrar/nuevo',
+  component: CaptureForm,
+})
 
 const followupLayout = createRoute({
   getParentRoute: () => shellLayout,
@@ -178,8 +199,18 @@ const dashboardRoute = createRoute({
   component: lazyRouteComponent(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage'),
 })
 
+// spec 041: el supervisor entra solo a Ventas del día.
+const goalsLayout = createRoute({
+  getParentRoute: () => shellLayout,
+  id: 'goals',
+  component: () => (
+    <RequireRole roles={ORG_MANAGE_ROLES}>
+      <ManagedOutlet />
+    </RequireRole>
+  ),
+})
 const goalsRoute = createRoute({
-  getParentRoute: () => manageLayout,
+  getParentRoute: () => goalsLayout,
   path: '/metas',
   component: lazyRouteComponent(() => import('@/features/goals/GoalsPage'), 'GoalsPage'),
 })
@@ -263,9 +294,17 @@ const routeTree = rootRoute.addChildren([
     mineLayout.addChildren([mineRoute]),
     clientLayout.addChildren([clientRoute]),
     planningLayout.addChildren([planningRoute, planningHistoryRoute]),
+    goalsLayout.addChildren([goalsRoute]),
     verifyLayout.addChildren([verifySharesRoute]),
     permissionsLayout.addChildren([permissionsRoute]),
-    manageLayout.addChildren([dashboardRoute, manageRoute, distributeRoute, goalsRoute, teamRoute, referralsLayout.addChildren([referralsRoute]), adminLayout.addChildren([usersRoute, catalogRoute])]),
+    manageLayout.addChildren([
+      dashboardRoute,
+      manageRoute,
+      distributeRoute,
+      teamRoute,
+      referralsLayout.addChildren([referralsRoute]),
+      adminLayout.addChildren([usersRoute, catalogRoute]),
+    ]),
   ]),
 ])
 

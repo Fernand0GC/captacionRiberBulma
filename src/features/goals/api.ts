@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
+import type { SalesLine, SalesUnits } from './sales'
 
 export type GoalKey = 'captures' | 'contacts' | 'potential' | 'sales'
 export type ShownGoalKey = GoalKey | 'shares'
@@ -25,9 +26,12 @@ export type Override = GoalSet & { day: string; note: string | null }
 export type MonthlyRow = {
   branch_id: number
   branch_name: string
-  line: 'phones' | 'appliances'
+  line: SalesLine
   goal: number | null
   sales: number
+  sales_credit: number
+  sales_cash: number
+  system_sales: number
   remaining: number
   days_left: number
   daily_target: number | null
@@ -41,7 +45,6 @@ export const GOAL_LABEL: Record<ShownGoalKey, string> = {
   shares: 'Compartidas',
 }
 export const GOAL_KEYS: GoalKey[] = ['captures', 'contacts', 'potential', 'sales']
-export const LINE_LABEL = { phones: 'CELULARES', appliances: 'ELECTROS' } as const
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args)
@@ -61,7 +64,10 @@ export function useDailyConfig(branch: number | undefined) {
   return useQuery({
     queryKey: ['goals', 'config', branch],
     enabled: branch !== undefined,
-    queryFn: () => rpc<{ base: (GoalSet & { updated_at: string }) | null; overrides: Override[] }>('daily_goals_config', { p_branch: branch }),
+    queryFn: () =>
+      rpc<{ base: (GoalSet & { updated_at: string }) | null; overrides: Override[] }>('daily_goals_config', {
+        p_branch: branch,
+      }),
   })
 }
 
@@ -77,6 +83,41 @@ export function useGoalMutation<V>(fn: string, toArgs: (v: V) => Record<string, 
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (v: V) => rpc<void>(fn, toArgs(v)),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['goals'] }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['goals'] })
+    },
   })
+}
+
+export type SalesShift = 'morning' | 'afternoon'
+export type DailySalesShift = {
+  units: SalesUnits
+  total: number
+  created_by_name: string
+  created_at: string
+  updated_by_name: string
+  updated_at: string
+}
+export type DailySales = {
+  day: string
+  branch_id: number
+  can_edit: boolean
+  shifts: Record<SalesShift, DailySalesShift | null>
+  month: Record<SalesLine, { credit: number; cash: number }>
+}
+
+export function useDailySales(branch: number, day: string) {
+  return useQuery({
+    queryKey: ['goals', 'daily-sales', branch, day],
+    queryFn: () => rpc<DailySales>('daily_sales_get', { p_branch: branch, p_day: day }),
+  })
+}
+
+export function useSaveDailySales(branch: number, day: string) {
+  return useGoalMutation<{ shift: SalesShift; units: SalesUnits | null }>('daily_sales_save', (v) => ({
+    p_branch: branch,
+    p_day: day,
+    p_shift: v.shift,
+    p_units: v.units,
+  }))
 }

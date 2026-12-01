@@ -13,7 +13,6 @@ import { useToast } from '@/ui/Toast'
 import {
   GOAL_KEYS,
   GOAL_LABEL,
-  LINE_LABEL,
   useDailyConfig,
   useGoalMutation,
   useGoalsForDay,
@@ -22,16 +21,30 @@ import {
   type GoalSet,
 } from './api'
 import { GoalProgress } from './GoalProgress'
+import { DailySalesTab } from './DailySalesTab'
+import { SALES_LINE_LABEL } from './sales'
+import { inputCls } from './styles'
 import { channelBreakdown, shownGoalKeys, todaySubtitle } from './logic'
 
 const EMPTY: GoalSet = { captures: null, contacts: null, potential: null, sales: null }
-const inputCls = 'min-h-11 w-full rounded-xl border border-ink/15 bg-white px-3 text-lg tabular-nums outline-none focus:border-gold focus:ring-4 focus:ring-gold/20'
 
-function GoalInputs({ value, onChange, idPrefix }: { value: GoalSet; onChange: (v: GoalSet) => void; idPrefix: string }) {
+function GoalInputs({
+  value,
+  onChange,
+  idPrefix,
+}: {
+  value: GoalSet
+  onChange: (v: GoalSet) => void
+  idPrefix: string
+}) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {GOAL_KEYS.map((k: GoalKey) => (
-        <label key={k} className="flex flex-col gap-1 text-sm font-semibold text-ink/70" htmlFor={`${idPrefix}-${k}`}>
+        <label
+          key={k}
+          className="flex flex-col gap-1 text-sm font-semibold text-ink/70"
+          htmlFor={`${idPrefix}-${k}`}
+        >
           {GOAL_LABEL[k]}
           <input
             id={`${idPrefix}-${k}`}
@@ -57,11 +70,14 @@ function DailyTab({ branch }: { branch: number }) {
   const todayGoals = useGoalsForDay(branch)
   const breakdown = channelBreakdown(todayGoals.data?.by_channel ?? [])
   const setBase = useGoalMutation<GoalSet>('set_daily_base', (g) => ({ p_branch: branch, g }))
-  const setOverride = useGoalMutation<{ day: string; g: (GoalSet & { note?: string }) | null }>('set_daily_override', (v) => ({
-    p_branch: branch,
-    p_day: v.day,
-    g: v.g,
-  }))
+  const setOverride = useGoalMutation<{ day: string; g: (GoalSet & { note?: string }) | null }>(
+    'set_daily_override',
+    (v) => ({
+      p_branch: branch,
+      p_day: v.day,
+      g: v.g,
+    }),
+  )
 
   const [base, setBaseVal] = useState<GoalSet | null>(null)
   const [day, setDay] = useState(today)
@@ -105,15 +121,25 @@ function DailyTab({ branch }: { branch: number }) {
                 <caption className="pb-2 text-left font-semibold">Por canal</caption>
                 <thead>
                   <tr className="border-b border-ink/10 text-ink/50">
-                    {['Canal', 'Meta', 'Captados', '%', ...(breakdown.showShares ? ['Meta compart.', 'Compartidas'] : [])].map((heading) => (
-                      <th key={heading} scope="col" className="py-2 pr-3 font-semibold">{heading}</th>
+                    {[
+                      'Canal',
+                      'Meta',
+                      'Captados',
+                      '%',
+                      ...(breakdown.showShares ? ['Meta compart.', 'Compartidas'] : []),
+                    ].map((heading) => (
+                      <th key={heading} scope="col" className="py-2 pr-3 font-semibold">
+                        {heading}
+                      </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {breakdown.rows.map((row) => (
                     <tr key={row.channel} className="border-b border-ink/5">
-                      <th scope="row" className="py-2 pr-3 font-normal">{row.channel}</th>
+                      <th scope="row" className="py-2 pr-3 font-normal">
+                        {row.channel}
+                      </th>
                       <td className="py-2 pr-3">{row.goal}</td>
                       <td className="py-2 pr-3">{row.result}</td>
                       <td className="py-2 pr-3">{row.pct}</td>
@@ -124,7 +150,9 @@ function DailyTab({ branch }: { branch: number }) {
                 </tbody>
                 <tfoot>
                   <tr className="font-bold">
-                    <th scope="row" className="py-2 pr-3">{breakdown.total.channel}</th>
+                    <th scope="row" className="py-2 pr-3">
+                      {breakdown.total.channel}
+                    </th>
                     <td className="py-2 pr-3">{breakdown.total.goal}</td>
                     <td className="py-2 pr-3">{breakdown.total.result}</td>
                     <td className="py-2 pr-3">{breakdown.total.pct}</td>
@@ -134,41 +162,81 @@ function DailyTab({ branch }: { branch: number }) {
                 </tfoot>
               </table>
             </div>
-            <Link to="/planificacion" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2">
+            <Link
+              to="/planificacion"
+              className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2"
+            >
               Ver detalle en Planificación
             </Link>
           </div>
         )}
       </Card>
 
-      <Card title="Meta base" subtitle="Se aplica todos los días. Deja vacío lo que no tenga meta. Si el día tiene Planificación, la meta de Captaciones sale de ahí.">
+      <Card
+        title="Meta base"
+        subtitle="Se aplica todos los días. Deja vacío lo que no tenga meta. Si el día tiene Planificación, la meta de Captaciones sale de ahí."
+      >
         <GoalInputs idPrefix="base" value={baseValue} onChange={setBaseVal} />
         <div>
-          <Button disabled={setBase.isPending} onClick={() => void run((async () => {
-            await setBase.mutateAsync(baseValue)
-            setBaseVal(null)
-          })(), '✓ Meta base guardada')}>
+          <Button
+            disabled={setBase.isPending}
+            onClick={() =>
+              void run(
+                (async () => {
+                  await setBase.mutateAsync(baseValue)
+                  setBaseVal(null)
+                })(),
+                '✓ Meta base guardada',
+              )
+            }
+          >
             Guardar meta base
           </Button>
         </div>
       </Card>
 
-      <Card title="Ajustar un día" subtitle="Para un día puntual (feria, feriado, campaña). Reemplaza la base solo ese día.">
+      <Card
+        title="Ajustar un día"
+        subtitle="Para un día puntual (feria, feriado, campaña). Reemplaza la base solo ese día."
+      >
         <label className="flex max-w-xs flex-col gap-1 text-sm font-semibold text-ink/70">
           Día
-          <input type="date" value={day} min={today} onChange={(e) => e.target.value && setDay(e.target.value)} className={inputCls} />
+          <input
+            type="date"
+            value={day}
+            min={today}
+            onChange={(e) => e.target.value && setDay(e.target.value)}
+            className={inputCls}
+          />
         </label>
         <GoalInputs idPrefix="adj" value={adj ?? EMPTY} onChange={setAdj} />
         <label className="flex flex-col gap-1 text-sm font-semibold text-ink/70">
           Motivo <span className="font-normal text-ink/40">(opcional)</span>
-          <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Ej.: Feria del barrio" className={inputCls} />
+          <input
+            value={note}
+            maxLength={200}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Ej.: Feria del barrio"
+            className={inputCls}
+          />
         </label>
         <div className="flex flex-wrap gap-2">
-          <Button disabled={setOverride.isPending} onClick={() => void run(setOverride.mutateAsync({ day, g: { ...(adj ?? EMPTY), note } }), '✓ Ajuste guardado')}>
+          <Button
+            disabled={setOverride.isPending}
+            onClick={() =>
+              void run(setOverride.mutateAsync({ day, g: { ...(adj ?? EMPTY), note } }), '✓ Ajuste guardado')
+            }
+          >
             Guardar ajuste
           </Button>
           {existing && (
-            <Button variant="secondary" disabled={setOverride.isPending} onClick={() => void run(setOverride.mutateAsync({ day, g: null }), 'Ajuste quitado: vuelve la base')}>
+            <Button
+              variant="secondary"
+              disabled={setOverride.isPending}
+              onClick={() =>
+                void run(setOverride.mutateAsync({ day, g: null }), 'Ajuste quitado: vuelve la base')
+              }
+            >
               Quitar ajuste
             </Button>
           )}
@@ -179,7 +247,11 @@ function DailyTab({ branch }: { branch: number }) {
               .filter((o) => o.day >= today)
               .map((o) => (
                 <li key={o.day}>
-                  <button type="button" onClick={() => setDay(o.day)} className="text-left underline-offset-2 hover:underline">
+                  <button
+                    type="button"
+                    onClick={() => setDay(o.day)}
+                    className="text-left underline-offset-2 hover:underline"
+                  >
                     <strong>{fmtDate(`${o.day}T12:00:00-04:00`)}</strong>
                     {o.note && ` · ${o.note}`} ·{' '}
                     {GOAL_KEYS.filter((k) => o[k] !== null)
@@ -199,19 +271,26 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
   const toast = useToast()
   const [month, setMonth] = useState(laPazDate(new Date()).slice(0, 7))
   const rows = useMonthly(`${month}-01`, branch)
-  const setGoal = useGoalMutation<{ branch: number; line: string; units: number | null }>('set_monthly_goal', (v) => ({
-    p_branch: v.branch,
-    p_line: v.line,
-    p_month: `${month}-01`,
-    p_units: v.units,
-  }))
+  const setGoal = useGoalMutation<{ branch: number; line: string; units: number | null }>(
+    'set_monthly_goal',
+    (v) => ({
+      p_branch: v.branch,
+      p_line: v.line,
+      p_month: `${month}-01`,
+      p_units: v.units,
+    }),
+  )
   const [draft, setDraft] = useState<Record<string, string>>({})
 
   async function save(branchId: number, line: string, key: string) {
     const raw = draft[key]
     if (raw === undefined) return
     try {
-      await setGoal.mutateAsync({ branch: branchId, line, units: raw === '' ? null : Math.max(0, Number(raw)) })
+      await setGoal.mutateAsync({
+        branch: branchId,
+        line,
+        units: raw === '' ? null : Math.max(0, Number(raw)),
+      })
       setDraft((d) => {
         const n = { ...d }
         delete n[key]
@@ -224,16 +303,35 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
   }
 
   return (
-    <Card title="Ventas por línea (mensual)" subtitle="Unidades vendidas en el mes según la línea del producto">
+    <Card
+      title="Ventas por línea (mensual)"
+      subtitle="Ventas cargadas a mano en el mes; Del sistema muestra el conteo automático como referencia"
+    >
       <label className="flex max-w-xs flex-col gap-1 text-sm font-semibold text-ink/70">
         Mes
-        <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inputCls} />
+        <input
+          type="month"
+          value={month}
+          onChange={(e) => e.target.value && setMonth(e.target.value)}
+          className={inputCls}
+        />
       </label>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[40rem] text-left text-sm">
           <thead>
             <tr className="border-b border-ink/10 text-ink/50">
-              {[...(isGlobal ? ['Sucursal'] : []), 'Línea', 'Meta', 'Vendidas', 'Saldo', 'Avance', 'Obj. por día'].map((h) => (
+              {[
+                ...(isGlobal ? ['Sucursal'] : []),
+                'Línea',
+                'Meta',
+                'Vendidas',
+                'Crédito',
+                'Contado',
+                'Saldo',
+                'Avance',
+                'Obj. por día',
+                'Del sistema',
+              ].map((h) => (
                 <th key={h} scope="col" className="py-2 pr-3 font-semibold">
                   {h}
                 </th>
@@ -247,22 +345,25 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
               return (
                 <tr key={key} className="border-b border-ink/5 last:border-0">
                   {isGlobal && <td className="py-2 pr-3">{r.branch_name}</td>}
-                  <td className="py-2 pr-3 font-semibold">{LINE_LABEL[r.line]}</td>
+                  <td className="py-2 pr-3 font-semibold">{SALES_LINE_LABEL[r.line]}</td>
                   <td className="py-2 pr-3">
                     <input
                       {...NUMERIC_INPUT}
-                      aria-label={`Meta ${LINE_LABEL[r.line]} ${r.branch_name}`}
+                      aria-label={`Meta ${SALES_LINE_LABEL[r.line]} ${r.branch_name}`}
                       placeholder="—"
-                      value={draft[key] ?? (r.goal ?? '')}
+                      value={draft[key] ?? r.goal ?? ''}
                       onChange={(e) => setDraft((d) => ({ ...d, [key]: digits(e.target.value) }))}
                       onBlur={() => void save(r.branch_id, r.line, key)}
                       className="min-h-10 w-24 rounded-lg border border-ink/15 px-2 tabular-nums"
                     />
                   </td>
                   <td className="py-2 pr-3 tabular-nums">{r.sales}</td>
+                  <td className="py-2 pr-3 tabular-nums">{r.sales_credit}</td>
+                  <td className="py-2 pr-3 tabular-nums">{r.sales_cash}</td>
                   <td className="py-2 pr-3 tabular-nums">{r.goal !== null ? r.remaining : '—'}</td>
                   <td className="py-2 pr-3 tabular-nums">{pct !== null ? `${pct}%` : '—'}</td>
                   <td className="py-2 pr-3 tabular-nums">{r.daily_target ?? '—'}</td>
+                  <td className="py-2 pr-3 tabular-nums">{r.system_sales}</td>
                 </tr>
               )
             })}
@@ -281,7 +382,18 @@ export function GoalsPage() {
   const branches = useBranches()
   const [branchSel, setBranchSel] = useState<number | undefined>(undefined)
   const branch = isGlobal ? (branchSel ?? scope.fallback) : (profile?.branch_id ?? undefined)
-  const [tab, setTab] = useState<'daily' | 'monthly'>('daily')
+  const [tab, setTab] = useState<'sales' | 'daily' | 'monthly'>('sales')
+  const isSupervisor = profile?.role === 'field_supervisor'
+  const activeTab = isSupervisor ? 'sales' : tab
+  const tabs = [
+    { v: 'sales' as const, label: 'Ventas del día' },
+    ...(!isSupervisor
+      ? [
+          { v: 'daily' as const, label: 'Diarias' },
+          { v: 'monthly' as const, label: 'Mensuales' },
+        ]
+      : []),
+  ]
   const branchName = branches.data?.find((b) => b.id === branch)?.name
 
   return (
@@ -292,8 +404,15 @@ export function GoalsPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {isGlobal && (
-              <select aria-label="Sucursal" value={branch ?? ''} onChange={(e) => setBranchSel(e.target.value ? Number(e.target.value) : undefined)} className="min-h-10 rounded-full border border-ink/15 bg-white px-3 text-sm">
-                {scope.allowAll && (<option value="">{tab === 'monthly' ? 'Todas las sucursales' : 'Elegir sucursal…'}</option>)}
+              <select
+                aria-label="Sucursal"
+                value={branch ?? ''}
+                onChange={(e) => setBranchSel(e.target.value ? Number(e.target.value) : undefined)}
+                className="min-h-10 rounded-full border border-ink/15 bg-white px-3 text-sm"
+              >
+                {scope.allowAll && (
+                  <option value="">{tab === 'monthly' ? 'Todas las sucursales' : 'Elegir sucursal…'}</option>
+                )}
                 {scope.options?.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
@@ -301,28 +420,69 @@ export function GoalsPage() {
                 ))}
               </select>
             )}
-            <div className="flex rounded-full bg-white p-1 ring-1 ring-ink/10" role="tablist" aria-label="Tipo de meta">
-              {[
-                { v: 'daily' as const, label: 'Diarias' },
-                { v: 'monthly' as const, label: 'Mensuales' },
-              ].map((t) => (
-                <button key={t.v} type="button" role="tab" aria-selected={tab === t.v} onClick={() => setTab(t.v)} className={`min-h-9 rounded-full px-4 text-sm font-semibold ${tab === t.v ? 'bg-ink text-gold-light' : 'text-ink/60'}`}>
-                  {t.label}
-                </button>
-              ))}
-            </div>
           </div>
         }
       />
-      {tab === 'daily' ? (
-        branch ? (
-          <DailyTab key={branch} branch={branch} />
+      <div
+        className="flex w-full min-w-0 overflow-x-auto border-b border-ink/10"
+        role="tablist"
+        aria-label="Tipo de meta"
+      >
+        {tabs.map((t) => (
+          <button
+            key={t.v}
+            id={`goals-tab-${t.v}`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.v}
+            aria-controls="goals-panel"
+            tabIndex={activeTab === t.v ? 0 : -1}
+            onClick={() => setTab(t.v)}
+            onKeyDown={(e) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+              e.preventDefault()
+              const buttons = Array.from(
+                e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [],
+              )
+              const current = buttons.indexOf(e.currentTarget)
+              const next =
+                e.key === 'Home'
+                  ? 0
+                  : e.key === 'End'
+                    ? buttons.length - 1
+                    : (current + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length
+              buttons[next]?.focus()
+              buttons[next]?.click()
+            }}
+            className={`min-h-11 shrink-0 border-b-2 px-3 py-3 text-sm focus-visible:outline-gold ${
+              activeTab === t.v ? 'border-gold font-bold text-ink' : 'border-transparent text-ink/60'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div id="goals-panel" role="tabpanel" aria-labelledby={`goals-tab-${activeTab}`} className="min-w-0">
+        {activeTab === 'sales' ? (
+          branch ? (
+            <DailySalesTab key={branch} branch={branch} />
+          ) : (
+            <p className="rounded-3xl bg-white p-8 text-center text-ink/50 ring-1 ring-ink/5">
+              Elige una sucursal para ver y cargar sus ventas del día.
+            </p>
+          )
+        ) : activeTab === 'daily' ? (
+          branch ? (
+            <DailyTab key={branch} branch={branch} />
+          ) : (
+            <p className="rounded-3xl bg-white p-8 text-center text-ink/50 ring-1 ring-ink/5">
+              Elige una sucursal para ver y poner sus metas diarias.
+            </p>
+          )
         ) : (
-          <p className="rounded-3xl bg-white p-8 text-center text-ink/50 ring-1 ring-ink/5">Elige una sucursal para ver y poner sus metas diarias.</p>
-        )
-      ) : (
-        <MonthlyTab branch={branch} isGlobal={isGlobal && branch === undefined} />
-      )}
+          <MonthlyTab branch={branch} isGlobal={isGlobal && branch === undefined} />
+        )}
+      </div>
     </main>
   )
 }

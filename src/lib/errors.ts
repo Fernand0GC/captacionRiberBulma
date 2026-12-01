@@ -1,5 +1,6 @@
 // code estable de las RPC (contracts/rpc.md) → mensaje en español.
 export type RpcErrorCode =
+  | 'day_closed'
   | 'duplicate_assignment'
   | 'forbidden'
   | 'invalid_input'
@@ -8,12 +9,16 @@ export type RpcErrorCode =
   | 'not_found'
   | 'rate_limited'
 
+export const DAY_CLOSED_MESSAGE = 'Este día ya cerró. Solo el jefe de ventas o gerencia puede corregirlo.'
+
 const MESSAGES: Record<RpcErrorCode, string> = {
+  day_closed: DAY_CLOSED_MESSAGE,
   duplicate_assignment:
     'Ya existe una asignación igual para esta persona (mismo turno, horario, canal y subcanal). Cambia el horario o el subcanal.',
   forbidden: 'No tienes permiso para esta acción.',
   invalid_input: 'Revisa los datos ingresados.',
-  invalid_phone: 'El teléfono no es válido. Usa un celular de 8 dígitos (6 o 7…) o un fijo con código de área.',
+  invalid_phone:
+    'El teléfono no es válido. Usa un celular de 8 dígitos (6 o 7…) o un fijo con código de área.',
   invalid_transition: 'Ese cambio de etapa no está permitido.',
   not_found: 'No se encontró el registro.',
   rate_limited: 'Demasiados intentos seguidos. Espera un momento.',
@@ -24,7 +29,9 @@ export class AppError extends Error {
     public code: RpcErrorCode | 'network' | 'unknown',
     message?: string,
   ) {
-    super(message ?? (code in MESSAGES ? MESSAGES[code as RpcErrorCode] : 'Ocurrió un error. Intenta de nuevo.'))
+    super(
+      message ?? (code in MESSAGES ? MESSAGES[code as RpcErrorCode] : 'Ocurrió un error. Intenta de nuevo.'),
+    )
   }
 }
 
@@ -35,7 +42,8 @@ export function toAppError(err: unknown): AppError {
   const msg = e?.message ?? ''
   if (msg in MESSAGES) return new AppError(msg as RpcErrorCode)
   if (e?.code === '42501') return new AppError('forbidden')
-  if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || e?.status === 0) return new AppError('network')
+  if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || e?.status === 0)
+    return new AppError('network')
   return new AppError('unknown')
 }
 
