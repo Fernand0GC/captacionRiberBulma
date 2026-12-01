@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
-import type { SalesLine, SalesUnits } from './sales'
+import type { SalesLine, SalesUnits, Shift } from './sales'
 
 export type GoalKey = 'captures' | 'contacts' | 'potential' | 'sales'
 export type ShownGoalKey = GoalKey | 'shares'
@@ -89,8 +89,9 @@ export function useGoalMutation<V>(fn: string, toArgs: (v: V) => Record<string, 
   })
 }
 
-export type SalesShift = 'morning' | 'afternoon'
+export type SalesShift = Shift
 export type DailySalesShift = {
+  full_day: boolean
   units: SalesUnits
   total: number
   created_by_name: string
@@ -119,5 +120,13 @@ export function useSaveDailySales(branch: number, day: string) {
     p_day: day,
     p_shift: v.shift,
     p_units: v.units,
+  }))
+}
+
+export function useSaveFullDaySales(branch: number, day: string) {
+  return useGoalMutation<SalesUnits>('daily_sales_save_full_day', (units) => ({
+    p_branch: branch,
+    p_day: day,
+    p_units: units,
   }))
 }

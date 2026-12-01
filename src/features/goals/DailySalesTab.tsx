@@ -1,102 +1,51 @@
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { Card } from '@/features/dashboard/charts'
 import { laPazDate } from '@/lib/dates'
 import { DAY_CLOSED_MESSAGE } from '@/lib/errors'
-import { digits, NUMERIC_INPUT } from '@/lib/numeric'
 import { Button } from '@/ui/Button'
-import { useToast } from '@/ui/Toast'
-import { useDailySales, useSaveDailySales, type DailySalesShift, type SalesShift } from './api'
+import { useDailySales, type DailySalesShift } from './api'
 import {
   auditText,
   dayTotals,
-  emptyUnits,
-  SALES_KEYS,
+  nextShift,
+  removableShift,
+  shiftReport,
   SALES_LINES,
   SALES_LINE_LABEL,
-  salesKey,
-  unitsTotal,
-  type SalesKey,
+  type Shift,
   type SalesLine,
 } from './sales'
+import { SalesDialog } from './SalesDialog'
 import { inputCls } from './styles'
 
-function ShiftCard({
-  branch,
-  day,
-  shift,
-  saved,
-  canEdit,
-}: {
-  branch: number
-  day: string
-  shift: SalesShift
+function ShiftCard({ shift, saved, canEdit, onCorrect }: {
+  shift: Shift
   saved: DailySalesShift | null
   canEdit: boolean
+  onCorrect: () => void
 }) {
-  const [draft, setDraft] = useState<Partial<Record<SalesKey, string>> | null>(null)
-  const save = useSaveDailySales(branch, day)
-  const toast = useToast()
-  const title = shift === 'morning' ? 'Mañana' : 'Tarde'
-  const label = shift === 'morning' ? 'mañana' : 'tarde'
-  const units = { ...(saved?.units ?? emptyUnits()) }
-  for (const key of SALES_KEYS) {
-    if (draft?.[key] !== undefined) units[key] = Number(draft[key])
-  }
-  const disabled = !canEdit || save.isPending
-  const audit = auditText(saved)
-
-  const submit = async (remove: boolean) => {
-    if (remove && !window.confirm(`¿Quitar las ventas de la ${label}?`)) return
-    try {
-      await save.mutateAsync({ shift, units: remove ? null : units })
-      setDraft(null)
-      toast(remove ? `✓ Ventas de la ${label} quitadas` : `✓ Ventas de la ${label} guardadas`, 'success')
-    } catch (e) {
-      toast((e as Error).message, 'error')
-    }
-  }
-
+  const report = saved ? shiftReport(shift, saved.units) : null
   return (
-    <Card title={title} className="min-w-0">
-      <div className="grid min-w-0 grid-cols-2 gap-2">
-        {SALES_LINES.map((line) => (
-          <Fragment key={line}>
-            <p className="col-span-2 mt-2 text-sm font-semibold text-ink">{SALES_LINE_LABEL[line]}</p>
-            {(['credit', 'cash'] as const).map((payment) => {
-              const key = salesKey(line, payment)
-              return (
-                <label key={key} className="flex min-w-0 flex-col gap-1 text-sm text-ink/70">
-                  {payment === 'credit' ? 'Crédito' : 'Contado'}
-                  <input
-                    {...NUMERIC_INPUT}
-                    aria-label={`${title} ${SALES_LINE_LABEL[line]} ${payment === 'credit' ? 'crédito' : 'contado'}`}
-                    className={`${inputCls} min-w-0 disabled:opacity-60`}
-                    disabled={disabled}
-                    placeholder="0"
-                    value={draft?.[key] ?? saved?.units[key] ?? ''}
-                    onChange={(e) => setDraft((d) => ({ ...d, [key]: digits(e.target.value) }))}
-                  />
-                </label>
-              )
-            })}
-          </Fragment>
-        ))}
-      </div>
-      <p className="text-xl font-bold tabular-nums text-ink" aria-live="polite">
-        Ventas de la {label}: {unitsTotal(units)}
-      </p>
-      {!saved && !draft && <p className="text-sm text-ink/60">Sin cargar</p>}
-      {audit && <p className="text-xs text-ink/60">{audit}</p>}
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={disabled} onClick={() => void submit(false)}>
-          Guardar {label}
-        </Button>
-        {saved && (
-          <Button variant="secondary" disabled={disabled} onClick={() => void submit(true)}>
-            Quitar
-          </Button>
-        )}
-      </div>
+    <Card title={shift === 'morning' ? 'Mañana' : 'Tarde'} className="min-w-0">
+      {report ? (
+        <>
+          <p className="text-xl font-bold tabular-nums text-ink">{report.title}: {report.total}</p>
+          {shift === 'afternoon' && saved?.full_day ? (
+            <p className="text-sm text-ink/70">Incluida en la mañana (día completo)</p>
+          ) : (
+            <div className="flex flex-col gap-2 text-sm text-ink">
+              {report.rows.map((row) => (
+                <p key={row.key} className="flex min-w-0 justify-between gap-3">
+                  <span className="min-w-0 break-words">{row.label}:</span>
+                  <span className="shrink-0 tabular-nums">{row.value}</span>
+                </p>
+              ))}
+            </div>
+          )}
+          <p className="text-xs text-ink/60">{auditText(saved)}</p>
+          {canEdit && <Button variant="secondary" onClick={onCorrect}>Corregir</Button>}
+        </>
+      ) : <p className="text-sm text-ink/60">Sin cargar</p>}
     </Card>
   )
 }
@@ -152,25 +101,37 @@ function TotalsTable({ lines }: { lines: Record<SalesLine, { credit: number; cas
   )
 }
 
-export function DailySalesTab({ branch }: { branch: number }) {
+export function DailySalesTab({ branch, branchName }: { branch: number; branchName: string }) {
   const today = laPazDate(new Date())
   const [day, setDay] = useState(today)
+  const [dialogShift, setDialogShift] = useState<Shift | null>(null)
   const sales = useDailySales(branch, day)
   const data = sales.data
+  const next = data ? nextShift(data.shifts) : null
   const totals = dayTotals(data?.shifts.morning?.units ?? null, data?.shifts.afternoon?.units ?? null)
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <label className="flex max-w-xs flex-col gap-1 text-sm font-semibold text-ink/70">
-        Día
-        <input
-          type="date"
-          max={today}
-          value={day}
-          onChange={(e) => e.target.value && setDay(e.target.value)}
-          className={inputCls}
-        />
-      </label>
+      <div className="flex min-w-0 flex-wrap items-end gap-3">
+        <label className="flex max-w-xs flex-col gap-1 text-sm font-semibold text-ink/70">
+          Día
+          <input
+            type="date"
+            max={today}
+            value={day}
+            onChange={(e) => {
+              if (e.target.value) {
+                setDay(e.target.value)
+                setDialogShift(null)
+              }
+            }}
+            className={inputCls}
+          />
+        </label>
+        {data?.can_edit && next && !sales.isError && (
+          <Button onClick={() => setDialogShift(next)}>Registrar ventas</Button>
+        )}
+      </div>
       {sales.isError && (
         <p role="alert" className="text-rb-red">
           {sales.error.message}
@@ -189,14 +150,25 @@ export function DailySalesTab({ branch }: { branch: number }) {
             {(['morning', 'afternoon'] as const).map((shift) => (
               <ShiftCard
                 key={`${branch}|${day}|${shift}`}
-                branch={branch}
-                day={day}
                 shift={shift}
                 saved={data.shifts[shift]}
                 canEdit={data.can_edit && !sales.isError}
+                onCorrect={() => setDialogShift(shift)}
               />
             ))}
           </div>
+          {dialogShift && (
+            <SalesDialog
+              key={`${branch}|${day}|${dialogShift}`}
+              branch={branch}
+              branchName={branchName}
+              day={day}
+              shift={dialogShift}
+              saved={data.shifts[dialogShift]}
+              removable={removableShift(data.shifts) === dialogShift}
+              onClose={() => setDialogShift(null)}
+            />
+          )}
           <Card title="Total del día" className="min-w-0">
             <TotalsTable lines={totals.lines} />
             <p className="text-sm tabular-nums text-ink/70">

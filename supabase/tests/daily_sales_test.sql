@@ -63,7 +63,7 @@ select throws_ok($$ select public.daily_sales_get(5::smallint, (select today fro
 
 -- D: jefe de ventas y gerente corrigen días pasados, solo en su alcance.
 select tests.login_as('00000000-0000-4000-8000-000000000009');
-select lives_ok($$ select public.daily_sales_save(5::smallint, (select yesterday from k), 'afternoon', '{"small_appliances_cash":2}') $$,
+select lives_ok($$ select public.daily_sales_save(5::smallint, (select yesterday from k), 'morning', '{"small_appliances_cash":2}') $$,
   'H2.3: jefe de ventas carga ayer');
 select throws_ok($$ select public.daily_sales_save(1::smallint, (select yesterday from k), 'morning', '{}') $$, 'P0001', 'forbidden', 'jefe de ventas: no fuera de sus sucursales');
 select tests.login_as('00000000-0000-4000-8000-000000000002');

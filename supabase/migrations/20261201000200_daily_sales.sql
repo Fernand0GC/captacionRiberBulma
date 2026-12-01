@@ -1,6 +1,8 @@
 -- Spec 041: ventas del día cargadas a mano (mañana y tarde).
 -- Deshacer: recrear monthly_goals_progress con specs/041-ventas-manuales/codex/vigentes.sql; luego:
 -- drop function public.daily_sales_save(smallint, date, text, jsonb);
+-- drop function public.daily_sales_save_full_day(smallint, date, jsonb);
+-- drop function public._daily_sales_check_units(jsonb);
 -- drop function public.daily_sales_get(smallint, date);
 -- drop function public._daily_sales_can_edit(smallint, date);
 -- drop function public._daily_sales_access(smallint);
@@ -21,6 +23,8 @@ create table if not exists public.daily_sales (
   updated_at timestamptz not null default now(),
   primary key (branch_id, day, shift, line, payment)
 );
+alter table public.daily_sales add column if not exists full_day boolean not null default false;
+comment on column public.daily_sales.full_day is 'El reporte incluye el día completo en la mañana y la tarde en cero.';
 comment on table public.daily_sales is 'Ventas cargadas a mano por sucursal, día, turno, línea y forma de pago.';
 comment on column public.daily_sales.branch_id is 'Sucursal que realizó las ventas.';
 comment on column public.daily_sales.day is 'Día de las ventas, según la fecha de La Paz.';
@@ -54,14 +58,39 @@ as $function$
 $function$;
 revoke execute on function public._daily_sales_can_edit(smallint, date) from public, anon, authenticated;
 
+-- spec 041: validación compartida de las seis cantidades.
+create or replace function public._daily_sales_check_units(p_units jsonb) returns void
+language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_key text;
+  v_value jsonb;
+begin
+  if p_units is null then raise exception 'invalid_input' using detail = 'units'; end if;
+  if jsonb_typeof(p_units) <> 'object' then raise exception 'invalid_input' using detail = 'units'; end if;
+  for v_key, v_value in select key, value from jsonb_each(p_units) loop
+    if v_key not in ('phones_credit', 'phones_cash', 'appliances_credit', 'appliances_cash',
+                    'small_appliances_credit', 'small_appliances_cash') then
+      raise exception 'invalid_input' using detail = 'units';
+    end if;
+    if v_value <> 'null'::jsonb then
+      -- Separado del cast para rechazar texto, booleanos y objetos sin error de conversión.
+      if jsonb_typeof(v_value) <> 'number' then raise exception 'invalid_input' using detail = 'units'; end if;
+      if v_value::numeric <> trunc(v_value::numeric) or v_value::numeric not between 0 and 9999 then
+        raise exception 'invalid_input' using detail = 'units';
+      end if;
+    end if;
+  end loop;
+end;
+$function$;
+revoke execute on function public._daily_sales_check_units(jsonb) from public, anon, authenticated;
+
 -- spec 041: los controles se evalúan en el orden del contrato RF-03.
 create or replace function public.daily_sales_save(p_branch smallint, p_day date, p_shift text, p_units jsonb)
 returns void language plpgsql security definer set search_path = ''
 as $function$
 declare
   v_today date := (now() at time zone 'America/La_Paz')::date;
-  v_key text;
-  v_value jsonb;
 begin
   if public._daily_sales_access(p_branch) is not true then raise exception 'forbidden'; end if;
   if p_shift is null or p_shift not in ('morning', 'afternoon') then
@@ -71,21 +100,18 @@ begin
   if p_day < v_today and public.app_role() not in ('sales_lead', 'general_manager', 'admin') then
     raise exception 'day_closed';
   end if;
-  if p_units is not null then
-    if jsonb_typeof(p_units) <> 'object' then raise exception 'invalid_input' using detail = 'units'; end if;
-    for v_key, v_value in select key, value from jsonb_each(p_units) loop
-      if v_key not in ('phones_credit', 'phones_cash', 'appliances_credit', 'appliances_cash',
-                      'small_appliances_credit', 'small_appliances_cash') then
-        raise exception 'invalid_input' using detail = 'units';
-      end if;
-      if v_value <> 'null'::jsonb then
-        -- Separado del cast para rechazar texto, booleanos y objetos sin error de conversión.
-        if jsonb_typeof(v_value) <> 'number' then raise exception 'invalid_input' using detail = 'units'; end if;
-        if v_value::numeric <> trunc(v_value::numeric) or v_value::numeric not between 0 and 9999 then
-          raise exception 'invalid_input' using detail = 'units';
-        end if;
-      end if;
-    end loop;
+  if p_units is not null then perform public._daily_sales_check_units(p_units); end if;
+
+  -- Serializa las ventas de la sucursal sin bloquear las claves foráneas de otros registros.
+  perform 1 from public.branches where id = p_branch for no key update;
+  if p_shift = 'afternoon' and not exists (
+    select 1 from public.daily_sales where branch_id = p_branch and day = p_day and shift = 'morning'
+  ) then raise exception 'shift_order'; end if;
+  if p_shift = 'morning' and p_units is null and exists (
+    select 1 from public.daily_sales where branch_id = p_branch and day = p_day and shift = 'afternoon'
+  ) then raise exception 'shift_order'; end if;
+  if p_shift = 'afternoon' then
+    update public.daily_sales set full_day = false where branch_id = p_branch and day = p_day;
   end if;
 
   if p_units is null then
@@ -105,6 +131,37 @@ $function$;
 revoke execute on function public.daily_sales_save(smallint, date, text, jsonb) from public, anon;
 grant execute on function public.daily_sales_save(smallint, date, text, jsonb) to authenticated;
 
+-- spec 041: día completo en una sola operación, únicamente sobre un día vacío.
+create or replace function public.daily_sales_save_full_day(p_branch smallint, p_day date, p_units jsonb)
+returns void language plpgsql security definer set search_path = ''
+as $function$
+declare
+  v_today date := (now() at time zone 'America/La_Paz')::date;
+begin
+  if public._daily_sales_access(p_branch) is not true then raise exception 'forbidden'; end if;
+  if p_day is null or p_day > v_today then raise exception 'invalid_input' using detail = 'day'; end if;
+  if p_day < v_today and public.app_role() not in ('sales_lead', 'general_manager', 'admin') then
+    raise exception 'day_closed';
+  end if;
+  perform public._daily_sales_check_units(p_units);
+  -- Serializa las ventas de la sucursal sin bloquear las claves foráneas de otros registros.
+  perform 1 from public.branches where id = p_branch for no key update;
+  if exists (select 1 from public.daily_sales where branch_id = p_branch and day = p_day) then
+    raise exception 'shift_order';
+  end if;
+  insert into public.daily_sales (branch_id, day, shift, line, payment, units, full_day, created_by, updated_by)
+  select p_branch, p_day, s.shift, l.line::public.product_line, p.payment,
+    case when s.shift = 'morning'
+      then coalesce((p_units ->> (l.line || '_' || p.payment))::numeric, 0)::integer
+      else 0 end, true, auth.uid(), auth.uid()
+  from (values ('morning'), ('afternoon')) s(shift)
+  cross join (values ('phones'), ('appliances'), ('small_appliances')) l(line)
+  cross join (values ('credit'), ('cash')) p(payment);
+end;
+$function$;
+revoke execute on function public.daily_sales_save_full_day(smallint, date, jsonb) from public, anon;
+grant execute on function public.daily_sales_save_full_day(smallint, date, jsonb) to authenticated;
+
 -- spec 041: turno sin filas = null; acumulado hasta el día elegido inclusive.
 create or replace function public.daily_sales_get(p_branch smallint, p_day date) returns jsonb
 language plpgsql stable security definer set search_path = ''
@@ -114,6 +171,7 @@ declare
   v_shift text;
   v_units jsonb;
   v_total bigint;
+  v_full_day boolean;
   v_created record;
   v_updated record;
   v_month jsonb;
@@ -133,14 +191,14 @@ begin
     where d.branch_id = p_branch and d.day = p_day and d.shift = v_shift
     order by d.updated_at desc, d.line, d.payment limit 1;
 
-    select jsonb_object_agg(l.line || '_' || p.payment, coalesce(d.units, 0)), sum(coalesce(d.units, 0))
-      into v_units, v_total
+    select jsonb_object_agg(l.line || '_' || p.payment, coalesce(d.units, 0)), sum(coalesce(d.units, 0)), bool_or(d.full_day)
+      into v_units, v_total, v_full_day
     from (values ('phones'), ('appliances'), ('small_appliances')) l(line)
     cross join (values ('credit'), ('cash')) p(payment)
     left join public.daily_sales d on d.branch_id = p_branch and d.day = p_day and d.shift = v_shift
       and d.line = l.line::public.product_line and d.payment = p.payment;
     v_shifts := v_shifts || jsonb_build_object(v_shift, jsonb_build_object(
-      'units', v_units, 'total', v_total,
+      'units', v_units, 'total', v_total, 'full_day', v_full_day,
       'created_by_name', v_created.full_name, 'created_at', v_created.created_at,
       'updated_by_name', v_updated.full_name, 'updated_at', v_updated.updated_at
     ));

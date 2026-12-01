@@ -58,3 +58,31 @@ export function auditText(s: { created_by_name: string; updated_by_name: string 
   if (!s) return null
   return `Cargado por ${s.created_by_name}${s.created_by_name !== s.updated_by_name ? ` · corregido por ${s.updated_by_name}` : ''}`
 }
+
+export type Shift = 'morning' | 'afternoon'
+
+export function nextShift(s: { morning: unknown | null; afternoon: unknown | null }): Shift | null {
+  return s.morning === null ? 'morning' : s.afternoon === null ? 'afternoon' : null
+}
+
+export function removableShift(s: { morning: unknown | null; afternoon: unknown | null }): Shift | null {
+  return s.afternoon !== null ? 'afternoon' : s.morning !== null ? 'morning' : null
+}
+
+export function shiftReport(shift: Shift, u: SalesUnits): {
+  title: string
+  total: number
+  rows: { key: SalesKey; label: string; value: number }[]
+} {
+  return {
+    title: shift === 'morning' ? 'VENTAS DE LA MAÑANA' : 'VENTAS DE LA TARDE',
+    total: unitsTotal(u),
+    rows: SALES_LINES.flatMap((line) =>
+      (['credit', 'cash'] as const).map((payment) => ({
+        key: salesKey(line, payment),
+        label: `${SALES_LINE_LABEL[line]} ${payment === 'credit' ? 'CRÉDITO' : 'AL CONTADO'}`,
+        value: u[salesKey(line, payment)],
+      })),
+    ),
+  }
+}

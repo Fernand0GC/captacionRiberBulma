@@ -465,7 +465,7 @@ export function GoalsPage() {
       <div id="goals-panel" role="tabpanel" aria-labelledby={`goals-tab-${activeTab}`} className="min-w-0">
         {activeTab === 'sales' ? (
           branch ? (
-            <DailySalesTab key={branch} branch={branch} />
+            <DailySalesTab key={branch} branch={branch} branchName={branchName ?? 'Sucursal'} />
           ) : (
             <p className="rounded-3xl bg-white p-8 text-center text-ink/50 ring-1 ring-ink/5">
               Elige una sucursal para ver y cargar sus ventas del día.

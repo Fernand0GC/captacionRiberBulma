@@ -1,5 +1,6 @@
 // code estable de las RPC (contracts/rpc.md) → mensaje en español.
 export type RpcErrorCode =
+  | 'shift_order'
   | 'day_closed'
   | 'duplicate_assignment'
   | 'forbidden'
@@ -13,6 +14,7 @@ export const DAY_CLOSED_MESSAGE = 'Este día ya cerró. Solo el jefe de ventas o
 
 const MESSAGES: Record<RpcErrorCode, string> = {
   day_closed: DAY_CLOSED_MESSAGE,
+  shift_order: 'Primero va el reporte de la mañana y después el de la tarde.',
   duplicate_assignment:
     'Ya existe una asignación igual para esta persona (mismo turno, horario, canal y subcanal). Cambia el horario o el subcanal.',
   forbidden: 'No tienes permiso para esta acción.',
