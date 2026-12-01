@@ -79,7 +79,8 @@
 ### Envío — Edge Function `supabase/functions/daily-alerts`
 
 - **RF-05** POST con cabecera `x-cron-secret` igual al secreto `CRON_SECRET` (si no, 401). Para cada `push_targets()`:
-  arma las filas con las funciones internas (calidad: hoy − 7 a ayer; rendimiento: hoy − 30 a hoy), calcula las alertas
+  arma las filas con las funciones internas con `alertRanges(hoy)` (calidad: hoy − 7 a ayer; rendimiento: hoy − 29 a
+  hoy, igual que «Últimos 30 días» del tablero; corrección C5), calcula las alertas
   con **las mismas funciones TS** de la app (`qualityAlerts`, `performanceAlerts`, `maturity`; importadas desde `src/`
   con el mapa `@/` en `deno.json`), cuenta rojas y naranjas (rendimiento solo si `mature`), y si hay alguna envía con
   `npm:web-push` (VAPID: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`), `TTL` 43200, payload JSON

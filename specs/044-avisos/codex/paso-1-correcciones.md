@@ -24,3 +24,11 @@ que puedes tocar en esta corrección) en vez del `status === 404 || status === 4
 ## C4 · Activar puede tardar
 Suscribir con Google tardó hasta ~25 s en la QA. Mientras activa, el botón dice «Activando… (puede tardar hasta un
 minuto)» en vez de «Guardando…». Desactivar sigue con «Guardando…».
+
+## C5 · Los períodos no cuadran entre campanita, envío, Panel y tablero
+QA: C2–C4 OK (push de punta a punta 7/7, campanita 11/11). Pero la campanita dijo «Volantes: 19 ventas» y el tablero
+«15»: `alerts/api.ts` y `daily-alerts` usan `before(30)` (31 días) y el Panel y `PerformancePage` usan hoy − 29 (30
+días). Error de la spec, ya corregida. Crea `alertRanges(today: string): { quality: { from; to }; performance: { from;
+to } }` en `src/lib/dates.ts` (pura, prueba nueva `tests/unit/alertRanges.test.ts`) y úsala en los **cuatro** lugares:
+`alerts/api.ts`, `daily-alerts/index.ts`, `DashboardPage.tsx` (calidad y rendimiento) y `PerformancePage.tsx` (opción
+«Últimos 30 días»). Nada más cambia.
