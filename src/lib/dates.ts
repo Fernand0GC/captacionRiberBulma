@@ -27,3 +27,16 @@ export function laPazDate(date: Date): string {
 }
 
 export const SHIFT_LABEL: Record<Shift, string> = { morning: 'Mañana', afternoon: 'Tarde' }
+
+/** Rangos inclusivos: siete días terminados de calidad y treinta días de rendimiento. */
+export function alertRanges(today: string): {
+  quality: { from: string; to: string }
+  performance: { from: string; to: string }
+} {
+  const day = Date.parse(`${today}T00:00:00Z`)
+  const before = (days: number) => new Date(day - days * 86400000).toISOString().slice(0, 10)
+  return {
+    quality: { from: before(7), to: before(1) },
+    performance: { from: before(29), to: today },
+  }
+}

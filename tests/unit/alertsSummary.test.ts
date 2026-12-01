@@ -107,4 +107,12 @@ describe('shouldRemoveSubscription', () => {
     expect(shouldRemoveSubscription(500, '2026-11-01T00:00:00Z', now)).toBe(false)
     expect(shouldRemoveSubscription(201, '2026-11-01T00:00:00Z', now)).toBe(false)
   })
+  it('404 conserva hasta las 24 horas exactas y borra después', () => {
+    expect(shouldRemoveSubscription(404, '2026-12-01T12:00:00Z', now)).toBe(false)
+    expect(shouldRemoveSubscription(404, '2026-12-01T11:59:59.999Z', now)).toBe(true)
+  })
+  it('404 conserva fechas inválidas o futuras', () => {
+    expect(shouldRemoveSubscription(404, 'invalid', now)).toBe(false)
+    expect(shouldRemoveSubscription(404, '2026-12-03T12:00:00Z', now)).toBe(false)
+  })
 })

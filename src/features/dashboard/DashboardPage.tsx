@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useBranchScope } from '@/features/auth/useBranchScope'
@@ -9,7 +9,7 @@ import { STAGE_LABEL } from '@/features/prospects/format'
 import { periodRange, type Period } from '@/features/prospects/search'
 import { PageTitle } from '@/ui/PageTitle'
 import { useDataQuality, useMetrics } from './api'
-import { laPazDate } from '@/lib/dates'
+import { alertRanges, laPazDate } from '@/lib/dates'
 import { qualityAlerts } from './qualityAlerts'
 import { useDailyReport } from '@/features/monitoring/api'
 import { usePerformance } from '@/features/performance/api'
@@ -18,6 +18,8 @@ import { useMonthly, useGoalsForDay } from '@/features/goals/api'
 import { GoalProgress } from '@/features/goals/GoalProgress'
 import { todaySubtitle } from '@/features/goals/logic'
 import { Card, DayColumns, HBars, InlineBar, StatTile } from './charts'
+
+const PushCard = lazy(() => import('@/features/alerts/PushCard').then((m) => ({ default: m.PushCard })))
 
 const PERIODS: { v: Period; label: string }[] = [
   { v: 'hoy', label: 'Hoy' },
@@ -51,13 +53,11 @@ export function DashboardPage() {
   const followed = useDailyReport({ from, to, branch_id: isGlobal ? branch : undefined, lists: false })
   const goals = useGoalsForDay(isGlobal ? branch : undefined)
   // Siete días terminados, independientes del período de las demás métricas.
-  const today = new Date(`${laPazDate(new Date())}T12:00:00-04:00`)
-  const qualityFrom = laPazDate(new Date(today.getTime() - 7 * 86400000))
-  const qualityTo = laPazDate(new Date(today.getTime() - 86400000))
+  const ranges = alertRanges(laPazDate(new Date()))
+  const { from: qualityFrom, to: qualityTo } = ranges.quality
   const quality = useDataQuality(qualityFrom, qualityTo, branch)
   const alerts = qualityAlerts(quality.data ?? [])
-  const performanceTo = laPazDate(today)
-  const performanceFrom = laPazDate(new Date(today.getTime() - 29 * 86400000))
+  const { from: performanceFrom, to: performanceTo } = ranges.performance
   const performance = usePerformance(performanceFrom, performanceTo, branch)
   const monthly = useMonthly(`${performanceTo.slice(0, 7)}-01`, branch)
   const performanceNotices = performanceAlerts(performance.data?.rows ?? [], performanceTo, monthlyPace(monthly.data ?? []))
@@ -158,6 +158,8 @@ export function DashboardPage() {
           </>}
         <Link to="/rendimiento" className="inline-flex min-h-11 items-center font-semibold text-gold-dark underline">Ver Rendimiento</Link>
       </Card>
+
+      <Suspense fallback={null}><PushCard /></Suspense>
 
       {m.isError ? (
         <p className="rounded-2xl bg-rb-red/10 p-4 text-rb-red">No se pudo cargar. {(m.error as Error).message}</p>

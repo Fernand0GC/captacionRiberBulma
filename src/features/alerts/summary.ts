@@ -1,0 +1,41 @@
+import { qualityAlerts, type QualityRow } from '@/features/dashboard/qualityAlerts'
+import { performanceAlerts, type PerfRow } from '@/features/performance/logic'
+
+export type AppAlert = {
+  key: string
+  kind: string
+  severity: 'high' | 'medium' | 'info'
+  text: string
+  url: '/panel' | '/rendimiento'
+  branch: string
+}
+
+export function collectAlerts(quality: QualityRow[], perf: { rows: PerfRow[]; mature_from: string; mature: boolean } | null, today: string): AppAlert[] {
+  const alerts: AppAlert[] = [
+    ...qualityAlerts(quality).map((a) => ({ ...a, key: `${a.kind}:${a.branch}:${a.subject}`, url: '/panel' as const })),
+    ...(perf?.mature ? performanceAlerts(perf.rows, today, []) : []).map((a) => ({ ...a, key: `${a.kind}:${a.branch}:${a.subject}`, url: '/rendimiento' as const })),
+  ]
+  const order = { high: 0, medium: 1, info: 2 }
+  return alerts.sort((a, b) => order[a.severity] - order[b.severity])
+}
+
+export function unseenCount(alerts: AppAlert[], seen: string[]): number {
+  return alerts.filter((a) => a.severity !== 'info' && !seen.includes(a.key)).length
+}
+
+export function shouldRemoveSubscription(status: number, createdAt: string, now: Date): boolean {
+  return status === 410 || (status === 404 && now.getTime() - Date.parse(createdAt) > 24 * 60 * 60 * 1000)
+}
+
+export function pushSummary(alerts: AppAlert[]): { title: string; body: string; url: string } | null {
+  const actionable = alerts.filter((a) => a.severity !== 'info')
+  const first = actionable[0]
+  if (!first) return null
+  const red = actionable.filter((a) => a.severity === 'high').length
+  const orange = actionable.length - red
+  const branch = new Set(actionable.map((a) => a.branch)).size === 1 ? first.branch : 'Tus sucursales'
+  const reds = `${red} ${red === 1 ? 'alerta roja' : 'alertas rojas'}`
+  const oranges = `${orange} ${orange === 1 ? 'naranja' : 'naranjas'}`
+  const counts = red ? `${reds}${orange ? ` y ${oranges}` : ''}` : `${orange} ${orange === 1 ? 'alerta naranja' : 'alertas naranjas'}`
+  return { title: 'Captación', body: `${branch}: ${counts}. Clic para ver.`, url: '/panel' }
+}

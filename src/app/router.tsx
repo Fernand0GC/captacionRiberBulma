@@ -215,6 +215,12 @@ const performanceRoute = createRoute({
   component: lazyRouteComponent(() => import('@/features/performance/PerformancePage'), 'PerformancePage'),
 })
 
+const alertsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/avisos',
+  component: lazyRouteComponent(() => import('@/features/alerts/AlertsPage'), 'AlertsPage'),
+})
+
 const goalsRoute = createRoute({
   getParentRoute: () => goalsLayout,
   path: '/metas',
@@ -294,6 +300,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
   ssoLandingRoute,
+  alertsRoute,
   shellLayout.addChildren([
     captureLayout.addChildren([registerRoute, registerNewRoute]),
     followupLayout.addChildren([followupRoute]),

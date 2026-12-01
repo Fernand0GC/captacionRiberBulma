@@ -4,7 +4,7 @@ import { useBranchScope } from '@/features/auth/useBranchScope'
 import { useBranches } from '@/features/prospects/api'
 import { useMonthly } from '@/features/goals/api'
 import { Card } from '@/features/dashboard/charts'
-import { laPazDate } from '@/lib/dates'
+import { alertRanges, laPazDate } from '@/lib/dates'
 import { PageTitle } from '@/ui/PageTitle'
 import { usePerformance } from './api'
 import {
@@ -86,7 +86,7 @@ export function PerformancePage() {
   const scope = useBranchScope()
   const branches = useBranches()
   const today = laPazDate(new Date())
-  const thirtyFrom = laPazDate(new Date(Date.parse(`${today}T12:00:00-04:00`) - 29 * 86400000))
+  const { from: thirtyFrom, to: thirtyTo } = alertRanges(today).performance
   const [period, setPeriod] = useState('30d')
   const [start, setStart] = useState(thirtyFrom)
   const [end, setEnd] = useState(today)
@@ -95,7 +95,7 @@ export function PerformancePage() {
   const [by, setBy] = useState<GroupBy>('channel')
   const branch = scope.canPick ? (branchSel ?? scope.fallback) : (profile?.branch_id ?? undefined)
   const from = period === '30d' ? thirtyFrom : period === 'mes' ? `${today.slice(0, 7)}-01` : start
-  const to = period === 'rango' ? (end < from ? from : end) : today
+  const to = period === '30d' ? thirtyTo : period === 'rango' ? (end < from ? from : end) : today
   const performance = usePerformance(from, to, branch)
   const data = performance.data
   const filtered = (data?.rows ?? []).filter((r) => strategy === 'Todas' || r.strategy === strategy)

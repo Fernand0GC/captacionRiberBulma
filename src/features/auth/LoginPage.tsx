@@ -14,7 +14,7 @@ const SSO_ENABLED = ssoEnabled(import.meta.env.VITE_CUENTA_UNICA)
 const SSO_START_URL = ssoStartUrl(import.meta.env.VITE_CUENTA_UNICA_RUTA, SUPABASE_URL)
 
 export function LoginPage() {
-  const { sso } = useSearch({ from: '/login' })
+  const { sso } = useSearch({ strict: false })
   const ssoError = ssoMessage(sso)
   const [offline, setOffline] = useState(false)
   const portal = usePortalMode()

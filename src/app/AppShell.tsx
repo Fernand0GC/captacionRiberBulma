@@ -101,6 +101,8 @@ const LazyImpersonationBanner = lazy(() =>
 const LazyContactsBadge = lazy(() =>
   import('@/features/followup/ContactsBadge').then((m) => ({ default: m.ContactsBadge })),
 )
+const AlertsBell = lazy(() => import('@/features/alerts/AlertsBell').then((m) => ({ default: m.AlertsBell })))
+
 function ContactsBadge({ className }: { className: string }) {
   return (
     <Suspense fallback={null}>
@@ -207,6 +209,7 @@ export function AppShell() {
       <aside className="bg-ink-gradient sticky top-0 hidden h-dvh w-64 shrink-0 flex-col justify-between p-4 lg:flex">
         <div className="flex flex-col gap-6">
           {!portal && <Brand />}
+          {!portal && profile && (MANAGER_ROLES.includes(profile.role) || profile.role === 'field_supervisor') && <Suspense fallback={null}><AlertsBell /></Suspense>}
           <NavLinks />
         </div>
         {!portal && <UserCard />}
@@ -227,6 +230,7 @@ export function AppShell() {
             {current?.label ?? 'Captación'}
           </p>
         </div>
+        {!portal && profile && (MANAGER_ROLES.includes(profile.role) || profile.role === 'field_supervisor') && <Suspense fallback={null}><AlertsBell title={false} /></Suspense>}
         <button
           type="button"
           aria-label="Abrir menú"

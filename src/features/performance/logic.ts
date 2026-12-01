@@ -26,6 +26,8 @@ export type PerformanceAlert = {
   kind: 'abandoned_winner' | 'effort_no_sales' | 'dropping' | 'pace'
   severity: 'high' | 'medium' | 'info'
   text: string
+  branch: string
+  subject: string
 }
 export const MIN_CAPTURES = 20
 export const shortDate = (day: string) => fmtDate(`${day}T12:00:00-04:00`).slice(0, 5)
@@ -135,6 +137,8 @@ export function performanceAlerts(rows: PerfRow[], today: string, pace: Pace[]):
     ) {
       alerts.push({
         kind: 'abandoned_winner',
+        branch: r.branch_name,
+        subject: r.channel,
         severity: 'high',
         text: `${prefix}: ${r.sales} ventas en el período (de las que más venden) y no se hace hace ${days} días.`,
       })
@@ -142,6 +146,8 @@ export function performanceAlerts(rows: PerfRow[], today: string, pace: Pace[]):
     if (r.person_shifts >= 10 && r.captures - r.maturing >= MIN_CAPTURES && r.sales === 0) {
       alerts.push({
         kind: 'effort_no_sales',
+        branch: r.branch_name,
+        subject: r.channel,
         severity: 'medium',
         text: `${prefix}: ${fmtShifts(r.person_shifts)} turnos y ${r.captures} captados, 0 ventas.`,
       })
@@ -149,6 +155,8 @@ export function performanceAlerts(rows: PerfRow[], today: string, pace: Pace[]):
     if (r.uses_previous >= 4 && r.uses_recent <= r.uses_previous / 2) {
       alerts.push({
         kind: 'dropping',
+        branch: r.branch_name,
+        subject: r.channel,
         severity: 'medium',
         text: `${prefix}: bajó de ${r.uses_previous} a ${r.uses_recent} ${r.uses_recent === 1 ? 'vez' : 'veces'} (últimas 2 semanas).`,
       })
@@ -161,6 +169,8 @@ export function performanceAlerts(rows: PerfRow[], today: string, pace: Pace[]):
       .map((r) => r.channel)
     alerts.push({
       kind: 'pace',
+      branch: p.branch_name,
+      subject: '',
       severity: 'info',
       text: `${p.branch_name}: para llegar a la meta del mes faltan ${p.per_day} ${p.per_day === 1 ? 'venta' : 'ventas'} por día.${best.length ? ` Lo que más vende: ${best.join(', ')}.` : ''}`,
     })

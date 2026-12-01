@@ -1,6 +1,16 @@
 # Spec 044 · Avisos de alertas: campanita, barra del portal y aviso del navegador a las 8:00
 
-- Estado: **En desarrollo** (rama `feat/044-avisos`, sale de `feat/043-rendimiento-canal`; sin push).
+- Estado: **Implementada en local 2026-12-01** (rama `feat/044-avisos`, sale de `feat/043-rendimiento-canal`; sin
+  push). Evidencia: pgTAP `push_test.sql` 20/20 y paridad (`capture_task_test`, `channel_performance_test` sin cambios);
+  batería completa igual que antes (más `list_prospects_test`, que falla solo con el demo de la 043 cargado: sin el demo
+  pasa); Vitest 525/525; tsc y eslint limpios; build 165 kB gzip de JS inicial; migración reaplicada dos veces;
+  campanita 11/11; **de punta a punta con Chrome real y el servicio de Google 7/7** (activar, envío de la función,
+  aviso «VERDOLAGO: 1 alerta roja y 7 naranjas», clic al Panel, desactivar); Panel, campanita y tablero con los mismos
+  números (C5). Correcciones: C1 migración idempotente, C2 tarjeta y «Ver →», C3 no borrar con 404 recién creada, C4
+  texto mientras activa, C5 períodos compartidos (`alertRanges`). Sin probar en navegador: la barra del portal (H2) y
+  `/avisos` desde el marco del portal (requieren el portal).
+- Codex agregó casos a dos pruebas (`alertsSummary`, `alertRanges`); en `alertRanges` había reemplazado los míos: se
+  restauraron y sus casos quedaron como extra.
 - Pedido: usuario, 2026-12-01: «las alertas, ¿van a notificar con notificaciones push?»; lo usan **sobre todo en
   computadora**. Decisiones aprobadas: (1) campanita dentro de la app con el número de alertas sin ver y el número en
   el título de la pestaña; (2) aviso del navegador (Web Push) con **un resumen por la mañana a las 8:00** (La Paz) para

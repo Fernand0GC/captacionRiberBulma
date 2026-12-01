@@ -1,0 +1,13 @@
+{
+  "compilerOptions": { "strict": true },
+  "imports": {
+    "@/": "../../../src/",
+    "@/features/alerts/summary": "../../../src/features/alerts/summary.ts",
+    "@/features/dashboard/qualityAlerts": "../../../src/features/dashboard/qualityAlerts.ts",
+    "@/features/performance/logic": "../../../src/features/performance/logic.ts",
+    "@/features/prospects/format": "../../../src/features/prospects/format.ts",
+    "@/lib/dates": "../../../src/lib/dates.ts",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.118.0",
+    "web-push": "npm:web-push@3.6.7"
+  }
+}
