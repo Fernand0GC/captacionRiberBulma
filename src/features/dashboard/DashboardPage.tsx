@@ -8,7 +8,9 @@ import { useBranches, useChannels } from '@/features/prospects/api'
 import { STAGE_LABEL } from '@/features/prospects/format'
 import { periodRange, type Period } from '@/features/prospects/search'
 import { PageTitle } from '@/ui/PageTitle'
-import { useMetrics } from './api'
+import { useDataQuality, useMetrics } from './api'
+import { laPazDate } from '@/lib/dates'
+import { qualityAlerts } from './qualityAlerts'
 import { useDailyReport } from '@/features/monitoring/api'
 import { useGoalsForDay } from '@/features/goals/api'
 import { GoalProgress } from '@/features/goals/GoalProgress'
@@ -46,6 +48,12 @@ export function DashboardPage() {
   // Clientes distintos con seguimiento en el período (spec 009, US4): misma regla que «Del día», sin listas.
   const followed = useDailyReport({ from, to, branch_id: isGlobal ? branch : undefined, lists: false })
   const goals = useGoalsForDay(isGlobal ? branch : undefined)
+  // Siete días terminados, independientes del período de las demás métricas.
+  const today = new Date(`${laPazDate(new Date())}T12:00:00-04:00`)
+  const qualityFrom = laPazDate(new Date(today.getTime() - 7 * 86400000))
+  const qualityTo = laPazDate(new Date(today.getTime() - 86400000))
+  const quality = useDataQuality(qualityFrom, qualityTo, branch)
+  const alerts = qualityAlerts(quality.data ?? [])
   const hasGoals = !!goals.data && Object.values(goals.data.goals).some((v) => v !== null)
   const k = m.data?.kpis
   const branchName = isGlobal
@@ -112,6 +120,22 @@ export function DashboardPage() {
           </div>
         }
       />
+
+      <Card title="Calidad de los datos" subtitle={`${dayLabel(qualityFrom)} a ${dayLabel(qualityTo)} · últimos 7 días terminados`}>
+        {quality.isError ? (
+          <p role="alert" className="text-rb-red">No se pudo cargar la calidad de los datos.</p>
+        ) : !quality.data ? (
+          <p className="text-ink/45">Cargando…</p>
+        ) : alerts.length ? (
+          <ul className="flex flex-col gap-3 text-sm">
+            {alerts.map((alert, i) => (
+              <li key={i} className={`rounded-xl p-3 ${alert.severity === 'high' ? 'bg-rb-red/10 text-rb-red' : 'bg-gold/10 text-gold-dark'}`}>
+                {alert.severity === 'high' ? '🔴' : '🟠'} {alert.text}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-ink/70">Datos al día ✓</p>}
+      </Card>
 
       {m.isError ? (
         <p className="rounded-2xl bg-rb-red/10 p-4 text-rb-red">No se pudo cargar. {(m.error as Error).message}</p>

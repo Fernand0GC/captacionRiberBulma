@@ -21,6 +21,7 @@ export type CatalogReferrer = { id: number; name: string; branch_id: number; kin
  * (se filtran en pantalla). Ambos pueden faltar en cachés viejas.
  */
 export type Catalogs = {
+  channelOrgMap: Record<number, number[]>
   channels: ChannelOption[]
   products: Product[]
   branches?: { id: number; name: string }[]
@@ -28,35 +29,45 @@ export type Catalogs = {
 }
 
 // Catálogos (no son datos de clientes): se cachean para poder registrar sin señal.
-const KEY = 'captacion.catalogs.v5'
-// Versiones anteriores de respaldo si la app se actualiza sin señal: v4 (sin referidores) y v3 (sin grupo de canal).
-const PREVIOUS_KEYS = ['captacion.catalogs.v4', 'captacion.catalogs.v3']
+const KEY = 'captacion.catalogs.v6'
+// Versiones anteriores de respaldo sin mapa de tareas, referidores o grupo de canal.
+const PREVIOUS_KEYS = ['captacion.catalogs.v5', 'captacion.catalogs.v4', 'captacion.catalogs.v3']
 
 function readCache(): Catalogs | null {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw) as Catalogs
+    if (raw) {
+      const c = JSON.parse(raw) as Catalogs
+      return { ...c, channelOrgMap: c.channelOrgMap ?? {} }
+    }
     const old = PREVIOUS_KEYS.map((k) => localStorage.getItem(k)).find((v) => v !== null)
     if (!old) return null
     const c = JSON.parse(old) as Catalogs
-    return { ...c, channels: c.channels.map((ch) => ({ ...ch, group: ch.group ?? null })) }
+    return { ...c, channelOrgMap: c.channelOrgMap ?? {}, channels: c.channels.map((ch) => ({ ...ch, group: ch.group ?? null })) }
   } catch {
     return null
   }
 }
 
 async function fetchCatalogs(): Promise<Catalogs> {
-  const [ch, pr, br, rf] = await Promise.all([
+  const [ch, pr, br, rf, mapping] = await Promise.all([
     supabase.from('channels').select('id, name, channel_group').eq('active', true).order('sort'),
     supabase.from('products').select('id, name, product_group').eq('active', true).order('sort'),
     supabase.from('branches').select('id, name').eq('active', true).order('id'),
     supabase.from('referrers').select('id, name, branch_id, kind').eq('active', true).order('sort').order('name'),
+    supabase.from('channel_org_map').select('channel_id, org_channel_id'),
   ])
   if (ch.error) throw ch.error
   if (pr.error) throw pr.error
   if (br.error) throw br.error
   if (rf.error) throw rf.error
+  if (mapping.error) throw mapping.error
+  const channelOrgMap: Record<number, number[]> = {}
+  for (const row of mapping.data) {
+    (channelOrgMap[row.channel_id] ??= []).push(row.org_channel_id)
+  }
   return {
+    channelOrgMap,
     branches: br.data,
     referrers: rf.data as CatalogReferrer[],
     channels: ch.data.map((c) => ({

@@ -1,6 +1,13 @@
 # Spec 042 · Cada cliente dice de qué tarea vino + alertas de calidad de datos
 
-- Estado: **En desarrollo, paso 1 encargado a Codex** (rama `feat/042-captacion-tarea`, sale de `feat/041-ventas-manuales`; sin push).
+- Estado: **Implementada en local 2026-12-01** (rama `feat/042-captacion-tarea`, sale de `feat/041-ventas-manuales`;
+  sin push). Evidencia: pgTAP `capture_task_test.sql` 26/26 en local **y 26/26 sobre una `submit_capture` reconstruida
+  como la de producción** (con «interés alto»; script en el scratchpad de la sesión); batería completa igual que antes
+  (solo los 6 archivos que ya fallaban); Vitest 489/489; tsc y eslint limpios; migración reaplicada dos veces;
+  `deshacer.sql` probado: deja `submit_capture` con el mismo md5 que antes; navegador 18/18 (volantera, auxiliar,
+  sin señal, Panel, 360 px). Pendiente: producción (Fer) y, ~4 semanas después, la spec del tablero de rendimiento.
+- Cambios de contrato: `no_task` («Ninguna de estas», visto por Codex); `goals_test.sql` vacía la meta de Verdolago al
+  empezar (dependía de datos locales). Diferencia a propósito: Codex sumó «Origen: … · Cambiar» en el formulario.
 - Pedido: usuario, 2026-12-01. Objetivo de fondo: medir qué actividad produce ventas (tablero de rendimiento y alertas
   de ventas, spec futura, ~4 semanas después de esta en producción). Esta spec arregla los datos en el origen.
 - Diagnóstico de producción (2026-12-01, `RB-union/diagnostico-rendimiento-canales.sql` y
@@ -162,4 +169,7 @@ administrativas, Referidos, Seguimiento de contactos de la app. Los orígenes in
 
 - Va después de las migraciones de la spec 041. Migración `20261201000400_capture_task.sql`: parche de texto a
   `submit_capture` (producción tiene el bloque «interés alto»; precheck md5 de `submit_capture`). `capture_task_since()`
-  queda con la fecha de aplicación: revisar que sea la de producción.
+  queda con la fecha de aplicación. Deshacer: `specs/042-captacion-tarea/deshacer.sql` (probado).
+- Archivos de app: `src/features/capture/*` (nuevos `taskPick.ts`, `useMyTasks.ts`; `CaptureForm.tsx`, `useCatalogs.ts`
+  con caché `v6`), `src/features/sync/db.ts`, `src/features/dashboard/*` (nuevo `qualityAlerts.ts`). Sin variables de
+  entorno nuevas. Tras publicar, los celulares bajan el mapa origen ↔ canal al abrir la app con señal.

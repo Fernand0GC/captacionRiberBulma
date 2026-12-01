@@ -9,6 +9,10 @@ export type CapturePayload = {
   product_id?: number
   channel_id?: number
   channel_detail?: string
+  /** Tarea elegida al captar (spec 042); el servidor valida y completa al sincronizar. */
+  assignment_id?: string
+  /** «Ninguna de estas» (spec 042): impide inferir una tarea al sincronizar. */
+  no_task?: boolean
   interest?: 'high' | 'medium' | 'low'
   occupation?: string
   address?: string

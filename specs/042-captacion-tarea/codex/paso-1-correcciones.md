@@ -16,3 +16,18 @@ Contrato nuevo en la spec (RF-06 y RF-10), con prueba nueva en `capture_task_tes
 
 Mismos límites que `paso-1.md` (no toques pruebas ni migraciones anteriores; solo `20261201000400_capture_task.sql` y
 la app). Entrega: resumen corto con los fragmentos de parche usados y la salida de vitest/tsc/eslint.
+
+---
+
+## C2 · «Deshacer» ejecutable (QA de C1)
+
+QA: C1 OK (capture_task 26/26 en local y 26/26 sobre una `submit_capture` reconstruida como la de producción, con
+«interés alto»; navegador 18/18). Falta esto, para Fer:
+
+El encabezado de `20261201000400_capture_task.sql` explica el deshacer de los parches en palabras («intercambiar
+$old$ y $new$»). Crea `specs/042-captacion-tarea/deshacer.sql`, **ejecutable tal cual** en una transacción: define el
+mismo `pg_temp.patch_function`, aplica los parches inversos en orden inverso (sin el bloque de compatibilidad) y luego
+los `drop` del encabezado. En el encabezado de la migración, reemplaza la explicación por «Deshacer: ejecutar
+specs/042-captacion-tarea/deshacer.sql». No cambies nada más de la migración.
+
+Mismos límites. Entrega: resumen de una línea.

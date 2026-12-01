@@ -2,6 +2,10 @@ begin;
 select plan(16);
 create temp table d as select (now() at time zone 'America/La_Paz')::date as today;
 grant select on d to authenticated;
+-- Spec 041 paso 3: la encargada ya no cambia la Ventas de la base; se parte de Verdolago sin metas para no depender
+-- de datos que hayan quedado en la base local.
+delete from public.daily_goal_overrides where branch_id = 5;
+delete from public.daily_goal_base where branch_id = 5;
 
 -- Encargado Verdolago: base 50 captaciones / 20 potenciales
 select tests.login_as('00000000-0000-4000-8000-000000000003');

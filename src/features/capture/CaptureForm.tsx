@@ -11,7 +11,7 @@ import { Button } from '@/ui/Button'
 import { PageTitle } from '@/ui/PageTitle'
 import { Field, TextInput } from '@/ui/Field'
 import { useToast } from '@/ui/Toast'
-import { getCaptureBranch, getDayChannel, getDayChannelDetail } from './channel'
+import { getCaptureBranch, getDayChannel, getDayChannelDetail, setDayChannel } from './channel'
 import { isFreelanceChannel } from './freelance'
 import { FreelancerPicker } from './FreelancerPicker'
 import { InterestToggle } from './InterestToggle'
@@ -29,9 +29,13 @@ import {
   type ReferrerChoice,
 } from './referrerPick'
 import { useCatalogs } from './useCatalogs'
+import { shiftFor } from '@/lib/dates'
+import { ChannelPicker } from './ChannelPicker'
+import { pickTask, taskLabel } from './taskPick'
+import { useMyTasks } from './useMyTasks'
 
 type Form = { full_name: string; phone: string; interest: string; occupation: string; address: string }
-type Errors = Partial<Record<'full_name' | 'phone' | 'referrer' | 'product', string>>
+type Errors = Partial<Record<'full_name' | 'phone' | 'referrer' | 'product' | 'task', string>>
 
 const EMPTY: Form = { full_name: '', phone: '', interest: '', occupation: '', address: '' }
 const RUBROS = ['Independiente/Negocio/Microcrédito', "Dependiente/Asalariado"] 
@@ -66,8 +70,16 @@ export function CaptureForm() {
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
   const [productId, setProductId] = useState<number | null>(null)
-  const channelId = getDayChannel(profile!.id)
-  const channelDetail = getDayChannelDetail(profile!.id)
+  const [channelId, setChannelId] = useState(() => getDayChannel(profile!.id))
+  const [channelDetail, setChannelDetail] = useState(() => getDayChannelDetail(profile!.id))
+  const [channelOpen, setChannelOpen] = useState(false)
+  const tasks = useMyTasks()
+  const taskPick = pickTask(tasks, shiftFor(new Date()), channelId, catalogs?.channelOrgMap ?? {})
+  // undefined: nadie eligió; null: eligió explícitamente «Ninguna de estas».
+  const [chosenTask, setChosenTask] = useState<string | null | undefined>(undefined)
+  const selectedTask = taskPick.mode === 'auto' ? taskPick.preselected
+    : chosenTask === undefined ? taskPick.preselected
+      : chosenTask === null || taskPick.options.some((t) => t.id === chosenTask) ? chosenTask : undefined
   const channelName = catalogs?.channels.find((c) => Number(c.value) === channelId)?.label
   const freelanceMode = isFreelanceChannel(channelName)
   const showOccupation = !freelanceMode && asksOccupation(channelName)
@@ -99,6 +111,7 @@ export function CaptureForm() {
           : 'Escribe quién lo recomendó.'
     }
     if (freelanceMode && productId === null) errs.product = 'Elige el producto que compró.'
+    if (taskPick.mode === 'choose' && selectedTask == null && chosenTask !== null) errs.task = 'Elige de qué tarea vino'
     setErrors(errs)
     if (Object.keys(errs).length) return
     setSaving(true)
@@ -114,6 +127,9 @@ export function CaptureForm() {
         product_id: productId ?? undefined,
         channel_id: channelId ?? undefined,
         channel_detail: channelDetail || undefined,
+        ...(taskPick.mode === 'none' ? {} : taskPick.mode === 'choose' && chosenTask === null
+          ? { no_task: true }
+          : selectedTask ? { assignment_id: selectedTask } : {}),
         ...(freelanceMode ? { sold: true } : {
           interest: (form.interest || undefined) as 'high' | 'medium' | 'low' | undefined,
           occupation: showOccupation ? form.occupation.trim() || undefined : undefined,
@@ -165,6 +181,32 @@ export function CaptureForm() {
       </div>
 
       <form onSubmit={onSubmit} className="mx-auto flex max-w-md flex-col gap-5 px-4 pb-10 pt-5" noValidate>
+        <button type="button" className="text-left text-sm font-semibold text-gold-dark underline" onClick={() => setChannelOpen(true)}>
+          Origen: {channelName ?? 'sin elegir'} · Cambiar
+        </button>
+        {catalogs && <ChannelPicker open={channelOpen} onOpenChange={setChannelOpen} channels={catalogs.channels}
+          current={channelId} currentDetail={channelDetail} onPick={(id, detail) => {
+            setDayChannel(profile!.id, id, 'manual', detail)
+            setChannelId(id)
+            setChannelDetail(detail)
+            setChannelOpen(false)
+            setErrors((e) => ({ ...e, task: undefined }))
+          }} />}
+        {taskPick.mode === 'choose' && (
+          <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby={errors.task ? 'task-error' : undefined}>
+            <legend className="mb-2 text-sm font-semibold text-ink/80">¿De qué tarea vino?</legend>
+            {[...taskPick.options.map((t) => ({ id: t.id as string | null, label: taskLabel(t) })), { id: null, label: 'Ninguna de estas' }].map((t) => {
+              const pressed = t.id === null ? chosenTask === null : selectedTask === t.id
+              return <button key={t.id ?? 'none'} type="button" aria-pressed={pressed}
+                className={`min-h-11 w-full whitespace-normal break-words rounded-xl px-4 py-3 text-left text-sm font-medium ring-1 ${pressed ? 'bg-charcoal text-gold ring-gold-dark' : 'bg-white text-ink/80 ring-ink/10 active:bg-ink/5'}`}
+                onClick={() => {
+                  setChosenTask(t.id)
+                  setErrors((e) => ({ ...e, task: undefined }))
+                }}>{t.label}</button>
+            })}
+            {errors.task && <p id="task-error" role="alert" className="text-sm text-rb-red">{errors.task}</p>}
+          </fieldset>
+        )}
         <Field label="Nombre completo" required error={errors.full_name}>
           {(id, d) => (
             <TextInput

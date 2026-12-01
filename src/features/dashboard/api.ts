@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
+import type { QualityRow } from './qualityAlerts'
 import type { AppRole } from '@/features/auth/types'
 
 export type Metrics = {
@@ -30,6 +31,17 @@ export function useMetrics(f: { from: string; to: string; branch_id?: number }) 
       const { data, error } = await supabase.rpc('dashboard_metrics', { f })
       if (error) throw toAppError(error)
       return data as Metrics
+    },
+  })
+}
+
+export function useDataQuality(from: string, to: string, branch?: number) {
+  return useQuery({
+    queryKey: ['data-quality', from, to, branch],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('data_quality_alerts', { p_from: from, p_to: to, p_branch: branch ?? null })
+      if (error) throw toAppError(error)
+      return data as QualityRow[]
     },
   })
 }
