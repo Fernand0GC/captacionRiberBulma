@@ -1,0 +1,1 @@
+-- Spec 041 paso 3: la meta de ventas la pone gerencia; meta del día y ventas a mano en Diarias. Pendiente: la programa Codex.

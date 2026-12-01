@@ -27,9 +27,10 @@ select public.submit_capture('{"id":"01900000-0000-7000-8000-000000000501","full
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 select is((public.goals_for_day(5::smallint) -> 'actuals' ->> 'captures')::int, (select n + 1 from before), 'logrado: +1 captación');
 
--- Mensual por línea
+-- Mensual por línea (spec 041 paso 3: la meta de ventas la pone gerencia; acá, el jefe de ventas)
+select tests.login_as('00000000-0000-4000-8000-000000000009');
 select lives_ok($$ select public.set_monthly_goal(5::smallint, 'phones', (select today from d), 230) $$, 'meta mensual de celulares');
-select is((select (x ->> 'goal')::int from jsonb_array_elements(public.monthly_goals_progress((select today from d))) x where x ->> 'line' = 'phones'), 230, 'avance mensual con la meta');
+select is((select (x ->> 'goal')::int from jsonb_array_elements(public.monthly_goals_progress((select today from d), 5::smallint)) x where x ->> 'line' = 'phones'), 230, 'avance mensual con la meta');
 
 -- Gerente ve la suma de todas; volantero no ve metas
 select tests.login_as('00000000-0000-4000-8000-000000000002');

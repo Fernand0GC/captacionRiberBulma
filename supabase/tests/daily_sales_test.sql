@@ -75,6 +75,8 @@ select lives_ok($$ select public.daily_sales_save(5::smallint, (select today fro
 select is(public.daily_sales_get(5::smallint, (select today from k)) #> '{shifts,afternoon}', 'null'::jsonb, 'RF-03: la tarde vuelve a «sin cargar»');
 
 -- H3: Mensuales suma lo cargado a mano (mañana corregida: celulares crédito 9; ayer, electro menor contado 2).
+-- Spec 041 paso 3: la meta mensual la pone gerencia (acá, el jefe de ventas).
+select tests.login_as('00000000-0000-4000-8000-000000000009');
 select public.set_monthly_goal(5::smallint, 'phones', (select today from k), 30);
 select is((select x from jsonb_array_elements(public.monthly_goals_progress((select today from k), 5::smallint)) x where x ->> 'line' = 'phones')
             - 'branch_id' - 'branch_name' - 'line' - 'goal' - 'days_left' - 'daily_target' - 'system_sales',

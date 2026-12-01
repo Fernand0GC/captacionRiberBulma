@@ -1,6 +1,6 @@
 # Spec 041 · Ventas del día cargadas a mano (mañana y tarde) en Metas
 
-- Estado: **Implementada en local 2026-12-01, pasos 1 y 2** (rama `feat/041-ventas-manuales`, sin push). Evidencia:
+- Estado: **Paso 3 en desarrollo**; **pasos 1 y 2 implementados en local 2026-12-01** (rama `feat/041-ventas-manuales`, sin push). Evidencia:
   pgTAP `daily_sales_test.sql` 33/33, `daily_sales_order_test.sql` 20/20 y metas 48/48; Vitest 471/471; tsc y eslint
   limpios; migración reaplicada dos veces; navegador paso 1 20/20 y paso 2 23/23 (encargada, supervisor, jefe de
   ventas, 360 px). Pendiente: prueba del usuario, validar con ventas y publicar (Fer).
@@ -205,6 +205,64 @@ Reemplaza RF-08 (los campos siempre abiertos). El resto del paso 1 sigue igual.
 - **D9** El orden lo controla también la base, no solo la pantalla.
 - **D10** Sin «Copiar para WhatsApp» ni total escrito a mano (decisión del usuario).
 
+## Paso 3 · La meta de ventas la pone gerencia; meta del día y % de avance (2026-12-01)
+
+Pedido (ventas, vía el usuario): «gerente ingresa meta y encargado de sucursal ingresa sus ventas diarias
+manualmente; agregar meta del día y porcentaje de ventas al final». Decisiones aprobadas por el usuario: (1) la meta de
+ventas la ponen **gerente, jefe de ventas y Sistemas**; la encargada ya no; (2) solo las metas de **ventas** (Ventas
+diaria —base y ajuste de un día— y las mensuales por línea); Captaciones, Contactos y Clientes potenciales las sigue
+poniendo la encargada; (3) la meta del día es **un solo número total**. Reemplaza D7.
+
+### Historias
+
+**H9 · Solo gerencia pone la meta de ventas**
+1. Encargada en Diarias: el campo «Ventas» de «Meta base» y de «Ajustar un día» está deshabilitado con la nota
+   «La pone gerencia»; los demás campos los sigue editando. En Mensuales, la columna Meta es solo lectura para ella.
+2. Si la encargada guarda la base o un ajuste, la meta de Ventas **no cambia** (la base guarda lo que ya había; un
+   ajuste nuevo toma la Ventas de la base; uno existente conserva la suya).
+3. La encargada no puede quitar un ajuste cuya meta de Ventas difiere de la base (`forbidden`): quitarlo cambiaría la
+   meta que puso gerencia.
+4. Gerente, jefe de ventas (sus sucursales) y Sistemas editan todo como hasta ahora.
+
+**H10 · Meta del día y porcentaje en «Ventas del día»**
+1. Debajo de «Total del día», un bloque «Meta del día»: Meta, Vendido (mañana + tarde), Avance en % y «Faltan N» o
+   «Superada por N».
+2. Meta del día = la Ventas del ajuste de ese día si existe; si no, la de la meta base.
+3. Sin meta (null o 0): «Sin meta del día», sin porcentaje.
+4. Lo ven la encargada, el supervisor y gerencia (solo lectura).
+
+**H11 · Diarias usa lo cargado a mano**
+1. En «Hoy» de Diarias, lo logrado de Ventas = mañana + tarde cargadas a mano (antes: conteo del sistema).
+2. Cuadra: `goals_for_day.actuals.sales` = total del día de `daily_sales_get`, y su meta = `day_goal`.
+
+### Requisitos
+
+- **RF-17** Migración nueva `20261201000300_sales_goals_management.sql` (cuerpos vigentes en
+  `codex/vigentes-paso-3.sql`). Función interna `public._sets_sales_goals() returns boolean` =
+  `app_is_active() and app_role() in ('sales_lead','general_manager','admin')`.
+- **RF-18** `set_daily_base`: sin `_sets_sales_goals()`, `sales` = el valor guardado (null si no hay fila).
+- **RF-19** `set_daily_override`: sin `_sets_sales_goals()`: con `g` no null, `sales` = el del ajuste existente de ese
+  día o, si no hay, el de la base; con `g` null y un ajuste cuya `sales` es distinta (`is distinct from`) de la base →
+  `forbidden`.
+- **RF-20** `set_monthly_goal`: además de `manages_branch`, exige `_sets_sales_goals()` (si no, `forbidden`).
+- **RF-21** `goals_for_day`: `actuals.sales` = suma de `daily_sales.units` del día en las sucursales consultadas.
+- **RF-22** `daily_sales_get` suma `'day_goal'`: Ventas del ajuste del día si existe, si no la de la base; null si
+  ninguna.
+- **RF-23** `sales.ts`: `goalProgress(goal: number | null, sold: number): { pct: number; remaining: number; over: number }
+  | null` (null si `goal` es null o 0; `pct` redondeado al entero; `remaining = max(goal − sold, 0)`;
+  `over = max(sold − goal, 0)`) y `canSetSalesGoals(role: AppRole): boolean`.
+
+### Decisiones
+
+- **D11** La meta de Ventas sigue en `daily_goal_base`/`daily_goal_overrides` (no se crea otra tabla): la base protege
+  el campo según el rol, así la pantalla de Diarias no cambia de forma.
+- **D12** Si la encargada guarda, la Ventas se conserva en silencio (la pantalla ya no le deja cambiarla) en vez de
+  dar error: así no se le rompe guardar Captaciones.
+- **D13** La meta diaria y las mensuales por línea son independientes (el usuario lo sabe); sugerir la diaria desde la
+  mensual queda para después.
+- Cambio de contrato: `goals_test.sql` y `daily_sales_test.sql` ponían la meta mensual como encargada; ahora la pone
+  el jefe de ventas (y `goals_test.sql` consulta la sucursal 5 explícitamente).
+
 ## Por validar con ventas
 
 - ¿La meta mensual se pone también separada en crédito y contado? (hoy: una por línea).
@@ -215,7 +273,8 @@ Reemplaza RF-08 (los campos siempre abiertos). El resto del paso 1 sigue igual.
   (`day_closed`), `src/app/router.tsx` (layout de `/metas` admite supervisor), `src/app/AppShell.tsx` (menú del supervisor).
 - Orden: migraciones primero, push después. Sin variables de entorno nuevas.
 
-- Migraciones en orden: `20261201000100_small_appliances_line.sql` y luego `20261201000200_daily_sales.sql`
-  (archivos separados a propósito). Revisión previa: md5 de `monthly_goals_progress`.
+- Migraciones en orden: `20261201000100_small_appliances_line.sql`, `20261201000200_daily_sales.sql` y
+  `20261201000300_sales_goals_management.sql`. Revisión previa: md5 de `monthly_goals_progress`, `goals_for_day`,
+  `set_daily_base`, `set_daily_override` y `set_monthly_goal`.
 - Deshacer: ver encabezado de `20261201000200`. El valor del enum no se puede quitar sin recrear el tipo; si no hay
   filas que lo usen, es inofensivo dejarlo.
