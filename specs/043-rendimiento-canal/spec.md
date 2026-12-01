@@ -1,8 +1,9 @@
 # Spec 043 · Rendimiento por canal (qué actividad produce ventas)
 
 - Estado: **Implementada en local 2026-12-01** (rama `feat/043-rendimiento-canal`, sale de `feat/042-captacion-tarea`;
-  sin push). Evidencia: pgTAP `channel_performance_test.sql` 22/22; batería completa igual que antes (solo los 6
-  archivos que ya fallaban); Vitest 504/504; tsc y eslint limpios; migración reaplicada dos veces; navegador 15/15
+  sin push). Correcciones tras el demo con datos maduros (C1 «madurando» < 14 días, C2 días a venta ponderado, C3
+  turnos con 4 decimales, C4 formato de turnos en el texto). Evidencia: pgTAP `channel_performance_test.sql` 24/24; batería completa igual que antes (solo los 6
+  archivos que ya fallaban); Vitest 507/507; demo `supabase/scripts/demo-rendimiento.sql` con las 4 alertas; tsc y eslint limpios; migración reaplicada dos veces; navegador 15/15
   (encargada, gerente, supervisor, volantera, Panel, 360 px). Pendiente: producción (Fer) junto con 041 y 042; validar
   umbrales con ventas; los datos valen desde `capture_task_since() + 30` (el tablero lo avisa solo).
 - Cambios de prueba: `capture_task_test.sql` (042) cuenta los «sin tarea» sobre lo que ya había en la base local.

@@ -37,7 +37,7 @@ begin
     select id, sum(weight) as shifts from people group by id
   ), tasks as (
     select a.branch_id, a.strategy_id, a.channel_id, a.subchannel_id, count(*) as tasks,
-      round(sum(e.shifts), 2) as person_shifts, sum(a.goal) as goal,
+      round(sum(e.shifts), 4) as person_shifts, sum(a.goal) as goal,
       sum(a.result) filter (where a.goal is not null) as result
     from period_tasks a join effort e on e.id = a.id
     group by a.branch_id, a.strategy_id, a.channel_id, a.subchannel_id
@@ -51,7 +51,7 @@ begin
   ), captures as (
     select branch_id, strategy_id, channel_id, subchannel_id, count(*) as captures,
       count(*) filter (where sold_in_window) as sales,
-      count(*) filter (where not sold_in_window and client_created_at > now() - interval '30 days') as maturing,
+      count(*) filter (where not sold_in_window and client_created_at > now() - interval '14 days') as maturing,
       (percentile_cont(0.5) within group (order by
         (sold_at at time zone 'America/La_Paz')::date - (client_created_at at time zone 'America/La_Paz')::date)
         filter (where sold_in_window))::numeric as median_days_to_sale

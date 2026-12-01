@@ -48,7 +48,8 @@ function Alerts({
               key={i}
               className={`rounded-xl p-3 ${alert.severity === 'high' ? 'bg-rb-red/10 text-rb-red' : alert.severity === 'medium' ? 'bg-gold/10 text-gold-dark' : 'bg-ink/5 text-ink'}`}
             >
-              {alert.severity === 'high' ? '🔴' : alert.severity === 'medium' ? '🟠' : '🔵'} {alert.text}
+              {alert.severity === 'high' ? '🔴' : alert.severity === 'medium' ? '🟠' : '🔵'}{' '}
+              {alert.text}
             </li>
           ))}
         </ul>
@@ -276,7 +277,9 @@ export function PerformancePage() {
                           r.sales,
                           rate.enough ? (rate.salesPerShift?.toFixed(2) ?? '—') : 'pocos datos',
                           rate.enough ? `${rate.conversion} %` : 'pocos datos',
-                          r.median_days_to_sale ?? '—',
+                          r.median_days_to_sale === null
+                            ? '—'
+                            : `${r.source_rows > 1 ? '≈' : ''}${r.median_days_to_sale}`,
                           r.maturing,
                           r.last_used ? shortDate(r.last_used) : '—',
                           `${r.uses_previous} → ${r.uses_recent}${r.uses_recent < r.uses_previous ? ' ↓' : r.uses_recent > r.uses_previous ? ' ↑' : ''}`,

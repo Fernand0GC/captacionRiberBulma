@@ -30,6 +30,10 @@ export type PerformanceAlert = {
 export const MIN_CAPTURES = 20
 export const shortDate = (day: string) => fmtDate(`${day}T12:00:00-04:00`).slice(0, 5)
 
+export function fmtShifts(n: number): string {
+  return String(Number(n.toFixed(2)))
+}
+
 export function rates(r: PerfRow) {
   const enough = r.captures >= MIN_CAPTURES
   return {
@@ -39,23 +43,37 @@ export function rates(r: PerfRow) {
   }
 }
 
-export function groupRows(rows: PerfRow[], by: GroupBy): PerfRow[] {
-  const groups = new Map<string, PerfRow>()
+export function groupRows(rows: PerfRow[], by: GroupBy) {
+  const groups = new Map<
+    string,
+    { row: PerfRow; source_rows: number; weightedDays: number; salesWithMedian: number }
+  >()
   for (const row of rows) {
     const key = JSON.stringify([
       row.branch_id,
       ...(by === 'branch' ? [] : [row.strategy, row.channel_id]),
       ...(by === 'subchannel' ? [row.subchannel_id] : []),
     ])
-    const current = groups.get(key)
-    if (!current) {
+    const group = groups.get(key)
+    const salesWithMedian = row.median_days_to_sale !== null && row.sales > 0 ? row.sales : 0
+    const weightedDays = (row.median_days_to_sale ?? 0) * salesWithMedian
+    if (!group) {
       groups.set(key, {
-        ...row,
-        ...(by !== 'subchannel' ? { subchannel: null, subchannel_id: null } : {}),
-        ...(by === 'branch' ? { channel: 'Todas las actividades', channel_id: 0, strategy: '' } : {}),
+        row: {
+          ...row,
+          ...(by !== 'subchannel' ? { subchannel: null, subchannel_id: null } : {}),
+          ...(by === 'branch' ? { channel: 'Todas las actividades', channel_id: 0, strategy: '' } : {}),
+        },
+        source_rows: 1,
+        weightedDays,
+        salesWithMedian,
       })
       continue
     }
+    group.source_rows += 1
+    group.weightedDays += weightedDays
+    group.salesWithMedian += salesWithMedian
+    const current = group.row
     for (const field of [
       'tasks',
       'person_shifts',
@@ -72,12 +90,15 @@ export function groupRows(rows: PerfRow[], by: GroupBy): PerfRow[] {
     }
     if (row.last_used && (!current.last_used || row.last_used > current.last_used))
       current.last_used = row.last_used
-    current.median_days_to_sale = null
   }
-  return [...groups.values()]
+  return [...groups.values()].map(({ row, source_rows, weightedDays, salesWithMedian }) => ({
+    ...row,
+    source_rows,
+    median_days_to_sale: salesWithMedian > 0 ? Number((weightedDays / salesWithMedian).toFixed(1)) : null,
+  }))
 }
 
-export function sortRows(rows: PerfRow[]): PerfRow[] {
+export function sortRows<T extends PerfRow>(rows: T[]): T[] {
   return [...rows].sort((a, b) => {
     const ar = rates(a)
     const br = rates(b)
@@ -122,7 +143,7 @@ export function performanceAlerts(rows: PerfRow[], today: string, pace: Pace[]):
       alerts.push({
         kind: 'effort_no_sales',
         severity: 'medium',
-        text: `${prefix}: ${r.person_shifts} turnos y ${r.captures} captados, 0 ventas.`,
+        text: `${prefix}: ${fmtShifts(r.person_shifts)} turnos y ${r.captures} captados, 0 ventas.`,
       })
     }
     if (r.uses_previous >= 4 && r.uses_recent <= r.uses_previous / 2) {
@@ -153,3 +174,4 @@ export function monthlyPace(rows: { branch_name: string; daily_target: number | 
   for (const r of rows) totals.set(r.branch_name, (totals.get(r.branch_name) ?? 0) + (r.daily_target ?? 0))
   return [...totals].map(([branch_name, per_day]) => ({ branch_name, per_day }))
 }
+
