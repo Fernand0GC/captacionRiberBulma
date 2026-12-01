@@ -1,0 +1,1 @@
+-- Spec 043: rendimiento por canal (channel_performance). Pendiente: la programa Codex.
