@@ -1,8 +1,7 @@
 # Spec 041 · Ventas del día cargadas a mano (mañana y tarde) en Metas
 
-- Estado: **Implementada en local 2026-12-01** (rama `feat/041-ventas-manuales`, sin push). Evidencia: pgTAP
-  `daily_sales_test.sql` 33/33 y metas 48/48 sin cambios; Vitest 466/466; tsc y eslint limpios; navegador 20/20
-  (encargada, supervisor, jefe de ventas, 360 px). Pendiente: validar con ventas y publicar (Fer).
+- Estado: **Paso 2 en desarrollo** (rama `feat/041-ventas-manuales`, sin push). Paso 1 implementado en local
+  2026-12-01 (pgTAP 33/33, Vitest 466/466, navegador 20/20). El usuario revisó la pantalla y pidió el paso 2 (abajo).
 - Pedido: usuario, 2026-12-01. Decisiones A–E aprobadas el mismo día.
 - Origen: la encargada hoy reporta por WhatsApp con este formato:
 
@@ -134,9 +133,76 @@ Escenarios:
 - **D6** La etiqueta «ELECTROS» de Mensuales pasa a «ELECTRODOMÉSTICOS», como en el reporte de las encargadas.
 - **D7** Fuera de alcance: la meta diaria de «Ventas» (pestaña Diarias) sigue contando del sistema.
 
+## Paso 2 · Carga en un modal y turno por orden (revisión del usuario, 2026-12-01)
+
+El usuario vio la pantalla del paso 1: «no me gusta así eso de meter, debería ser un modal y cerrarse; lo mismo la
+tarde; y todo tiene que cuadrar». Luego: que sea a prueba de errores **sin que la encargada elija** mañana o tarde.
+Decidió **no** agregar «Copiar para WhatsApp» y no pedir el total escrito a mano.
+
+Reemplaza RF-08 (los campos siempre abiertos). El resto del paso 1 sigue igual.
+
+### Historias
+
+**H5 · Un solo botón y el turno lo decide el orden**
+1. Sin nada cargado en el día, el botón **«Registrar ventas»** abre el modal «Ventas de la MAÑANA · dd/mm/aaaa ·
+   SUCURSAL».
+2. Con la mañana cargada, el mismo botón abre «Ventas de la TARDE · …».
+3. Con los dos cargados, el botón no aparece.
+4. La base rechaza cargar la tarde sin mañana y quitar la mañana si hay tarde (`shift_order`).
+
+**H6 · El modal guarda y se cierra; la pantalla solo lee**
+1. El modal tiene las 6 casillas en el orden del reporte (CELULARES CRÉDITO, CELULARES AL CONTADO,
+   ELECTRODOMÉSTICOS CRÉDITO, ELECTRODOMÉSTICOS AL CONTADO, ELECTRO MENOR CRÉDITO, ELECTRO MENOR AL CONTADO), el total
+   en vivo («VENTAS DE LA MAÑANA: 20»), «Guardar» y «Cancelar». Vacío = 0.
+2. «Guardar» guarda y **cierra**; si la base rechaza, el mensaje se ve dentro del modal y no se cierra.
+3. Las tarjetas Mañana y Tarde muestran **solo lo guardado** con el formato del reporte (título con total y las 6
+   líneas), o «Sin cargar». Debajo, «Cargado por … · corregido por …».
+4. Cada tarjeta cargada tiene **«Corregir»** (si `can_edit`), que abre el modal de ese turno con lo guardado.
+5. En el modal de corrección del último turno cargado hay **«Quitar este reporte»** (con confirmación).
+
+**H7 · Día completo de una vez**
+1. En el modal de la mañana nueva hay una casilla «Es el día completo (no habrá reporte de la tarde)».
+2. Marcada: se guarda la mañana con lo escrito y la tarde en 0, las dos marcadas `full_day`; la tarjeta Tarde dice
+   «Incluida en la mañana (día completo)» y el botón «Registrar ventas» ya no aparece.
+3. Si después se corrige la tarde con números o se quita, el día deja de ser «día completo».
+
+**H8 · Todo cuadra**
+1. Mañana + Tarde = Total del día, por línea y por forma de pago.
+2. Suma de los días del mes = Acumulado del mes.
+3. Acumulado del mes (al último día con datos) = «Vendidas», «Crédito» y «Contado» de Mensuales.
+
+### Requisitos
+
+- **RF-11** (se edita `20261201000200_daily_sales.sql`, que aún no está en producción; debe seguir siendo
+  idempotente): columna `full_day boolean not null default false` en `daily_sales`
+  (`add column if not exists`).
+- **RF-12** `daily_sales_save`: después de los controles de RF-03, `shift_order` si (a) `p_shift = 'afternoon'` y la
+  mañana de ese día no tiene filas, o (b) `p_shift = 'morning'`, `p_units is null` y la tarde tiene filas.
+  Guardar o quitar la tarde pone `full_day = false` en las filas del día. Guardar la mañana no cambia `full_day`.
+- **RF-13** `public.daily_sales_save_full_day(p_branch smallint, p_day date, p_units jsonb) returns void`: mismos
+  controles que RF-03 (con `p_shift` = mañana; `p_units` obligatorio, null → `invalid_input` detalle `units`);
+  `shift_order` si la mañana o la tarde ya tienen filas; guarda la mañana con `p_units` y la tarde en 0, todo con
+  `full_day = true`, en una sola llamada.
+- **RF-14** `daily_sales_get`: cada turno cargado suma `'full_day'` (boolean).
+- **RF-15** `src/features/goals/sales.ts` suma:
+  - `type Shift = 'morning' | 'afternoon'`;
+  - `nextShift(s: { morning: unknown | null; afternoon: unknown | null }): Shift | null`;
+  - `removableShift(s: { morning: unknown | null; afternoon: unknown | null }): Shift | null` (la tarde si está; si
+    no, la mañana si está; si no, null);
+  - `shiftReport(shift: Shift, u: SalesUnits): { title: string; total: number; rows: { key: SalesKey; label: string;
+    value: number }[] }` con `title` = `'VENTAS DE LA MAÑANA'` / `'VENTAS DE LA TARDE'` y etiquetas
+    `'CELULARES CRÉDITO'`, `'CELULARES AL CONTADO'`, … en el orden de `SALES_KEYS`.
+- **RF-16** Mensaje de `shift_order`: «Primero va el reporte de la mañana y después el de la tarde.»
+
+### Decisiones
+
+- **D8** El turno lo decide el orden, no la hora: con un corte por hora, la mañana cargada tarde caería en la tarde
+  sin aviso.
+- **D9** El orden lo controla también la base, no solo la pantalla.
+- **D10** Sin «Copiar para WhatsApp» ni total escrito a mano (decisión del usuario).
+
 ## Por validar con ventas
 
-- ¿Hace falta un botón «Copiar para WhatsApp» con el formato de arriba?
 - ¿La meta mensual se pone también separada en crédito y contado? (hoy: una por línea).
 
 ## Nota para Fer
