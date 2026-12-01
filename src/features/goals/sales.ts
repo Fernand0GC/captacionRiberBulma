@@ -1,3 +1,5 @@
+import type { AppRole } from '@/features/auth/types'
+
 export const SALES_LINES = ['phones', 'appliances', 'small_appliances'] as const
 export type SalesLine = (typeof SALES_LINES)[number]
 export const SALES_KEYS = [
@@ -85,4 +87,21 @@ export function shiftReport(shift: Shift, u: SalesUnits): {
       })),
     ),
   }
+}
+
+export function goalProgress(goal: number | null, sold: number): {
+  pct: number
+  remaining: number
+  over: number
+} | null {
+  if (goal === null || goal === 0) return null
+  return {
+    pct: Math.round((sold / goal) * 100),
+    remaining: Math.max(goal - sold, 0),
+    over: Math.max(sold - goal, 0),
+  }
+}
+
+export function canSetSalesGoals(role: AppRole): boolean {
+  return role === 'sales_lead' || role === 'general_manager' || role === 'admin'
 }

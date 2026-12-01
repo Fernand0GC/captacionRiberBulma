@@ -22,7 +22,7 @@ import {
 } from './api'
 import { GoalProgress } from './GoalProgress'
 import { DailySalesTab } from './DailySalesTab'
-import { SALES_LINE_LABEL } from './sales'
+import { canSetSalesGoals, SALES_LINE_LABEL } from './sales'
 import { inputCls } from './styles'
 import { channelBreakdown, shownGoalKeys, todaySubtitle } from './logic'
 
@@ -32,10 +32,12 @@ function GoalInputs({
   value,
   onChange,
   idPrefix,
+  lockedKeys,
 }: {
   value: GoalSet
   onChange: (v: GoalSet) => void
   idPrefix: string
+  lockedKeys: GoalKey[]
 }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -48,6 +50,7 @@ function GoalInputs({
           {GOAL_LABEL[k]}
           <input
             id={`${idPrefix}-${k}`}
+            disabled={lockedKeys.includes(k)}
             {...NUMERIC_INPUT}
             placeholder="Sin meta"
             value={value[k] ?? ''}
@@ -57,6 +60,7 @@ function GoalInputs({
             }}
             className={inputCls}
           />
+          {lockedKeys.includes(k) && <span className="text-xs font-normal text-ink/45">La pone gerencia</span>}
         </label>
       ))}
     </div>
@@ -64,6 +68,8 @@ function GoalInputs({
 }
 
 function DailyTab({ branch }: { branch: number }) {
+  const { profile } = useAuth()
+  const canSetSales = profile ? canSetSalesGoals(profile.role) : false
   const toast = useToast()
   const today = laPazDate(new Date())
   const cfg = useDailyConfig(branch)
@@ -176,7 +182,7 @@ function DailyTab({ branch }: { branch: number }) {
         title="Meta base"
         subtitle="Se aplica todos los días. Deja vacío lo que no tenga meta. Si el día tiene Planificación, la meta de Captaciones sale de ahí."
       >
-        <GoalInputs idPrefix="base" value={baseValue} onChange={setBaseVal} />
+        <GoalInputs lockedKeys={canSetSales ? [] : ['sales']} idPrefix="base" value={baseValue} onChange={setBaseVal} />
         <div>
           <Button
             disabled={setBase.isPending}
@@ -209,7 +215,7 @@ function DailyTab({ branch }: { branch: number }) {
             className={inputCls}
           />
         </label>
-        <GoalInputs idPrefix="adj" value={adj ?? EMPTY} onChange={setAdj} />
+        <GoalInputs lockedKeys={canSetSales ? [] : ['sales']} idPrefix="adj" value={adj ?? EMPTY} onChange={setAdj} />
         <label className="flex flex-col gap-1 text-sm font-semibold text-ink/70">
           Motivo <span className="font-normal text-ink/40">(opcional)</span>
           <input
@@ -268,6 +274,8 @@ function DailyTab({ branch }: { branch: number }) {
 }
 
 function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal: boolean }) {
+  const { profile } = useAuth()
+  const canSetSales = profile ? canSetSalesGoals(profile.role) : false
   const toast = useToast()
   const [month, setMonth] = useState(laPazDate(new Date()).slice(0, 7))
   const rows = useMonthly(`${month}-01`, branch)
@@ -347,15 +355,17 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
                   {isGlobal && <td className="py-2 pr-3">{r.branch_name}</td>}
                   <td className="py-2 pr-3 font-semibold">{SALES_LINE_LABEL[r.line]}</td>
                   <td className="py-2 pr-3">
-                    <input
-                      {...NUMERIC_INPUT}
-                      aria-label={`Meta ${SALES_LINE_LABEL[r.line]} ${r.branch_name}`}
-                      placeholder="—"
-                      value={draft[key] ?? r.goal ?? ''}
-                      onChange={(e) => setDraft((d) => ({ ...d, [key]: digits(e.target.value) }))}
-                      onBlur={() => void save(r.branch_id, r.line, key)}
-                      className="min-h-10 w-24 rounded-lg border border-ink/15 px-2 tabular-nums"
-                    />
+                    {canSetSales ? (
+                      <input
+                        {...NUMERIC_INPUT}
+                        aria-label={`Meta ${SALES_LINE_LABEL[r.line]} ${r.branch_name}`}
+                        placeholder="—"
+                        value={draft[key] ?? r.goal ?? ''}
+                        onChange={(e) => setDraft((d) => ({ ...d, [key]: digits(e.target.value) }))}
+                        onBlur={() => void save(r.branch_id, r.line, key)}
+                        className="min-h-10 w-24 rounded-lg border border-ink/15 px-2 tabular-nums"
+                      />
+                    ) : (r.goal ?? '—')}
                   </td>
                   <td className="py-2 pr-3 tabular-nums">{r.sales}</td>
                   <td className="py-2 pr-3 tabular-nums">{r.sales_credit}</td>

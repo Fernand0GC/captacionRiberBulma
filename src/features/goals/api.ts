@@ -100,6 +100,7 @@ export type DailySalesShift = {
   updated_at: string
 }
 export type DailySales = {
+  day_goal: number | null
   day: string
   branch_id: number
   can_edit: boolean

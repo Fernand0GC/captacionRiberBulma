@@ -1,9 +1,10 @@
 # Spec 041 · Ventas del día cargadas a mano (mañana y tarde) en Metas
 
-- Estado: **Paso 3 en desarrollo**; **pasos 1 y 2 implementados en local 2026-12-01** (rama `feat/041-ventas-manuales`, sin push). Evidencia:
-  pgTAP `daily_sales_test.sql` 33/33, `daily_sales_order_test.sql` 20/20 y metas 48/48; Vitest 471/471; tsc y eslint
-  limpios; migración reaplicada dos veces; navegador paso 1 20/20 y paso 2 23/23 (encargada, supervisor, jefe de
-  ventas, 360 px). Pendiente: prueba del usuario, validar con ventas y publicar (Fer).
+- Estado: **Implementada en local 2026-12-01, pasos 1, 2 y 3** (rama `feat/041-ventas-manuales`, sin push).
+  Evidencia: pgTAP `daily_sales_test.sql` 33/33, `daily_sales_order_test.sql` 20/20, `sales_goals_test.sql` 20/20 y
+  metas 68/68 (batería completa: solo los 6 archivos que ya fallaban antes); Vitest 476/476; tsc y eslint limpios;
+  migraciones reaplicadas dos veces; navegador paso 1 20/20, paso 2 23/23 (regresión incluida) y paso 3 14/14.
+  Pendiente: prueba del usuario, validar con ventas y publicar (Fer).
 - Cambio de contrato en el paso 2: `daily_sales_test.sql` cargaba la tarde de ayer sin mañana; con RF-12 eso es
   `shift_order`, así que ahora carga la mañana (misma cantidad).
 - Pedido: usuario, 2026-12-01. Decisiones A–E aprobadas el mismo día.

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Card } from '@/features/dashboard/charts'
+import { Card, SERIES } from '@/features/dashboard/charts'
 import { laPazDate } from '@/lib/dates'
 import { DAY_CLOSED_MESSAGE } from '@/lib/errors'
 import { Button } from '@/ui/Button'
@@ -7,6 +7,7 @@ import { useDailySales, type DailySalesShift } from './api'
 import {
   auditText,
   dayTotals,
+  goalProgress,
   nextShift,
   removableShift,
   shiftReport,
@@ -110,6 +111,8 @@ export function DailySalesTab({ branch, branchName }: { branch: number; branchNa
   const next = data ? nextShift(data.shifts) : null
   const totals = dayTotals(data?.shifts.morning?.units ?? null, data?.shifts.afternoon?.units ?? null)
 
+  const progress = goalProgress(data?.day_goal ?? null, totals.total)
+
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <div className="flex min-w-0 flex-wrap items-end gap-3">
@@ -174,6 +177,32 @@ export function DailySalesTab({ branch, branchName }: { branch: number; branchNa
             <p className="text-sm tabular-nums text-ink/70">
               Mañana {totals.morning} · Tarde {totals.afternoon}
             </p>
+          </Card>
+          <Card title="Meta del día" className="min-w-0">
+            {progress ? (
+              <>
+                <p className="text-sm tabular-nums text-ink">
+                  Meta del día: {data.day_goal} · Vendido: {totals.total} · Avance: {progress.pct} %
+                </p>
+                <div
+                  className="h-2.5 w-full rounded-full bg-ink/8"
+                  role="progressbar"
+                  aria-label="Avance de ventas del día"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.min(100, progress.pct)}
+                  aria-valuetext={`${progress.pct} %`}
+                >
+                  <div
+                    className="h-2.5 rounded-full"
+                    style={{ width: `${Math.min(100, progress.pct)}%`, background: progress.remaining === 0 ? '#15803d' : SERIES }}
+                  />
+                </div>
+                <p className={`text-xs tabular-nums ${progress.remaining === 0 ? 'text-emerald-700' : 'text-ink/45'}`}>
+                  {progress.over > 0 ? `Superada por ${progress.over}` : `Faltan ${progress.remaining}`}
+                </p>
+              </>
+            ) : <p className="text-sm text-ink/45">Sin meta del día</p>}
           </Card>
           <Card title="Acumulado del mes" subtitle="Desde el día 1 hasta el día elegido" className="min-w-0">
             <TotalsTable lines={data.month} />
