@@ -1,6 +1,6 @@
 # Spec 042 · Cada cliente dice de qué tarea vino + alertas de calidad de datos
 
-- Estado: **En desarrollo** (rama `feat/042-captacion-tarea`, sale de `feat/041-ventas-manuales`; sin push).
+- Estado: **En desarrollo, paso 1 encargado a Codex** (rama `feat/042-captacion-tarea`, sale de `feat/041-ventas-manuales`; sin push).
 - Pedido: usuario, 2026-12-01. Objetivo de fondo: medir qué actividad produce ventas (tablero de rendimiento y alertas
   de ventas, spec futura, ~4 semanas después de esta en producción). Esta spec arregla los datos en el origen.
 - Diagnóstico de producción (2026-12-01, `RB-union/diagnostico-rendimiento-canales.sql` y
@@ -117,7 +117,7 @@
 - **RF-12** Panel: tarjeta «Calidad de los datos» (últimos 7 días terminados: de hoy − 7 a ayer) con la lista de
   `qualityAlerts` o «Datos al día ✓». Para quienes ven el Panel.
 
-## Tabla origen ↔ canal (PARA REVISAR CON VENTAS)
+## Tabla origen ↔ canal (revisada con ventas el 2026-12-01)
 
 Origen al registrar (activo) → canal(es) de la Planificación. Solo sirve para **marcar de entrada** una tarea cuando
 la persona tiene varias; siempre se puede cambiar.
@@ -127,12 +127,12 @@ la persona tiene varias; siempre se puede cambiar.
 | Volanteo | Calle › Volantes | |
 | Activación | Calle › Activación | |
 | Negociación | Calle › Negociación | |
-| Convenio | Calle › Negociación · Calle › Activación | ¿Convenio sale de Negociación, de Activación o de las dos? |
-| Visita | Tienda › Atención en tienda y venta | ¿«Visita» es el cliente que llega a la tienda o una visita puerta a puerta (Negociación)? |
+| Convenio | Calle › Negociación | Ventas: los convenios salen de las negociaciones |
+| Visita | Tienda › Atención en tienda y venta | Ventas: es el cliente que va a la tienda |
 | Freelance | Tienda › Freelancers | |
 | Marketplace | Tienda › RRSS-Mensajería | |
 | Messenger | Tienda › RRSS-Mensajería | |
-| WhatsApp | Tienda › RRSS-Mensajería · Tienda › Compartidas y estados | ¿Los de WhatsApp vienen de mensajería o de compartidas/estados? |
+| WhatsApp | Tienda › RRSS-Mensajería · Tienda › Compartidas y estados | Ventas: viene de ambos |
 | TikTok | Tienda › Comentarios · Tienda › RRSS-Mensajería | |
 | Facebook | Tienda › Comentarios · Tienda › RRSS-Mensajería | |
 | Clientes del sistema | Tienda › Llamadas | |
@@ -153,7 +153,6 @@ administrativas, Referidos, Seguimiento de contactos de la app. Los orígenes in
 
 ## Por validar con ventas
 
-- La tabla origen ↔ canal (dudas marcadas).
 - Umbrales de las alertas (50 % de ventas marcadas, 30 % de tareas sin resultado, 5 clientes sin tarea).
 
 ## Nota para Fer
