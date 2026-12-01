@@ -20,3 +20,14 @@ varias, mostrar «≈6» (con «≈»); si es una sola fila, el número solo.
 cualquier otro lugar). Así tres tercios agrupados se ven 10.00 y no 9.99.
 
 Mismos límites que `paso-1.md`. Entrega: resumen corto y salida de vitest/tsc/eslint.
+
+---
+
+## C4 · (QA de C1–C3) Turnos en el texto de la alerta, sin regex
+
+C1–C3 OK (pgTAP 24/24, demo: ya sale «mucho esfuerzo, ninguna venta»). Pero `performanceAlerts` arma el texto con
+`${r.person_shifts}` y después lo reescribe con una expresión regular (logic.ts ~177) para forzar 2 decimales: frágil y
+muestra «15.00 turnos». Quita esa reescritura y formatea al armar el texto con una función `fmtShifts(n: number):
+string` exportada en `logic.ts`: redondea a 2 decimales y quita ceros finales («15», «10.5», «2.33»). Úsala también en
+la tabla si te sirve (ahí puede quedar con 2 decimales fijos). Prueba nueva en `performance.test.ts` («corrección 4»).
+Mismos límites. Entrega: una línea + salida de vitest/tsc/eslint.

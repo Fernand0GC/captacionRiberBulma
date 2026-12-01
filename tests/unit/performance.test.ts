@@ -110,6 +110,11 @@ describe('performanceAlerts', () => {
     ])
     expect(performanceAlerts([{ ...r, maturing: 110 }], today, [])).toEqual([])
   })
+  it('corrección 4: los turnos del texto sin decimales de más (14,9999 → 15; 10,5 → 10.5)', () => {
+    const r = row({ channel: 'Activación', channel_id: 2, person_shifts: 14.9999, captures: 120, sales: 0, maturing: 30, last_used: '2026-12-19' })
+    expect(performanceAlerts([r], today, [])[0]?.text).toBe('VERDOLAGO · Activación: 15 turnos y 120 captados, 0 ventas.')
+    expect(performanceAlerts([{ ...r, person_shifts: 10.5 }], today, [])[0]?.text).toBe('VERDOLAGO · Activación: 10.5 turnos y 120 captados, 0 ventas.')
+  })
   it('H3.3 dejando de usarse', () => {
     const r = row({ channel: 'Negociación', channel_id: 3, uses_previous: 6, uses_recent: 1, last_used: '2026-12-19', captures: 5 })
     expect(performanceAlerts([r], today, [])).toEqual([

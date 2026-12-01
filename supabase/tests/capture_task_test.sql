@@ -64,6 +64,10 @@ create function pg_temp.saved(p uuid) returns boolean language sql security defi
 as $$ select exists (select 1 from public.prospects where id = p) $$;
 grant execute on function pg_temp.task_of(uuid) to authenticated;
 grant execute on function pg_temp.saved(uuid) to authenticated;
+create function pg_temp.marked(p_from date, p_to date) returns int language sql security definer set search_path = ''
+as $$ select count(*)::int from public.prospects p where p.branch_id = 5 and p.status = 'active'
+        and (p.sold_at at time zone 'America/La_Paz')::date between p_from and p_to $$;
+grant execute on function pg_temp.marked(date, date) to authenticated;
 
 -- RF-07: alertas de calidad (rango: hoy, para tener datos de la prueba).
 -- Ventas a mano 10 hoy; marcadas en clientes: las que tengan sold_at hoy en Verdolago.
@@ -174,8 +178,7 @@ grant select on qa to authenticated;
 select is((select count(*)::int from qa), 1, 'RF-07: la encargada ve solo su sucursal');
 select is((select (x ->> 'manual_sales')::int from qa), 10, 'RF-07: ventas cargadas a mano');
 select is((select (x ->> 'marked_sales')::int from qa),
-          (select count(*)::int from public.prospects p, k where p.branch_id = 5 and p.status = 'active'
-             and (p.sold_at at time zone 'America/La_Paz')::date between k.today - 1 and k.today),
+          (select pg_temp.marked(k.today - 1, k.today) from k),
           'RF-07: ventas marcadas en clientes del rango');
 select is((select (x ->> 'tasks_with_goal')::int || '/' || (x ->> 'tasks_with_result')::int from qa), '2/1',
   'RF-07: tareas con meta antes de hoy y cuántas con resultado');
