@@ -40,9 +40,19 @@ describe('rates', () => {
 describe('groupRows', () => {
   const a = row({ subchannel_id: 11, subchannel: 'Semáforos', tasks: 2, person_shifts: 1.5, captures: 10, sales: 2, last_used: '2026-12-01' })
   const b = row({ subchannel_id: 12, subchannel: 'Colegios', tasks: 3, person_shifts: 2, captures: 15, sales: 1, last_used: '2026-12-09' })
-  it('por canal: suma subcanales; última vez = la mayor; mediana null al mezclar', () => {
-    const [g] = groupRows([a, b], 'channel')
-    expect(g).toMatchObject({ channel: 'Volantes', subchannel: null, tasks: 5, person_shifts: 3.5, captures: 25, sales: 3, last_used: '2026-12-09', median_days_to_sale: null })
+  it('por canal: suma subcanales; última vez = la mayor; días a venta = promedio ponderado por ventas', () => {
+    const [g] = groupRows([a, { ...b, median_days_to_sale: 10 }], 'channel')
+    // a: 2 ventas con mediana 4; b: 1 venta con mediana 10 → (4·2 + 10·1) / 3 = 6.
+    expect(g).toMatchObject({ channel: 'Volantes', subchannel: null, tasks: 5, person_shifts: 3.5, captures: 25, sales: 3, last_used: '2026-12-09', median_days_to_sale: 6 })
+  })
+  it('por canal: sin ventas en el grupo, días a venta null', () => {
+    const [g] = groupRows([{ ...a, sales: 0, median_days_to_sale: null }, { ...b, sales: 0, median_days_to_sale: null }], 'channel')
+    expect(g?.median_days_to_sale).toBeNull()
+  })
+  it('corrección 3: tres tercios de turno suman 10,00 al mostrar (no 9,99)', () => {
+    const third = (id: number) => row({ subchannel_id: id, subchannel: `S${id}`, person_shifts: 3.3333 })
+    const [g] = groupRows([third(1), third(2), third(3)], 'channel')
+    expect(g?.person_shifts.toFixed(2)).toBe('10.00')
   })
   it('por subcanal: deja las filas como están', () => {
     expect(groupRows([a, b], 'subchannel')).toHaveLength(2)

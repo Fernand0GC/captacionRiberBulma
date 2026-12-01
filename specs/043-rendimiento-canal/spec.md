@@ -32,7 +32,10 @@
 - **Captados**: captaciones activas con `assignment_id` de una tarea del grupo y día de captación (La Paz) en el período.
 - **Ventas**: captados que llegaron a venta (`stage = 'sale'` o `sold_at` no null) **dentro de los 30 días** desde la
   captación.
-- **Madurando**: captados sin venta que todavía no cumplieron 30 días (pueden venderse).
+- **Madurando**: captados sin venta capturados hace **menos de 14 días** (todavía es normal que se vendan; en
+  producción la mediana de días a venta es de 0 a 5). Corrección 1 tras el demo, aprobada por el usuario: con 30 días,
+  todo el período quedaba «madurando» y la alerta «mucho esfuerzo, ninguna venta» no salía nunca. Las ventas se siguen
+  contando hasta los 30 días.
 - **Ventas por turno** ⭐ = ventas / turnos de persona. **Conversión** = ventas por cada 100 captados.
 - **Pocos datos**: menos de 20 captados → no se muestran conversión ni ventas por turno (dice «pocos datos»).
 - **Madurez**: los datos son confiables desde `capture_task_since() + 30 días`.
@@ -83,7 +86,8 @@ Volantera y auxiliar no.
     "from": greatest(p_from, since), "to": p_to, "rows": [...] }`.
   - Una fila por sucursal × estrategia × canal × subcanal (subcanal puede ser null) con tareas en el período o
     captados atribuidos: `branch_id`, `branch_name`, `strategy`, `channel_id`, `channel`, `subchannel_id`,
-    `subchannel`, `tasks` (tareas en el período), `person_shifts` (numeric, 2 decimales, definición de arriba),
+    `subchannel`, `tasks` (tareas en el período), `person_shifts` (numeric con **4 decimales**; la pantalla suma con esa precisión y redondea a 2 solo al mostrar —
+    corrección 3: con 2 decimales, agrupar subcanales daba 9,99 en vez de 10,00),
     `goal` y `result` (sumas de las tareas con meta), `captures`, `sales`, `maturing`, `median_days_to_sale` (numeric
     o null), `last_used` (última `work_date` ≤ `p_to` de ese canal/subcanal en la sucursal, aunque sea antes del
     período), `uses_recent` (tareas en `[p_to − 13, p_to]`), `uses_previous` (tareas en `[p_to − 27, p_to − 14]`).
@@ -98,7 +102,8 @@ Volantera y auxiliar no.
     `person_shifts = 0`; `conversion` con 1 decimal);
   - `groupRows(rows: PerfRow[], by: 'channel' | 'subchannel' | 'branch'): PerfRow[]` (suma `tasks`, `person_shifts`,
     `goal`, `result`, `captures`, `sales`, `maturing`, `uses_recent`, `uses_previous`; `last_used` = la mayor;
-    `median_days_to_sale` = null al agrupar salvo que el grupo tenga una sola fila; en `channel`, `subchannel` null;
+    `median_days_to_sale` al agrupar = promedio de las medianas ponderado por ventas, con 1 decimal (null si el grupo no
+    tiene ventas); la tabla lo muestra con «≈» cuando viene de varias filas; en `channel`, `subchannel` null;
     en `branch`, canal «Todas las actividades»);
   - `sortRows(rows)`: ventas por turno desc, «pocos datos» al final (entre ellos por captados desc);
   - `maturity(data: { mature_from: string; mature: boolean }): { mature: boolean; label: string }` → «Datos en

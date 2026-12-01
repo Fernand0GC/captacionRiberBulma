@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(24);
 
 -- Spec 043: rendimiento por canal (channel_performance). Escenario calculable a mano en Verdolago (sucursal 5).
 -- Usuarios del seed: 2 gerente, 3 enc.verdolago (5), 4 aux.verdolago (5), 5 sup.verdolago (5), 6 vol.verdolago (5).
@@ -34,6 +34,10 @@ select pg_temp.task('C', 20, 'afternoon', '00000000-0000-4000-8000-000000000005'
 -- E: Volantes hace 35 días (sola). F: Volantes hace 45 días, antes de que rija la atribución.
 select pg_temp.task('E', 35, 'morning', '00000000-0000-4000-8000-000000000004', (select calle from k), (select volantes from k));
 select pg_temp.task('F', 45, 'morning', '00000000-0000-4000-8000-000000000004', (select calle from k), (select volantes from k));
+-- G: la auxiliar con 3 tareas en la misma tarde hace 7 días (2 de RRSS-Mensajería y 1 de Llamadas): 1/3 de turno cada una.
+select pg_temp.task('G1', 7, 'afternoon', '00000000-0000-4000-8000-000000000004', (select tienda from k), (select id from public.org_channels where name = 'RRSS-Mensajería'));
+select pg_temp.task('G2', 7, 'afternoon', '00000000-0000-4000-8000-000000000004', (select tienda from k), (select id from public.org_channels where name = 'RRSS-Mensajería'));
+select pg_temp.task('G3', 7, 'afternoon', '00000000-0000-4000-8000-000000000004', (select tienda from k), (select llamadas from k));
 
 -- Captaciones (a las 10:00 de ese día) vinculadas a su tarea.
 create function pg_temp.cap(p_who uuid, p_id uuid, p_phone text, p_days int, p_task text) returns void language plpgsql as $$
@@ -49,6 +53,8 @@ select pg_temp.cap('00000000-0000-4000-8000-000000000004', '01900000-0000-7000-8
 select pg_temp.cap('00000000-0000-4000-8000-000000000004', '01900000-0000-7000-8000-000000043004', '75043004', 35, 'E');
 select pg_temp.cap('00000000-0000-4000-8000-000000000004', '01900000-0000-7000-8000-000000043005', '75043005', 35, 'E');
 select pg_temp.cap('00000000-0000-4000-8000-000000000004', '01900000-0000-7000-8000-000000043006', '75043006', 45, 'F');
+-- Activación (C, hace 20 días): sin venta y con más de 14 días → ya no está «madurando».
+select pg_temp.cap('00000000-0000-4000-8000-000000000005', '01900000-0000-7000-8000-000000043007', '75043007', 20, 'C');
 reset role;
 -- Ventas: 001 a los 2 días; 004 a los 34 días (fuera de la ventana de 30); 005 a los 5 días.
 update public.prospects set stage = 'sale', product_id = (select id from public.products where active order by id limit 1), sold_at = client_created_at + interval '2 days' where id = '01900000-0000-7000-8000-000000043001';
@@ -81,23 +87,27 @@ select is((select pg_temp.row_of(d, 'Volantes') ->> 'last_used' from r), (select
 select is((select (pg_temp.row_of(d, 'Volantes') ->> 'uses_recent') || '/' || (pg_temp.row_of(d, 'Volantes') ->> 'uses_previous') from r),
   '1/0', 'RF-01: usos últimas 2 semanas / 2 anteriores');
 
-select is((select jsonb_build_object('person_shifts', (pg_temp.row_of(d, 'Llamadas') ->> 'person_shifts')::numeric,
+select is((select jsonb_build_object('person_shifts', round((pg_temp.row_of(d, 'Llamadas') ->> 'person_shifts')::numeric, 2),
                                      'captures', (pg_temp.row_of(d, 'Llamadas') ->> 'captures')::int,
                                      'sales', (pg_temp.row_of(d, 'Llamadas') ->> 'sales')::int) from r),
-          '{"person_shifts": 0.50, "captures": 1, "sales": 0}'::jsonb, 'D1: Llamadas, medio turno, 1 captado, 0 ventas');
+          '{"person_shifts": 0.83, "captures": 1, "sales": 0}'::jsonb, 'D1: Llamadas, medio turno + un tercio (0,83), 1 captado, 0 ventas');
+select is((select (pg_temp.row_of(d, 'RRSS-Mensajería') ->> 'person_shifts')::numeric from r), 0.6667,
+  'Corrección 3: dos tercios de turno = 0,6667 (4 decimales; la pantalla redondea al mostrar)');
 select is((select jsonb_build_object('captures', (pg_temp.row_of(d, 'Activación') ->> 'captures')::int,
                                      'last_used', pg_temp.row_of(d, 'Activación') ->> 'last_used',
                                      'uses_previous', (pg_temp.row_of(d, 'Activación') ->> 'uses_previous')::int,
                                      'result', (pg_temp.row_of(d, 'Activación') ->> 'result')::int) from r),
-          jsonb_build_object('captures', 0, 'last_used', (select (today - 20)::text from k), 'uses_previous', 1, 'result', 4),
-          'RF-01: Activación sin captados también aparece (tiene tareas)');
+          jsonb_build_object('captures', 1, 'last_used', (select (today - 20)::text from k), 'uses_previous', 1, 'result', 4),
+          'RF-01: Activación con su captado de hace 20 días');
+select is((select (pg_temp.row_of(d, 'Activación') ->> 'maturing')::int from r), 0,
+  'Corrección 1: sin venta y con más de 14 días ya no está «madurando»');
 
 -- Período más corto: solo lo de hace 3 días.
 select is((select (pg_temp.row_of(public.channel_performance((select today - 10 from k), (select today from k), 5::smallint), 'Volantes')
           - 'branch_id' - 'branch_name' - 'strategy' - 'channel_id' - 'channel' - 'subchannel_id' - 'subchannel' - 'person_shifts'
           - 'goal' - 'result' - 'median_days_to_sale' - 'last_used' - 'uses_recent' - 'uses_previous' - 'maturing')),
           '{"tasks": 1, "captures": 2, "sales": 1}'::jsonb, 'RF-01: el período filtra tareas y captados');
-select is((select sum((x ->> 'captures')::int)::int from r, jsonb_array_elements(d -> 'rows') x where (x ->> 'branch_id')::int = 5), 5,
+select is((select sum((x ->> 'captures')::int)::int from r, jsonb_array_elements(d -> 'rows') x where (x ->> 'branch_id')::int = 5), 6,
   'D2: lo de antes de since no aparece en ninguna fila');
 
 -- Permisos.
