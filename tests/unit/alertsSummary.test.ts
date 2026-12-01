@@ -90,3 +90,21 @@ describe('pushSummary (H4.1)', () => {
     expect(pushSummary([])).toBeNull()
   })
 })
+
+// Spec 044, corrección C3 (QA de punta a punta): Google puede responder 404 a una suscripción recién creada; solo se
+// borra con 410 (dada de baja) o con 404 si la suscripción tiene más de 24 horas.
+import { shouldRemoveSubscription } from '@/features/alerts/summary'
+describe('shouldRemoveSubscription', () => {
+  const now = new Date('2026-12-02T12:00:00Z')
+  it('410 siempre se borra', () => {
+    expect(shouldRemoveSubscription(410, '2026-12-02T11:59:00Z', now)).toBe(true)
+  })
+  it('404 solo si tiene más de 24 horas', () => {
+    expect(shouldRemoveSubscription(404, '2026-12-02T11:00:00Z', now)).toBe(false)
+    expect(shouldRemoveSubscription(404, '2026-11-30T12:00:00Z', now)).toBe(true)
+  })
+  it('otros códigos no se borran', () => {
+    expect(shouldRemoveSubscription(500, '2026-11-01T00:00:00Z', now)).toBe(false)
+    expect(shouldRemoveSubscription(201, '2026-11-01T00:00:00Z', now)).toBe(false)
+  })
+})

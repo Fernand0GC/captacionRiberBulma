@@ -27,8 +27,9 @@
    vistas (el número desaparece hasta que aparezca una alerta nueva).
 3. Con alertas sin ver, el título de la pestaña es «(3) Captación».
 4. Alertas que cuentan: las de calidad de datos (042, últimos 7 días terminados) y las de rendimiento (043, últimos
-   30 días) **solo si los datos ya maduraron**. Las azules (ritmo de la meta) se ven en la lista pero no suman al
-   número. Se actualiza al entrar y cada 10 minutos con la pestaña visible.
+   30 días) **solo si los datos ya maduraron**. El ritmo de la meta (azul) no va en la campanita: se ve en el Panel y
+   en Rendimiento (corrección de una contradicción con RF-07, en QA). Se actualiza al entrar y cada 10 minutos con la
+   pestaña visible.
 
 **H2 · Dentro del portal**
 1. En modo portal no hay campanita propia: las mismas alertas (rojas y naranjas) viajan como `avisos` a la barra del
@@ -51,7 +52,8 @@
    «Tus sucursales: 2 alertas rojas y 4 naranjas. Clic para ver.»). Sin alertas, no se envía nada.
 2. Clic en el aviso: abre Captación en el Panel (en el portal si está configurado `VITE_PORTAL_ORIGEN`; si no, la app).
 3. El aviso vale 12 horas (si la computadora está apagada, llega al abrir el navegador dentro de ese plazo).
-4. Si el navegador dio de baja la suscripción (respuesta 404/410), se borra de la base.
+4. Si el navegador dio de baja la suscripción (410, o 404 con más de 24 horas de creada), se borra de la base. Un 404
+   de una suscripción recién creada no la borra (en la QA, Google respondió 404 justo después de suscribir).
 
 ## Requisitos
 
@@ -123,5 +125,9 @@
 ## Nota para Fer
 
 - Secretos de la función: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (una URL o `mailto:` de la empresa),
-  `CRON_SECRET`. Vercel: `VITE_VAPID_PUBLIC_KEY` (la pública). Generar el par VAPID una vez.
-- Desplegar la función `daily-alerts`; aplicar `20261201000600_push.sql`; después `programar-envio.sql`.
+  `CRON_SECRET`, `APP_PUBLIC_URL` (URL pública del portal o de la app; sin ella se envía la ruta relativa).
+  Vercel: `VITE_VAPID_PUBLIC_KEY` (la pública). Generar el par VAPID una vez con
+  `npx web-push generate-vapid-keys` y usar la misma pública en la app y en la función.
+- Desplegar con `supabase functions deploy daily-alerts --no-verify-jwt` (el `verify_jwt = false` de `config.toml`
+  no viaja en git: en este equipo `config.toml` está con skip-worktree); aplicar `20261201000600_push.sql`; después
+  `programar-envio.sql` (completar en Vault la URL de la función y el mismo `CRON_SECRET`).
