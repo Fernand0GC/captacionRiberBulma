@@ -9,6 +9,7 @@ import {
   overlapping,
   overlapText,
   parseBs,
+  plural,
   periodRange,
   summarize,
   validateOuting,
@@ -201,4 +202,12 @@ describe('zoneSuggestions (D2)', () => {
 describe('toAppError (RF-06)', () => {
   it('outing_overlap tiene su mensaje', () =>
     expect(toAppError({ message: 'outing_overlap', code: 'P0001' }).message).toBe('Se cruza con otra salida de esta volantera ese día.'))
+})
+
+describe('plural (correcciones paso 1)', () => {
+  it.each([
+    [0, '0 salidas'],
+    [1, '1 salida'],
+    [2, '2 salidas'],
+  ])('%i → %s', (n, text) => expect(plural(n, 'salida', 'salidas')).toBe(text))
 })

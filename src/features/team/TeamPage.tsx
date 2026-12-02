@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { MdMoreVert, MdWhatsapp } from 'react-icons/md'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useBranchScope } from '@/features/auth/useBranchScope'
+import { laPazDate } from '@/lib/dates'
 import { normalizeText } from '@/lib/search'
 import { Badge } from '@/ui/Badge'
 import { Button } from '@/ui/Button'
@@ -9,15 +10,27 @@ import { Dialog } from '@/ui/Dialog'
 import { Field, TextInput } from '@/ui/Field'
 import { PageTitle } from '@/ui/PageTitle'
 import { useToast } from '@/ui/Toast'
-import { useTeam, useTeamAction } from './api'
+import { useOutings, useTeam, useTeamAction } from './api'
+import { OutingDialog } from './OutingDialog'
+import { OutingHistoryDialog } from './OutingHistoryDialog'
+import { OutingsSummary } from './OutingsSummary'
+import { fmtBs, lastOuting, outingDayLabel, shiftDay, type Outing } from './outings'
 import { credentialsText, IDLE_DAYS, idleDays, isIdle, similarMember, type Member } from './team'
 
 type Modal =
+  | { kind: 'outing'; member: { id: string; full_name: string }; outing?: Outing }
+  | { kind: 'history'; member: Member }
   | { kind: 'create' }
   | { kind: 'menu'; member: Member }
   | { kind: 'rename'; member: Member }
   | { kind: 'delete'; member: Member }
-  | { kind: 'credentials'; title: string; username: string; password: string }
+  | {
+      kind: 'credentials'
+      title: string
+      username: string
+      password: string
+      created?: { id: string; full_name: string }
+    }
 
 function errorText(e: unknown): string {
   const code = (e as { code?: string }).code
@@ -42,7 +55,15 @@ function useOnline(): boolean {
 }
 
 /** Interruptor activa / inactiva, directo en la tarjeta. */
-function ActiveSwitch({ member, disabled, onChange }: { member: Member; disabled: boolean; onChange: () => void }) {
+function ActiveSwitch({
+  member,
+  disabled,
+  onChange,
+}: {
+  member: Member
+  disabled: boolean
+  onChange: () => void
+}) {
   return (
     <button
       type="button"
@@ -72,6 +93,8 @@ function MemberCard({
   busy,
   onToggle,
   onMenu,
+  outing,
+  onOuting,
 }: {
   member: Member
   now: Date
@@ -79,7 +102,12 @@ function MemberCard({
   busy: boolean
   onToggle: () => void
   onMenu: () => void
+  outing?: Outing
+  onOuting: () => void
 }) {
+  const lastText = outing
+    ? `${outingDayLabel(outing.work_date, laPazDate(now))} ${outing.start_time}–${outing.end_time} · ${outing.zone} · ${outing.subchannel_name} · ${fmtBs(outing.paid)}`
+    : ''
   const idle = idleDays(member, now)
   return (
     <li
@@ -103,9 +131,28 @@ function MemberCard({
             Total <b className="tabular-nums text-ink">{member.total}</b>
           </span>
           {idle !== null && idle >= IDLE_DAYS && (
-            <Badge tone="warning">{member.total === 0 ? `Sin captar desde que entró (${idle} días)` : `Sin captar hace ${idle} días`}</Badge>
+            <Badge tone="warning">
+              {member.total === 0
+                ? `Sin captar desde que entró (${idle} días)`
+                : `Sin captar hace ${idle} días`}
+            </Badge>
           )}
         </p>
+        {member.active && lastText && (
+          <p data-testid="last-outing" title={lastText} className="mt-2 truncate text-xs text-ink/60">
+            {lastText}
+          </p>
+        )}
+        {member.active && (
+          <Button
+            variant="secondary"
+            className="mt-2 min-h-10 px-3 text-sm"
+            disabled={busy}
+            onClick={onOuting}
+          >
+            Registrar salida
+          </Button>
+        )}
       </div>
       <ActiveSwitch member={member} disabled={busy} onChange={onToggle} />
       <button
@@ -129,9 +176,13 @@ export function TeamPage() {
   const action = useTeamAction()
   const [branchSel, setBranchSel] = useState<number | undefined>(undefined)
   // Gerencia/Sistemas eligen sucursal; sin elegir, la primera (aquí no existe "todas").
-  const branch = scope.canPick ? (branchSel ?? scope.fallback ?? scope.options?.[0]?.id) : (profile?.branch_id ?? undefined)
+  const branch = scope.canPick
+    ? (branchSel ?? scope.fallback ?? scope.options?.[0]?.id)
+    : (profile?.branch_id ?? undefined)
   const branchName = scope.branches.data?.find((b) => b.id === branch)?.name
   const team = useTeam(branch)
+  const today = laPazDate(new Date())
+  const outings = useOutings(branch, shiftDay(today, -89), today)
   const [tab, setTab] = useState<'active' | 'inactive'>('active')
   const [q, setQ] = useState('')
   const [modal, setModal] = useState<Modal | null>(null)
@@ -158,7 +209,13 @@ export function TeamPage() {
     const r = await action.mutateAsync({ action: 'team_create', branch_id: branch, full_name: name.trim() })
     setFresh(r.id)
     setTab('active')
-    setModal({ kind: 'credentials', title: 'Volantera creada', username: r.username ?? '', password: r.password ?? '' })
+    setModal({
+      kind: 'credentials',
+      title: 'Volantera creada',
+      created: { id: r.id, full_name: name.trim() },
+      username: r.username ?? '',
+      password: r.password ?? '',
+    })
   }
 
   async function setActive(m: Member, active: boolean, undoable = true) {
@@ -200,7 +257,10 @@ export function TeamPage() {
 
   async function remove(m: Member) {
     const r = await action.mutateAsync({ action: 'team_delete', id: m.id })
-    toast(r.archived ? `${m.full_name} quedó archivada (inactiva)` : `${m.full_name} fue eliminada`, 'success')
+    toast(
+      r.archived ? `${m.full_name} quedó archivada (inactiva)` : `${m.full_name} fue eliminada`,
+      'success',
+    )
     close()
   }
 
@@ -226,12 +286,24 @@ export function TeamPage() {
       {idle.length > 0 && (
         <div role="status" className="animate-pop rounded-2xl bg-gold/15 p-4 text-ink ring-1 ring-gold/30">
           <p className="font-semibold">
-            {idle.length === 1 ? '1 volantera' : `${idle.length} volanteras`} sin captar hace más de {IDLE_DAYS} días
+            {idle.length === 1 ? '1 volantera' : `${idle.length} volanteras`} sin captar hace más de{' '}
+            {IDLE_DAYS} días
           </p>
           <p className="text-sm text-ink/70">
-            Si ya no trabajan, desactívalas con el interruptor: dejan de poder entrar y lo que registraron se conserva.
+            Si ya no trabajan, desactívalas con el interruptor: dejan de poder entrar y lo que registraron se
+            conserva.
           </p>
         </div>
+      )}
+
+      {outings.isPending ? (
+        <p className="text-sm text-ink/50">Cargando salidas…</p>
+      ) : outings.isError ? (
+        <p role="alert" className="text-sm text-rb-red">
+          {errorText(outings.error)}
+        </p>
+      ) : (
+        <OutingsSummary outings={outings.data.outings} today={today} />
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -273,9 +345,15 @@ export function TeamPage() {
       ) : rows.length === 0 ? (
         <div className="rounded-3xl bg-white p-8 text-center ring-1 ring-ink/5">
           <p className="font-semibold">
-            {q ? 'Nadie con ese nombre' : tab === 'active' ? 'Aún no tienes volanteras activas' : 'No hay volanteras inactivas'}
+            {q
+              ? 'Nadie con ese nombre'
+              : tab === 'active'
+                ? 'Aún no tienes volanteras activas'
+                : 'No hay volanteras inactivas'}
           </p>
-          {!q && tab === 'active' && <p className="mt-1 text-ink/55">Crea la primera con el botón de abajo.</p>}
+          {!q && tab === 'active' && (
+            <p className="mt-1 text-ink/55">Crea la primera con el botón de abajo.</p>
+          )}
         </div>
       ) : (
         <ul className="flex flex-col gap-3">
@@ -288,6 +366,8 @@ export function TeamPage() {
               busy={action.isPending || !online}
               onToggle={() => void setActive(m, !m.active)}
               onMenu={() => setModal({ kind: 'menu', member: m })}
+              outing={lastOuting(outings.data?.outings ?? [], m.id)}
+              onOuting={() => setModal({ kind: 'outing', member: m })}
             />
           ))}
         </ul>
@@ -305,7 +385,11 @@ export function TeamPage() {
           >
             ＋ Nueva volantera
           </Button>
-          {!online && <p className="text-center text-sm text-ink/60">Necesitas internet para crear o cambiar cuentas.</p>}
+          {!online && (
+            <p className="text-center text-sm text-ink/60">
+              Necesitas internet para crear o cambiar cuentas.
+            </p>
+          )}
         </div>
       </div>
 
@@ -339,14 +423,20 @@ export function TeamPage() {
             <div className="animate-pop rounded-2xl bg-sand p-3 text-sm" data-testid="similar-member">
               {similar.active ? (
                 <p>
-                  Ya tienes a <b>{similar.full_name}</b> activa ({similar.username}). Si es otra persona, créala igual.
+                  Ya tienes a <b>{similar.full_name}</b> activa ({similar.username}). Si es otra persona,
+                  créala igual.
                 </p>
               ) : (
                 <div className="flex flex-col gap-2">
                   <p>
-                    ¿Es <b>{similar.full_name}</b>? Estuvo en el equipo y está inactiva. Reactívala para que use su mismo usuario.
+                    ¿Es <b>{similar.full_name}</b>? Estuvo en el equipo y está inactiva. Reactívala para que
+                    use su mismo usuario.
                   </p>
-                  <Button variant="dark" disabled={action.isPending} onClick={() => void reactivateSimilar(similar)}>
+                  <Button
+                    variant="dark"
+                    disabled={action.isPending}
+                    onClick={() => void reactivateSimilar(similar)}
+                  >
                     Reactivar a {similar.full_name.split(' ')[0]}
                   </Button>
                 </div>
@@ -366,16 +456,36 @@ export function TeamPage() {
       </Dialog>
 
       {modal?.kind === 'menu' && (
-        <Dialog open onOpenChange={(o) => !o && close()} title={modal.member.full_name} description={modal.member.username}>
+        <Dialog
+          open
+          onOpenChange={(o) => !o && close()}
+          title={modal.member.full_name}
+          description={modal.member.username}
+        >
           <div className="flex flex-col gap-2">
             {action.isError && <p className="text-sm text-rb-red">{errorText(action.error)}</p>}
-            <Button variant="secondary" disabled={!online} onClick={() => setModal({ kind: 'rename', member: modal.member })}>
+            <Button variant="secondary" onClick={() => setModal({ kind: 'history', member: modal.member })}>
+              Ver salidas
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={!online}
+              onClick={() => setModal({ kind: 'rename', member: modal.member })}
+            >
               Cambiar nombre
             </Button>
-            <Button variant="secondary" disabled={!online || action.isPending} onClick={() => void run(newPassword(modal.member))}>
+            <Button
+              variant="secondary"
+              disabled={!online || action.isPending}
+              onClick={() => void run(newPassword(modal.member))}
+            >
               {action.isPending ? 'Generando…' : 'Nueva clave'}
             </Button>
-            <Button variant="danger" disabled={!online} onClick={() => setModal({ kind: 'delete', member: modal.member })}>
+            <Button
+              variant="danger"
+              disabled={!online}
+              onClick={() => setModal({ kind: 'delete', member: modal.member })}
+            >
               Eliminar
             </Button>
             <Button variant="ghost" onClick={close}>
@@ -386,7 +496,12 @@ export function TeamPage() {
       )}
 
       {modal?.kind === 'rename' && (
-        <Dialog open onOpenChange={(o) => !o && close()} title="Cambiar nombre" description="El usuario para entrar no cambia.">
+        <Dialog
+          open
+          onOpenChange={(o) => !o && close()}
+          title="Cambiar nombre"
+          description="El usuario para entrar no cambia."
+        >
           <RenameForm
             initial={modal.member.full_name}
             busy={action.isPending}
@@ -401,7 +516,11 @@ export function TeamPage() {
         <Dialog
           open
           onOpenChange={(o) => !o && close()}
-          title={modal.member.total > 0 ? `¿Archivar a ${modal.member.full_name}?` : `¿Eliminar a ${modal.member.full_name}?`}
+          title={
+            modal.member.total > 0
+              ? `¿Archivar a ${modal.member.full_name}?`
+              : `¿Eliminar a ${modal.member.full_name}?`
+          }
           description={
             modal.member.total > 0
               ? `Tiene ${modal.member.total} ${modal.member.total === 1 ? 'captación' : 'captaciones'}: no se borra para no perderlas. Queda inactiva y sus números siguen en los reportes.`
@@ -413,7 +532,12 @@ export function TeamPage() {
             <Button variant="secondary" className="flex-1" onClick={close}>
               Cancelar
             </Button>
-            <Button variant="danger" className="flex-1" disabled={action.isPending} onClick={() => void run(remove(modal.member))}>
+            <Button
+              variant="danger"
+              className="flex-1"
+              disabled={action.isPending}
+              onClick={() => void run(remove(modal.member))}
+            >
               {modal.member.total > 0 ? 'Archivar' : 'Eliminar'}
             </Button>
           </div>
@@ -438,6 +562,15 @@ export function TeamPage() {
             </dd>
           </dl>
           <div className="flex flex-col gap-2">
+            {modal.created && (
+              <Button
+                variant="secondary"
+                disabled={!online}
+                onClick={() => modal.created && setModal({ kind: 'outing', member: modal.created })}
+              >
+                Registrar su salida de hoy
+              </Button>
+            )}
             <a
               href={`https://wa.me/?text=${encodeURIComponent(credentialsText(modal.username, modal.password))}`}
               target="_blank"
@@ -464,6 +597,37 @@ export function TeamPage() {
           </div>
         </Dialog>
       )}
+      {modal?.kind === 'outing' &&
+        (outings.data ? (
+          <OutingDialog
+            key={modal.outing?.id ?? modal.member.id}
+            volunteer={modal.member}
+            outing={modal.outing}
+            data={outings.data}
+            today={today}
+            online={online}
+            onClose={close}
+          />
+        ) : (
+          <Dialog open onOpenChange={(o) => !o && close()} title="Registrar salida">
+            <p>{outings.isError ? errorText(outings.error) : 'Cargando…'}</p>
+          </Dialog>
+        ))}
+      {modal?.kind === 'history' &&
+        (outings.data ? (
+          <OutingHistoryDialog
+            volunteer={modal.member}
+            outings={outings.data.outings}
+            today={today}
+            online={online}
+            onClose={close}
+            onEdit={(outing) => setModal({ kind: 'outing', member: modal.member, outing })}
+          />
+        ) : (
+          <Dialog open onOpenChange={(o) => !o && close()} title={`Salidas de ${modal.member.full_name}`}>
+            <p>{outings.isError ? errorText(outings.error) : 'Cargando…'}</p>
+          </Dialog>
+        ))}
     </main>
   )
 }
@@ -492,7 +656,15 @@ function RenameForm({
       }}
     >
       <Field label="Nombre y apellido" required>
-        {(id) => <TextInput id={id} value={value} maxLength={120} autoComplete="off" onChange={(e) => setValue(e.target.value)} />}
+        {(id) => (
+          <TextInput
+            id={id}
+            value={value}
+            maxLength={120}
+            autoComplete="off"
+            onChange={(e) => setValue(e.target.value)}
+          />
+        )}
       </Field>
       {error && <p className="text-sm text-rb-red">{error}</p>}
       <div className="flex gap-2">

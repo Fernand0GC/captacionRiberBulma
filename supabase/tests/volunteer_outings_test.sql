@@ -32,6 +32,16 @@ grant execute on function pg_temp.outing(text, date, text, text, numeric, text, 
 create temp table ids (name text primary key, id uuid);
 grant all on ids to authenticated;
 
+-- audit_log y volunteer_outings están cerradas para authenticated: la prueba las lee como postgres.
+create function pg_temp.audits(p_id uuid, p_kind text) returns int language sql security definer as $$
+  select count(*)::int from public.audit_log where table_name = 'volunteer_outings' and row_id = p_id
+    and case p_kind when 'insert' then old is null when 'delete' then new is null else old is not null and new is not null end;
+$$;
+create function pg_temp.paid_of(p_id uuid) returns numeric language sql security definer as $$
+  select paid from public.volunteer_outings where id = p_id;
+$$;
+grant execute on function pg_temp.audits(uuid, text), pg_temp.paid_of(uuid) to authenticated;
+
 -- H1: la encargada registra la salida de hoy de su volantera.
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 select lives_ok($$ insert into ids select 'a', public.volunteer_outing_save(
@@ -53,7 +63,7 @@ select ok(not exists (select 1 from jsonb_array_elements(public.volunteer_outing
                       where (s ->> 'id')::smallint = (select other_strat from k)), 'RF-04: strategies no trae subcanales de otros canales');
 select is(public.volunteer_outings(5::smallint, (select today from k), (select today from k)) -> 'zones', '["Plaza principal"]'::jsonb, 'D2: zones sugiere las zonas usadas');
 select is((public.volunteer_outings(5::smallint, (select today from k), (select today from k)) ->> 'can_edit_past')::boolean, false, 'H4.3: la encargada no corrige días pasados');
-select is((select count(*)::int from public.audit_log where table_name = 'volunteer_outings' and row_id = (select id from ids where name = 'a') and old is null),
+select is(pg_temp.audits((select id from ids where name = 'a'), 'insert'),
   1, 'D9: el alta queda en audit_log');
 
 -- RF-02: validaciones, en orden.
@@ -90,9 +100,8 @@ select lives_ok($$ insert into ids select 'b', public.volunteer_outing_save(
 -- Editar: la encargada corrige la de hoy; no puede cambiar de volantera.
 select lives_ok($$ select public.volunteer_outing_save(pg_temp.outing('06', (select today from k), '08:00', '12:00', 55.5, 'Plaza principal',
   (select strat from k), (select id from ids where name = 'a'))) $$, 'H4.2: encargada corrige la salida de hoy');
-select is((select paid from public.volunteer_outings where id = (select id from ids where name = 'a')), 55.50::numeric, 'H4.2: el pago corregido se guarda');
-select ok((select old is not null and new is not null from public.audit_log where table_name = 'volunteer_outings'
-           and row_id = (select id from ids where name = 'a') order by id desc limit 1), 'D9: el cambio queda en audit_log con antes y después');
+select is(pg_temp.paid_of((select id from ids where name = 'a')), 55.50::numeric, 'H4.2: el pago corregido se guarda');
+select is(pg_temp.audits((select id from ids where name = 'a'), 'update'), 1, 'D9: el cambio queda en audit_log con antes y después');
 select throws_ok($$ select public.volunteer_outing_save(pg_temp.outing('08', (select today from k), '08:00', '12:00', 50, 'Plaza principal',
   (select strat from k), (select id from ids where name = 'a'))) $$, 'P0001', 'invalid_input', 'RF-02.3: no se cambia la volantera al editar');
 select throws_ok($$ select public.volunteer_outing_save(pg_temp.outing('06', (select today from k), '08:00', '12:00', 50, 'Plaza principal',
@@ -111,14 +120,19 @@ select throws_ok($$ select public.volunteer_outings(5::smallint, (select today f
 select tests.login_as('00000000-0000-4000-8000-000000000002');
 select lives_ok($$ insert into ids select 'old', public.volunteer_outing_save(
   pg_temp.outing('06', '2025-06-10', '09:00', '11:00', 40, 'Plaza principal', (select strat from k))) $$, 'H4.3: gerente registra un día pasado');
+select tests.logout();
 insert into public.prospects (id, full_name, phone_raw, phone_norm, branch_id, created_by, client_created_at, shift, status)
 values
   ('01900000-0000-7000-8000-000000045001', 'Sal Cliente 1', '79450001', '79450001', 5, '00000000-0000-4000-8000-000000000006', '2025-06-10 09:00:00-04', 'morning', 'active'),
   ('01900000-0000-7000-8000-000000045002', 'Sal Cliente 2', '79450002', '79450002', 5, '00000000-0000-4000-8000-000000000006', '2025-06-10 11:00:59-04', 'morning', 'active'),
   ('01900000-0000-7000-8000-000000045003', 'Sal Cliente 3', '79450003', '79450003', 5, '00000000-0000-4000-8000-000000000006', '2025-06-10 11:01:00-04', 'morning', 'active'),
   ('01900000-0000-7000-8000-000000045004', 'Sal Cliente 4', '79450004', '79450004', 5, '00000000-0000-4000-8000-000000000006', '2025-06-10 08:59:59-04', 'morning', 'active'),
-  ('01900000-0000-7000-8000-000000045005', 'Sal Cliente 5', '79450005', '79450005', 5, '00000000-0000-4000-8000-000000000006', '2025-06-10 10:00:00-04', 'morning', 'duplicate_rejected'),
+  ('01900000-0000-7000-8000-000000045005', 'Sal Cliente 5', '79450005', '79450005', 5, '00000000-0000-4000-8000-000000000006', '2025-06-10 10:00:00-04', 'morning', 'active'),
   ('01900000-0000-7000-8000-000000045006', 'Sal Cliente 6', '79450006', '79450006', 5, '00000000-0000-4000-8000-000000000004', '2025-06-10 10:00:00-04', 'morning', 'active');
+-- El 5 pasa a duplicado rechazado (exige duplicate_of).
+update public.prospects set status = 'duplicate_rejected', duplicate_of = '01900000-0000-7000-8000-000000045001'
+where id = '01900000-0000-7000-8000-000000045005';
+select tests.login_as('00000000-0000-4000-8000-000000000002');
 select is((select (o ->> 'captures')::int from jsonb_array_elements(public.volunteer_outings(5::smallint, '2025-06-10', '2025-06-10') -> 'outings') o),
   2, 'D7: cuenta 09:00 y 11:00:59; no 08:59, 11:01, duplicados ni lo de otra persona');
 select is((select (o ->> 'can_edit')::boolean from jsonb_array_elements(public.volunteer_outings(5::smallint, '2025-06-10', '2025-06-10') -> 'outings') o),
@@ -137,7 +151,7 @@ select throws_ok($$ select public.volunteer_outing_save(pg_temp.outing('06', (se
 
 -- Quitar la de hoy deja rastro.
 select lives_ok($$ select public.volunteer_outing_delete((select id from ids where name = 'b')) $$, 'H4.2: encargada quita la salida de hoy');
-select is((select count(*)::int from public.audit_log where table_name = 'volunteer_outings' and row_id = (select id from ids where name = 'b') and new is null),
+select is(pg_temp.audits((select id from ids where name = 'b'), 'delete'),
   1, 'D9: la baja queda en audit_log');
 
 -- Jefe de ventas: sus sucursales sí, las demás no.
