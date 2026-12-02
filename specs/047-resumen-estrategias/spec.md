@@ -1,6 +1,8 @@
 # Especificación: Planificación · Resumen de estrategias realizadas y no realizadas
 
-**Rama**: `feat/046-calendario-calle` (sigue sobre la 046) · **Creada**: 2026-12-02 · **Estado**: En curso.
+**Rama**: `feat/046-calendario-calle` (sigue sobre la 046) · **Creada**: 2026-12-02 · **Estado**: Implementada en local (2026-12-02), sin push. Evidencia: pgTAP `org_calendar_test.sql` 34/34; Vitest 558
+(55 archivos); `tsc` y lint OK; QA en navegador 19/19 (con oráculo SQL independiente) y la 046 sigue 36/36. Corrección C1
+(hallazgo de QA): «Sin registro» en la tabla para días pasados sin registro.
 
 **Origen**: pedido del usuario (2026-12-02): «en planificación hacer un pequeño resumen de estrategias realizadas y no
 realizadas». Análisis aprobado el mismo día con las recomendaciones (D1–D5). Usa `resultState` (spec 039) y corrige la
@@ -55,6 +57,8 @@ para ver esas filas en la tabla.
    filas y aparece el aviso «Mostrando: Calle · No realizadas» con «Quitar».
 2. «Quitar» vuelve a la tabla con los filtros que tenía.
 3. Un 0 no es un botón.
+4. En la tabla, una asignación de un día pasado sin ningún registro dice «Sin registro» en rojo (antes «Pendiente»),
+   para que coincida con «No realizadas». «Pendiente» queda solo para hoy y días que vienen. (Hallazgo de QA.)
 
 ## Requisitos
 
@@ -81,3 +85,10 @@ Exportar el resumen a Excel; resumen por persona; guardar el estado abierto/cerr
 ## Por validar con ventas
 
 - Que «día pasado sin registro» cuente como no realizada (D2).
+
+## Nota para Fer (producción)
+
+- Migración `20261202000300_calendar_done_rule.sql` (reemplaza `_calendar_rows` de la 046; va después de
+  `20261202000200_org_calendar.sql`). Sin variables de entorno.
+- Solo front además de eso: `OrganizationPage.tsx`, `StrategySummary.tsx`, `organization/logic.ts`, `calendar/logic.ts`.
+- Volver atrás: aplicar de nuevo la función `_calendar_rows` de `20261202000200_org_calendar.sql`.

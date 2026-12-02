@@ -34,7 +34,7 @@ export function laPazClock(now: Date): { date: string; minutes: number } {
   return { date: laPazDate(now), minutes: local.getUTCHours() * 60 + local.getUTCMinutes() }
 }
 export function isDone(a: Pick<CalendarRow, 'done' | 'result' | 'share_result'>): boolean {
-  return a.done ?? (a.result !== null || a.share_result !== null)
+  return a.result !== null || a.share_result !== null || a.done === true
 }
 export function activityState(a: CalendarRow, now: Date): ActivityState {
   if (isDone(a)) return 'done'

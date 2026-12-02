@@ -19,12 +19,14 @@ import {
   type Shift,
 } from './api'
 import { ResultDialog } from './ResultDialog'
+import { StrategySummary, EXECUTION_LABEL, type SummarySelection } from './StrategySummary'
 import {
   addDays,
   applyFilters,
   compliance,
   daysBetween,
   defaultShiftFilter,
+  executionStatus,
   filterOptions,
   goalsText,
   groupByPerson,
@@ -108,12 +110,17 @@ function Score({ goal, result, label }: { goal: number | null; result: number | 
 /** Captación y compartidas por separado, cada una con su cumplimiento (FR-007 de la 004). */
 function ResultCell({ r, showRegisteredBy = true }: { r: Assignment; showRegisteredBy?: boolean }) {
   const state = resultState(r)
+  const missingRecord = state === 'pending' && executionStatus(r, laPazDate(new Date())) === 'not_done'
   const by = registeredBy(r)
   const share = r.uses_share_goal || r.share_goal !== null || r.share_result !== null
   const capture = r.uses_goal || r.goal !== null || r.result !== null || !share
   return (
     <span data-testid="assignment-result" className="min-w-0 break-words">
-      {state === 'pending' && <span className="text-ink/45">Pendiente</span>}
+      {state === 'pending' && (
+        <span className={missingRecord ? 'font-semibold text-rb-red' : 'text-ink/45'}>
+          {missingRecord ? 'Sin registro' : 'Pendiente'}
+        </span>
+      )}
       {state === 'done' && <span className="font-semibold text-emerald-700">Hecho</span>}
       {state === 'not_done' && <span className="font-semibold text-rb-red">No hecho</span>}
       {state === 'score' && (
@@ -267,12 +274,25 @@ export function OrganizationPage() {
     () => (shiftTouched ? chosen : { ...chosen, shift: autoShift }),
     [chosen, shiftTouched, autoShift],
   )
-  const visible = useMemo(() => applyFilters(rows, filters), [rows, filters])
+  const filtered = useMemo(() => applyFilters(rows, filters), [rows, filters])
+  const [summarySelection, setSummarySelection] = useState<SummarySelection | null>(null)
+  const visible = useMemo(
+    () =>
+      summarySelection
+        ? filtered.filter(
+            (r) =>
+              (summarySelection.strategy === undefined || r.strategy === summarySelection.strategy) &&
+              (summarySelection.channel === undefined || r.channel === summarySelection.channel) &&
+              executionStatus(r, today) === summarySelection.status,
+          )
+        : filtered,
+    [filtered, summarySelection, today],
+  )
   // Organizada por persona (spec 006, FR-003): la base ya ordena por fecha, sucursal, persona y hora.
   const groups = useMemo(() => groupByPerson(visible), [visible])
   // Tabla compacta (spec 007, US5): sucursal → persona → filas, con la misma carga en una fila.
   const blocks = useMemo(() => groupRows(visible), [visible])
-  const t = totals(visible)
+  const t = totals(filtered)
   // Cargas con más de una asignación: cuántas son y un color por carga, sin cambiar el orden de la tabla.
   const batches = useMemo(() => {
     const m = new Map<string, { n: number; tone: number }>()
@@ -577,6 +597,8 @@ export function OrganizationPage() {
         ))}
       </section>
 
+      <StrategySummary rows={filtered} today={today} onSelect={setSummarySelection} />
+
       {/* Encabezado (sucursal, gerente y fecha una sola vez, spec 007 FR-012) y acciones de carga */}
       {(canManage || (!ownOnly && blocks.length === 1)) && (
         <div className="flex flex-wrap items-center gap-2">
@@ -655,6 +677,22 @@ export function OrganizationPage() {
               {exporting ? 'Exportando…' : 'Exportar Excel'}
             </Button>
           )}
+        </div>
+      )}
+
+      {summarySelection && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-3 text-sm" role="status">
+          <span>
+            Mostrando:{' '}
+            {[
+              summarySelection.strategy ?? 'Total',
+              summarySelection.channel,
+              EXECUTION_LABEL[summarySelection.status],
+            ].filter(Boolean).join(' · ')}
+          </span>
+          <Button variant="ghost" onClick={() => setSummarySelection(null)}>
+            Quitar
+          </Button>
         </div>
       )}
 

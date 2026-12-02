@@ -345,6 +345,55 @@ export function resultState(a: {
   return 'pending'
 }
 
+export type ExecutionStatus = 'done' | 'not_done' | 'pending'
+export type SummaryCounts = { done: number; notDone: number; pending: number; rate: number | null }
+export type StrategySummaryRow = SummaryCounts & {
+  strategy: string
+  channels: (SummaryCounts & { channel: string })[]
+}
+
+/** Spec 047: un día pasado sin registro cuenta como no realizado. */
+export function executionStatus(a: Assignment, today: string): ExecutionStatus {
+  const state = resultState(a)
+  if (state === 'score' || state === 'done') return 'done'
+  return state === 'not_done' || a.work_date < today ? 'not_done' : 'pending'
+}
+
+export function strategySummary(
+  rows: Assignment[],
+  today: string,
+): { rows: StrategySummaryRow[]; total: SummaryCounts } {
+  const empty = (): SummaryCounts => ({ done: 0, notDone: 0, pending: 0, rate: null })
+  const total = empty()
+  const strategies = new Map<string, StrategySummaryRow>()
+  const increment = (counts: SummaryCounts, status: ExecutionStatus) => {
+    counts[status === 'not_done' ? 'notDone' : status]++
+    const completed = counts.done + counts.notDone
+    counts.rate = completed ? Math.round((counts.done / completed) * 100) : null
+  }
+  for (const row of rows) {
+    let strategy = strategies.get(row.strategy)
+    if (!strategy) {
+      strategy = { ...empty(), strategy: row.strategy, channels: [] }
+      strategies.set(row.strategy, strategy)
+    }
+    let channel = strategy.channels.find((c) => c.channel === row.channel)
+    if (!channel) {
+      channel = { ...empty(), channel: row.channel }
+      strategy.channels.push(channel)
+    }
+    const status = executionStatus(row, today)
+    for (const counts of [total, strategy, channel]) increment(counts, status)
+  }
+  const summary = [...strategies.values()].sort((a, b) => a.strategy.localeCompare(b.strategy, 'es'))
+  for (const row of summary) row.channels.sort((a, b) => a.channel.localeCompare(b.channel, 'es'))
+  return { rows: summary, total }
+}
+
+export function rateText(rate: number | null): string {
+  return rate === null ? '—' : `${rate} %`
+}
+
 /** spec 039: solo se identifica a otra persona cuando se conoce su nombre. */
 export function registeredBy(a: {
   profile_id: string
