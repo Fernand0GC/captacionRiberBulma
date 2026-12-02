@@ -73,7 +73,7 @@ export type Assignment = {
 export type OrgList = { can_manage: boolean; rows: Assignment[] }
 
 /** uses_place: pide «Ubicación / lugar» (Calle sí, Tienda no). */
-export type Strategy = { id: number; name: string; sort: number; active: boolean; uses_place: boolean }
+export type Strategy = { id: number; name: string; sort: number; active: boolean; uses_place: boolean; in_calendar: boolean }
 /** Metas para asignaciones sin subcanal y valor inicial de los subcanales nuevos. */
 export type Channel = {
   id: number

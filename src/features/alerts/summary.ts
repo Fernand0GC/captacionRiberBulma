@@ -6,7 +6,7 @@ export type AppAlert = {
   kind: string
   severity: 'high' | 'medium' | 'info'
   text: string
-  url: '/panel' | '/rendimiento'
+  url: '/panel' | '/rendimiento' | '/calendario'
   branch: string
 }
 
@@ -27,15 +27,19 @@ export function shouldRemoveSubscription(status: number, createdAt: string, now:
   return status === 410 || (status === 404 && now.getTime() - Date.parse(createdAt) > 24 * 60 * 60 * 1000)
 }
 
-export function pushSummary(alerts: AppAlert[]): { title: string; body: string; url: string } | null {
+export function pushSummary(alerts: AppAlert[], calle?: { count: number; branch: string }): { title: string; body: string; url: string } | null {
   const actionable = alerts.filter((a) => a.severity !== 'info')
   const first = actionable[0]
-  if (!first) return null
+  const street = calle && calle.count > 0
+    ? `${calle.count} ${calle.count === 1 ? 'actividad' : 'actividades'} de calle` : null
+  if (!first) return street && calle
+    ? { title: 'Captación', body: `${calle.branch}: hoy, ${street}. Clic para ver.`, url: '/calendario' }
+    : null
   const red = actionable.filter((a) => a.severity === 'high').length
   const orange = actionable.length - red
   const branch = new Set(actionable.map((a) => a.branch)).size === 1 ? first.branch : 'Tus sucursales'
   const reds = `${red} ${red === 1 ? 'alerta roja' : 'alertas rojas'}`
   const oranges = `${orange} ${orange === 1 ? 'naranja' : 'naranjas'}`
   const counts = red ? `${reds}${orange ? ` y ${oranges}` : ''}` : `${orange} ${orange === 1 ? 'alerta naranja' : 'alertas naranjas'}`
-  return { title: 'Captación', body: `${branch}: ${counts}. Clic para ver.`, url: '/panel' }
+  return { title: 'Captación', body: `${branch}: ${counts}.${street ? ` Hoy, ${street}.` : ''} Clic para ver.`, url: '/panel' }
 }

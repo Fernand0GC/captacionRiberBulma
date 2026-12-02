@@ -87,11 +87,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
         if (quality.error || performance.error || !quality.data || !performance.data) {
           throw new Error('summary_failed')
         }
+        let calle: { count: number; branch: string } | undefined
+        try {
+          const calendar = await admin.rpc('_calendar_rows', { p_from: today, p_to: today, p_branches: branches })
+          if (!calendar.error && Array.isArray(calendar.data)) {
+            const rows = calendar.data as { branch: string }[]
+            calle = { count: rows.length, branch: branches.length === 1 ? (rows[0]?.branch ?? '') : 'Tus sucursales' }
+          }
+        } catch { /* El calendario no debe impedir el resumen existente. */ }
         summary = pushSummary(collectAlerts(
           quality.data as Parameters<typeof collectAlerts>[0],
           performance.data as Parameters<typeof collectAlerts>[1],
           today,
-        ))
+        ), calle)
       } catch {
         // Un alcance fallido no impide procesar las demás sucursales.
         counts.failed += targets.length

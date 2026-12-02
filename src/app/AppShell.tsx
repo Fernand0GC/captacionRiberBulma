@@ -10,6 +10,7 @@ import {
   MdPersonAdd,
   MdManageAccounts,
   MdEventNote,
+  MdCalendarMonth,
   MdCategory,
   MdGroups,
   MdListAlt,
@@ -27,6 +28,7 @@ import {
   FOLLOWUP_ROLES,
   GLOBAL_ROLES,
   MANAGER_ROLES,
+  ORG_VIEW_ROLES,
   ROLE_LABEL,
   type AppRole,
   type Profile,
@@ -57,6 +59,7 @@ const MANAGE_NAV: NavItem[] = [
   { to: '/gestion', label: 'Captaciones', icon: <MdPeopleAlt />, roles: MANAGER_ROLES },
   { to: '/repartir', label: 'Repartir', icon: <MdSwapHoriz />, roles: MANAGER_ROLES },
   { to: '/planificacion', label: 'Planificación', icon: <MdEventNote />, roles: MANAGER_ROLES },
+  { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: MANAGER_ROLES },
   { to: '/metas', label: 'Metas', icon: <MdFlag />, roles: MANAGER_ROLES },
   { to: '/rendimiento', label: 'Rendimiento', icon: <MdInsights />, roles: MANAGER_ROLES },
   { to: '/equipo', label: 'Mi equipo', icon: <MdGroups />, roles: MANAGER_ROLES },
@@ -79,9 +82,11 @@ const FIELD_NAV: NavItem[] = [
   { to: '/mis-registros', label: 'Mis registros', icon: <MdListAlt />, roles: ['field_assistant'] },
   // Organización (spec 003): el supervisor la gestiona; el auxiliar ve solo lo suyo; la volantera no la ve.
   { to: '/planificacion', label: 'Planificación', icon: <MdEventNote />, roles: ['field_supervisor'] },
+  { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: ['field_supervisor'] },
   { to: '/metas', label: 'Metas', icon: <MdFlag />, roles: ['field_supervisor'] },
   { to: '/rendimiento', label: 'Rendimiento', icon: <MdInsights />, roles: ['field_supervisor'] },
   { to: '/planificacion', label: 'Mi plan', icon: <MdEventNote />, roles: ['field_assistant'] },
+  { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: ['field_assistant'] },
   // Cobros (spec 006): solo esta pantalla.
   {
     to: '/verificar-compartidas',
@@ -209,7 +214,9 @@ export function AppShell() {
       <aside className="bg-ink-gradient sticky top-0 hidden h-dvh w-64 shrink-0 flex-col justify-between p-4 lg:flex">
         <div className="flex flex-col gap-6">
           {!portal && <Brand />}
-          {!portal && profile && (MANAGER_ROLES.includes(profile.role) || profile.role === 'field_supervisor') && <Suspense fallback={null}><AlertsBell /></Suspense>}
+          {!portal && profile && ORG_VIEW_ROLES.includes(profile.role) && (
+            <Suspense fallback={null}><AlertsBell /></Suspense>
+          )}
           <NavLinks />
         </div>
         {!portal && <UserCard />}
@@ -230,7 +237,9 @@ export function AppShell() {
             {current?.label ?? 'Captación'}
           </p>
         </div>
-        {!portal && profile && (MANAGER_ROLES.includes(profile.role) || profile.role === 'field_supervisor') && <Suspense fallback={null}><AlertsBell title={false} /></Suspense>}
+        {!portal && profile && ORG_VIEW_ROLES.includes(profile.role) && (
+          <Suspense fallback={null}><AlertsBell title={false} /></Suspense>
+        )}
         <button
           type="button"
           aria-label="Abrir menú"

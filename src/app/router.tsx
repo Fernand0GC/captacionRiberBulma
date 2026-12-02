@@ -148,6 +148,17 @@ const planningRoute = createRoute({
   path: '/planificacion',
   component: lazyRouteComponent(() => import('@/features/organization/OrganizationPage'), 'OrganizationPage'),
 })
+const calendarRoute = createRoute({
+  getParentRoute: () => planningLayout,
+  path: '/calendario',
+  validateSearch: (search: Record<string, unknown>): { dia?: string } => {
+    const dia = typeof search.dia === 'string' ? search.dia : ''
+    const date = new Date(`${dia}T12:00:00Z`)
+    return /^\d{4}-\d{2}-\d{2}$/.test(dia) && !Number.isNaN(date.getTime())
+      && date.toISOString().slice(0, 10) === dia ? { dia } : {}
+  },
+  component: lazyRouteComponent(() => import('@/features/calendar/CalendarPage'), 'CalendarPage'),
+})
 const planningHistoryRoute = createRoute({
   getParentRoute: () => planningLayout,
   path: '/planificacion/historial',
@@ -306,7 +317,7 @@ const routeTree = rootRoute.addChildren([
     followupLayout.addChildren([followupRoute]),
     mineLayout.addChildren([mineRoute]),
     clientLayout.addChildren([clientRoute]),
-    planningLayout.addChildren([planningRoute, planningHistoryRoute]),
+    planningLayout.addChildren([planningRoute, planningHistoryRoute, calendarRoute]),
     goalsLayout.addChildren([goalsRoute, performanceRoute]),
     verifyLayout.addChildren([verifySharesRoute]),
     permissionsLayout.addChildren([permissionsRoute]),

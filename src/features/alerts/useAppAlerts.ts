@@ -1,8 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { ORG_MANAGE_ROLES } from '@/features/auth/types'
-import { loadAppAlerts } from './api'
+import { ORG_VIEW_ROLES } from '@/features/auth/types'
+import { calculateAppAlerts, loadAppAlertData } from './api'
+import { useCalendarClock } from '@/features/calendar/useCalendarClock'
+import { laPazDate } from '@/lib/dates'
 import { unseenCount } from './summary'
 
 const subscribe = (notify: () => void) => {
@@ -16,6 +18,7 @@ const subscribe = (notify: () => void) => {
 
 export function useAppAlerts() {
   const { profile } = useAuth()
+  const now = useCalendarClock()
   const [visible, setVisible] = useState(document.visibilityState === 'visible')
   useEffect(() => {
     const change = () => setVisible(document.visibilityState === 'visible')
@@ -23,9 +26,9 @@ export function useAppAlerts() {
     return () => document.removeEventListener('visibilitychange', change)
   }, [])
   const query = useQuery({
-    queryKey: ['app-alerts', profile?.id, profile?.role, profile?.branch_ids, profile?.branch_id],
-    queryFn: async () => profile ? loadAppAlerts(profile) : [],
-    enabled: !!profile?.active && ORG_MANAGE_ROLES.includes(profile.role),
+    queryKey: ['app-alerts', laPazDate(now), profile?.id, profile?.role, profile?.branch_ids, profile?.branch_id],
+    queryFn: async () => profile ? loadAppAlertData(profile) : { alerts: [], rows: [] },
+    enabled: !!profile?.active && ORG_VIEW_ROLES.includes(profile.role),
     refetchInterval: visible ? 600_000 : false,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
@@ -39,7 +42,7 @@ export function useAppAlerts() {
     const parsed: unknown = JSON.parse(raw)
     if (Array.isArray(parsed)) seen = parsed.filter((key): key is string => typeof key === 'string').slice(-200)
   } catch { /* Un valor dañado se trata como no visto. */ }
-  const alerts = query.data ?? []
+  const alerts = query.data ? calculateAppAlerts(query.data, now) : []
   const markSeen = () => {
     const keys = [...new Set([...seen, ...alerts.map((a) => a.key)])].slice(-200)
     try { localStorage.setItem(storageKey, JSON.stringify(keys)) } catch { /* Sin almacenamiento disponible. */ }

@@ -155,7 +155,7 @@ export function goalFlags(
  * (no se esconde nada antes de saber); las metas siguen la marca efectiva (goalFlags).
  */
 export function formFields(
-  cat: Pick<Catalog, 'strategies' | 'channels' | 'subchannels'> | undefined,
+  cat: (Pick<Catalog, 'channels' | 'subchannels'> & { strategies: { id: number; uses_place: boolean }[] }) | undefined,
   strategyId: string,
   channelId: string,
   subchannelId?: string,

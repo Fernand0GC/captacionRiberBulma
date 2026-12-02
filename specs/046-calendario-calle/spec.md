@@ -1,7 +1,11 @@
 # Especificación: Planificación · Calendario de calle con alertas
 
 **Rama**: `feat/046-calendario-calle` (sale de `main`, worktree `RB-union/worktrees/captacion-046`) · **Creada**: 2026-12-02 ·
-**Estado**: En curso (spec y pruebas de aceptación).
+**Estado**: Implementada en local (2026-12-02), sin push. Evidencia: pgTAP `org_calendar_test.sql` 32/32; Vitest 552
+(54 archivos); `tsc` y lint OK; QA en navegador 36/36 (encargada, auxiliar con reloj 14:40 → 17:05, gerente, volantera,
+admin, 360 px). Corrección C1: si falla el calendario, la jefatura conserva sus demás alertas. Las demás pgTAP quedan
+como antes (fallos por datos locales: DEMO043, «Kardex» en el catálogo y hora del día). Push de las 8:00: probado con
+Vitest y `_calendar_rows` como `service_role`; sin envío real de punta a punta.
 
 **Origen**: pedido del usuario (2026-12-02): «desarrollar un calendario que jale de planificación con alertas y que el
 calendario le alerte de actividades programadas, que jale solo de estrategia calle y que jale solo estrategias hechas».
@@ -169,3 +173,18 @@ editar actividades desde el calendario; salidas de volanteras (spec 045) en el c
 - Que en días pasados alcance con ver solo lo hecho (D3), o si quieren ver también lo «No hecho» tachado.
 - Que 30 minutos de anticipación sea lo correcto (D5).
 - Que Activación y Negociación también deban avisar, no solo Volantes (hoy entra toda la estrategia Calle).
+
+## Nota para Fer (producción)
+
+- Migración `20261202000200_org_calendar.sql` (aditiva: columna `org_strategies.in_calendar` y dos funciones nuevas;
+  no reemplaza nada). Va **después** de las de la 044 (`daily-alerts` y `pushSummary` cambiaron).
+- Comprobar que la marca quedó en Calle: `select id, name from org_strategies where in_calendar;` → «Calle». Si en
+  producción se llama distinto, marcarla desde el Catálogo («Va al calendario»).
+- Edge Function: volver a desplegar `daily-alerts` (`supabase functions deploy daily-alerts --no-verify-jwt`) junto
+  con el front; sin variables de entorno nuevas.
+- Archivos compartidos tocados: `src/app/AppShell.tsx`, `src/app/router.tsx`, `src/ui/Badge.tsx`,
+  `src/features/alerts/*`, `src/features/organization/{CatalogPage.tsx,api.ts,logic.ts}`.
+- Riesgo nuevo: el auxiliar ahora tiene campanita (solo con sus alertas de calendario).
+- Volver atrás: `drop function public.org_calendar(date, date, smallint); drop function
+  public._calendar_rows(date, date, smallint[], uuid); alter table public.org_strategies drop column in_calendar;` y
+  redesplegar la versión anterior de `daily-alerts`.
