@@ -37,10 +37,9 @@ describe('to24: de partes a HH:MM', () => {
   })
 })
 
-describe('minuteOptions: de 15 en 15, más el minuto guardado si es otro', () => {
-  it('sin valor', () => expect(minuteOptions()).toEqual([0, 15, 30, 45]))
-  it('minuto de la lista', () => expect(minuteOptions(30)).toEqual([0, 15, 30, 45]))
-  it('minuto guardado fuera de la lista (11:07)', () => expect(minuteOptions(7)).toEqual([0, 7, 15, 30, 45]))
+describe('minuteOptions: cualquier minuto, de 0 a 59', () => {
+  it('60 opciones en orden', () => expect(minuteOptions()).toEqual(Array.from({ length: 60 }, (_, i) => i)))
+  it('incluye minutos sueltos como 7 y 59', () => expect(minuteOptions()).toEqual(expect.arrayContaining([7, 59])))
 })
 
 describe('spokenTime: como se dice en la sucursal', () => {

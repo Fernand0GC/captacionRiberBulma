@@ -49,8 +49,7 @@ Con esta spec registra cada **salida** y ve en Mi equipo un resumen (Hoy / Seman
 - **D11 · Hora con «Mañana / Tarde» explícito** (2026-12-02, tras la prueba del usuario: escribió 11:00 → 03:00 pensando en
   las 3 de la tarde, pero su equipo muestra el campo nativo en 24 h). El campo nativo `type="time"` cambia de formato
   según el aparato; se reemplaza en el diálogo de salida por un componente propio `TimeField` (`src/ui/TimeField.tsx`):
-  hora 1–12, minutos de 15 en 15 (00/15/30/45; al editar una hora guardada con otro minuto, ese minuto también se
-  ofrece) y botones «Mañana» (a. m.) / «Tarde» (p. m.) que hay que elegir. Por dentro sigue en 24 h (`HH:MM`): la base
+  hora 1–12, minutos exactos de 00 a 59 (el usuario descartó los de 15 en 15 el mismo día) y botones «Mañana» (a. m.) / «Tarde» (p. m.) que hay que elegir. Por dentro sigue en 24 h (`HH:MM`): la base
   no cambia. Dos protecciones: si el fin queda antes del inicio y sumándole 12 h calza, se sugiere «¿Terminó a las 3 de
   la tarde?» con el botón «Sí, 15:00» (nunca se corrige solo); si empieza antes de las 06:00 o termina después de las
   22:00, aviso «¿Seguro? Ese horario es de madrugada o de noche.» que no bloquea. Lógica pura en `src/lib/time12.ts`.
