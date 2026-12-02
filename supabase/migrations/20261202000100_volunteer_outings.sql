@@ -1,0 +1,1 @@
+-- Spec 045 · Salidas de volanteras (horario, pago, zona y estrategia). La escribe Codex según specs/045-salidas-volanteras.
