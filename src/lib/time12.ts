@@ -22,17 +22,8 @@ export function to24(hour: number | null, minute: number, half: Half | null): st
   return `${String((hour % 12) + (half === 'pm' ? 12 : 0)).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
 }
 
-export function minuteOptions(minute?: number): number[] {
-  const options = [0, 15, 30, 45]
-  if (
-    minute !== undefined &&
-    Number.isInteger(minute) &&
-    minute >= 0 &&
-    minute < 60 &&
-    !options.includes(minute)
-  )
-    options.push(minute)
-  return options.sort((a, b) => a - b)
+export function minuteOptions(): number[] {
+  return Array.from({ length: 60 }, (_, i) => i)
 }
 
 export function spokenTime(value: string): string {

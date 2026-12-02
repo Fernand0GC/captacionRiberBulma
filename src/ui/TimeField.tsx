@@ -72,7 +72,7 @@ export function TimeField({
           value={parts.minute}
           onChange={(e) => change({ minute: Number(e.target.value) })}
         >
-          {minuteOptions(parts.minute).map((minute) => (
+          {minuteOptions().map((minute) => (
             <option key={minute} value={minute}>
               {String(minute).padStart(2, '0')}
             </option>
