@@ -2,6 +2,7 @@
 
 **Rama**: `feat/045-salidas-volanteras` · **Creada**: 2026-12-02 · **Estado**: Implementada en local (2026-12-02), sin push. Evidencia: pgTAP `volunteer_outings_test.sql` 48/48;
 Vitest 590 (53 archivos); `tsc` y lint OK; QA en navegador 36/36 (escritorio, 360 px, gerente, H2 con `admin-users` local).
+Paso 2 (D11, hora con Mañana/Tarde): Vitest 631 (54 archivos), `tsc` y lint OK, QA en navegador 40/40 (incluye H5).
 Las demás pgTAP quedan igual que antes (fallos previos por datos locales, comprobados sin esta migración).
 
 **Origen**: pedido del usuario (2026-12-02): «en Mi equipo, cuando pone una nueva o usa una volantera, que escriba su

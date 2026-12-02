@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { spokenTime, suggestEnd, unusualHours } from '@/lib/time12'
+import { TimeField } from '@/ui/TimeField'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Field, TextInput } from '@/ui/Field'
@@ -59,6 +61,8 @@ export function OutingDialog({
   const toast = useToast()
   const errors = attempted ? validateOuting(draft) : {}
   const conflict = overlapping(draft, data.outings)
+  const suggestedEnd = suggestEnd(draft.start_time, draft.end_time)
+  const unusual = unusualHours(draft.start_time, draft.end_time)
   const duration = outingMinutes(draft.start_time, draft.end_time)
   const suggestions = zoneSuggestions(data.zones, draft.zone)
   const strategies = [...data.strategies]
@@ -97,8 +101,8 @@ export function OutingDialog({
         ref={(form) => {
           // El diálogo nativo usa este atributo al abrirse con showModal().
           form
-            ?.querySelector<HTMLInputElement>(
-              data.can_edit_past ? 'input[type="date"]' : 'input[type="time"]',
+            ?.querySelector<HTMLInputElement | HTMLSelectElement>(
+              data.can_edit_past ? 'input[type="date"]' : 'select',
             )
             ?.setAttribute('autofocus', '')
         }}
@@ -121,31 +125,33 @@ export function OutingDialog({
             />
           )}
         </Field>
-        <div className="grid min-w-0 grid-cols-2 gap-3">
-          <Field label="Inicio" required error={errors.time}>
-            {(id, describedBy) => (
-              <TextInput
-                className="min-w-0"
-                id={id}
-                aria-describedby={describedBy}
-                type="time"
-                value={draft.start_time}
-                onChange={(e) => change('start_time', e.target.value)}
-              />
-            )}
-          </Field>
-          <Field label="Fin" required>
-            {(id) => (
-              <TextInput
-                className="min-w-0"
-                id={id}
-                type="time"
-                value={draft.end_time}
-                onChange={(e) => change('end_time', e.target.value)}
-              />
-            )}
-          </Field>
-        </div>
+        <TimeField
+          label="Inicio"
+          required
+          autoFocus={!data.can_edit_past}
+          error={suggestedEnd ? undefined : errors.time}
+          value={draft.start_time}
+          onChange={(value) => change('start_time', value)}
+        />
+        <TimeField
+          label="Fin"
+          required
+          value={draft.end_time}
+          onChange={(value) => change('end_time', value)}
+        />
+        {suggestedEnd && (
+          <div className="rounded-2xl bg-sand p-3 text-sm" aria-live="polite">
+            <p>¿Terminó a las {spokenTime(suggestedEnd)}?</p>
+            <Button variant="secondary" className="mt-2" onClick={() => change('end_time', suggestedEnd)}>
+              Sí, {suggestedEnd}
+            </Button>
+          </div>
+        )}
+        {unusual && (
+          <p className="rounded-2xl bg-sand p-3 text-sm" aria-live="polite">
+            ¿Seguro? Ese horario es de madrugada o de noche.
+          </p>
+        )}
         {duration > 0 && (
           <p className="text-sm tabular-nums" aria-live="polite">
             Duración: {fmtDuration(duration)}
