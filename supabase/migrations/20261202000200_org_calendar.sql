@@ -1,0 +1,2 @@
+-- Spec 046: calendario de calle (org_strategies.in_calendar, _calendar_rows, org_calendar).
+-- Pendiente: la escribe Codex según specs/046-calendario-calle/codex/paso-1.md.

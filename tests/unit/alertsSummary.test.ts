@@ -116,3 +116,33 @@ describe('shouldRemoveSubscription', () => {
     expect(shouldRemoveSubscription(404, '2026-12-03T12:00:00Z', now)).toBe(false)
   })
 })
+
+// Spec 046, RF-06 / H4: el resumen de las 8:00 suma las actividades de calle de hoy. Sin `calle` (o con 0) es igual
+// que en la 044: las pruebas de arriba no cambian.
+describe('pushSummary con actividades de calle (spec 046, H4)', () => {
+  const al = (severity: 'high' | 'medium' | 'info', branch = 'VERDOLAGO'): AppAlert => ({ key: Math.random().toString(), kind: 'k', severity, text: 't', url: '/panel', branch })
+  it('alertas y calle: va al Panel', () => {
+    expect(pushSummary([al('high'), al('high')], { count: 5, branch: 'VERDOLAGO' })).toEqual({
+      title: 'Captación',
+      body: 'VERDOLAGO: 2 alertas rojas. Hoy, 5 actividades de calle. Clic para ver.',
+      url: '/panel',
+    })
+  })
+  it('solo calle: va al Calendario, en singular y plural', () => {
+    expect(pushSummary([], { count: 5, branch: 'VERDOLAGO' })).toEqual({
+      title: 'Captación',
+      body: 'VERDOLAGO: hoy, 5 actividades de calle. Clic para ver.',
+      url: '/calendario',
+    })
+    expect(pushSummary([al('info')], { count: 1, branch: 'Tus sucursales' })?.body).toBe(
+      'Tus sucursales: hoy, 1 actividad de calle. Clic para ver.',
+    )
+  })
+  it('sin alertas y sin calle: no se envía', () => {
+    expect(pushSummary([], { count: 0, branch: 'VERDOLAGO' })).toBeNull()
+  })
+  it('la alerta de calendario admite la ruta /calendario', () => {
+    const a: AppAlert = { key: 'calendar:a:soon', kind: 'calendar_soon', severity: 'medium', text: 't', url: '/calendario', branch: 'VERDOLAGO' }
+    expect(pushSummary([a])?.url).toBe('/panel')
+  })
+})
