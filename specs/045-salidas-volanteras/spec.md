@@ -45,12 +45,32 @@ Con esta spec registra cada **salida** y ve en Mi equipo un resumen (Hoy / Seman
 - **D10 · La pantalla carga 90 días** de salidas una sola vez; Hoy / Semana (lunes a hoy) / Mes (día 1 a hoy) se
   calculan en el navegador con lógica pura.
 
+- **D11 · Hora con «Mañana / Tarde» explícito** (2026-12-02, tras la prueba del usuario: escribió 11:00 → 03:00 pensando en
+  las 3 de la tarde, pero su equipo muestra el campo nativo en 24 h). El campo nativo `type="time"` cambia de formato
+  según el aparato; se reemplaza en el diálogo de salida por un componente propio `TimeField` (`src/ui/TimeField.tsx`):
+  hora 1–12, minutos de 15 en 15 (00/15/30/45; al editar una hora guardada con otro minuto, ese minuto también se
+  ofrece) y botones «Mañana» (a. m.) / «Tarde» (p. m.) que hay que elegir. Por dentro sigue en 24 h (`HH:MM`): la base
+  no cambia. Dos protecciones: si el fin queda antes del inicio y sumándole 12 h calza, se sugiere «¿Terminó a las 3 de
+  la tarde?» con el botón «Sí, 15:00» (nunca se corrige solo); si empieza antes de las 06:00 o termina después de las
+  22:00, aviso «¿Seguro? Ese horario es de madrugada o de noche.» que no bloquea. Lógica pura en `src/lib/time12.ts`.
+  La Planificación, el Catálogo y Actividad siguen con el campo nativo (otra tarea).
+
 ## Vocabulario
 
 - **Salida**: un bloque de trabajo de una volantera en un día, con horario, pago, zona y estrategia.
 - **Costo por captado**: pagado ÷ captados del período (sin captados: «—»).
 
 ## Historias
+
+### H5 · Hora sin ambigüedad (P1, D11)
+
+1. **Dado** el diálogo de salida, **cuando** elige Inicio 11:00 «Mañana» y Fin 3:00 «Tarde», **entonces** se guarda
+   11:00–15:00 y la duración dice «4 h».
+2. **Dado** Inicio 11:00 «Mañana» y Fin 3:00 «Mañana», **entonces** ve «¿Terminó a las 3 de la tarde?» y el botón
+   «Sí, 15:00»; al tocarlo, Fin pasa a 3:00 «Tarde» y el error desaparece.
+3. Mientras falte la hora o «Mañana/Tarde», el horario cuenta como vacío («Escribe la hora de inicio y de fin.»).
+4. Inicio 5:00 «Mañana» → aviso «¿Seguro? Ese horario es de madrugada o de noche.»; igual deja guardar.
+5. A 360 px los dos campos de hora caben sin desbordar.
 
 ### H1 · Registrar una salida (P1)
 
