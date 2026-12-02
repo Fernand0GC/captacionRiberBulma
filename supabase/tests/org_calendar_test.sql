@@ -1,5 +1,5 @@
 begin;
-select plan(32);
+select plan(34);
 
 -- Spec 046: calendario de calle. org_calendar lee org_assignments solo de estrategias con in_calendar (D1); en días
 -- pasados solo las hechas (D2, D3); permisos como org_list (H2). _calendar_rows es interna (solo service_role).
@@ -103,6 +103,7 @@ select pg_temp.put('t_today',        5::smallint,  0, '10:00', '00000000-0000-40
 select pg_temp.put('c_past_done',    5::smallint, -1, '08:00', '00000000-0000-4000-8000-000000000004', false, true);
 select pg_temp.put('c_past_notdone', 5::smallint, -1, '09:00', '00000000-0000-4000-8000-000000000004', false, false);
 select pg_temp.put('c_past_zero',    5::smallint, -1, '10:00', '00000000-0000-4000-8000-000000000004', false, null, 0);
+select pg_temp.put('c_past_nd_num',  5::smallint, -1, '11:00', '00000000-0000-4000-8000-000000000004', false, false, 4);
 select pg_temp.put('c_past_empty',   5::smallint, -1, '14:00', '00000000-0000-4000-8000-000000000004');
 select pg_temp.put('c_past_share',   5::smallint, -2, '08:00', '00000000-0000-4000-8000-000000000004', false, null, null, 3);
 select pg_temp.put('c_future',       5::smallint,  1, '08:00', '00000000-0000-4000-8000-000000000004');
@@ -129,9 +130,9 @@ select is(pg_temp.internal(quote_literal('00000000-0000-4000-8000-000000000005')
 
 -- ===================== H1 · Qué se ve (encargado) =================================================================
 select tests.login_as('00000000-0000-4000-8000-000000000003');
-select is(pg_temp.names(-2, 1), 'c_future,c_past_done,c_past_share,c_past_zero,c_today,c_today_sup',
+select is(pg_temp.names(-2, 1), 'c_future,c_past_done,c_past_nd_num,c_past_share,c_past_zero,c_today,c_today_sup',
   'H1.2–H1.5: sin Tienda; en días pasados solo las hechas; hoy y mañana todo');
-select is(pg_temp.seq(pg_temp.cal(-2, 1)), 'c_past_share,c_past_done,c_past_zero,c_today_sup,c_today,c_future',
+select is(pg_temp.seq(pg_temp.cal(-2, 1)), 'c_past_share,c_past_done,c_past_zero,c_past_nd_num,c_today_sup,c_today,c_future',
   'RF-02: ordenado por día y hora');
 select is(pg_temp.cal(0, 0) ->> 'today', (select today::text from k), 'RF-03: devuelve hoy en La Paz');
 select is(pg_temp.field('c_today', 'start_time'), '15:00', 'RF-02: start_time HH:MM');
@@ -144,16 +145,18 @@ select is(pg_temp.field('c_today', 'is_done'), 'false', 'D2: programada sin resu
 select is(pg_temp.field('c_past_done', 'is_done'), 'true', 'D2: «Hecho» es hecha');
 select is(pg_temp.field('c_past_zero', 'is_done'), 'true', 'H1.4/D2: 0 captados registrados es hecha');
 select is(pg_temp.field('c_past_share', 'is_done'), 'true', 'D2: compartidas registradas es hecha');
+select is(pg_temp.field('c_past_nd_num', 'is_done'), 'true', 'D2 (047 D5): «No hecho» con número es hecha: el número manda');
+select is(pg_temp.field('c_past_notdone', 'is_done'), null, 'D2: «No hecho» sin número no aparece en días pasados');
 select is(pg_temp.names(0, 0, '7'), 'forbidden:', 'H2.2: el encargado no ve otra sucursal');
 select is(pg_temp.names(1, 0), 'invalid_input:range', 'H2.5: rango al revés');
 select is(pg_temp.names(null, 0), 'invalid_input:range', 'H2.5: rango vacío');
 select is(pg_temp.names(0, 42), 'invalid_input:range', 'H2.5/D9: más de 42 días');
-select is(pg_temp.names(-41, 0), 'c_past_done,c_past_share,c_past_zero,c_today,c_today_sup', 'D9: 42 días se aceptan');
+select is(pg_temp.names(-41, 0), 'c_past_done,c_past_nd_num,c_past_share,c_past_zero,c_today,c_today_sup', 'D9: 42 días se aceptan');
 select tests.logout();
 
 -- ===================== H2 · Quién ve qué ==========================================================================
 select tests.login_as('00000000-0000-4000-8000-000000000004');
-select is(pg_temp.names(-2, 1), 'c_future,c_past_done,c_past_share,c_past_zero,c_today', 'H2.1: el auxiliar ve solo lo suyo');
+select is(pg_temp.names(-2, 1), 'c_future,c_past_done,c_past_nd_num,c_past_share,c_past_zero,c_today', 'H2.1: el auxiliar ve solo lo suyo');
 select tests.logout();
 
 select tests.login_as('00000000-0000-4000-8000-000000000005');

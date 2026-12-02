@@ -37,8 +37,9 @@ actividad y cuando terminó sin resultado.
 - **D1 · Qué entra = marca del catálogo, no el nombre.** `org_strategies.in_calendar boolean not null default false`;
   la migración la pone en `true` para la estrategia cuyo nombre sin mayúsculas ni espacios es «calle». Si renombran la
   estrategia o agregan otra de calle, el administrador la marca sin programar (igual que `volunteer_outings` en la 045).
-- **D2 · «Hecha»** = `done is true`, o `done` vacío y hay `result` o `share_result` registrados (también 0: salió y no
-  captó). `done = false` («No hecho») no es hecha. La misma regla en la base y en la lógica pura.
+- **D2 · «Hecha»** = tiene resultado registrado (`result` o `share_result`, también 0: salió y no captó) o `done is
+  true`. Los números mandan sobre la marca, como en la spec 039. *(Cambiado por la spec 047, D5: antes «No hecho» con
+  número no contaba como hecha.)* La misma regla en la base y en la lógica pura.
 - **D3 · Qué se ve por día.** Días **pasados** (antes de hoy, hora de La Paz): solo las hechas. **Hoy y días que
   vienen**: todo lo programado de calle, con su estado. Un calendario que solo muestra lo hecho no podría avisar.
 - **D4 · Estados de una actividad** (lógica pura, hora de La Paz): `done` (hecha), `scheduled` (programada),

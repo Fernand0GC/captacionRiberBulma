@@ -50,9 +50,10 @@ describe('laPazClock (D10)', () => {
 })
 
 describe('isDone (D2)', () => {
-  it('«Hecho» es hecha; «No hecho» no, aunque tenga número', () => {
+  it('«Hecho» es hecha; «No hecho» no, salvo que tenga número: el número manda (spec 047, D5)', () => {
     expect(isDone({ done: true, result: null, share_result: null })).toBe(true)
-    expect(isDone({ done: false, result: 5, share_result: null })).toBe(false)
+    expect(isDone({ done: false, result: null, share_result: null })).toBe(false)
+    expect(isDone({ done: false, result: 5, share_result: null })).toBe(true)
   })
   it('sin «Hecho»: hecha si registró captados o compartidas, también 0', () => {
     expect(isDone({ done: null, result: 0, share_result: null })).toBe(true)

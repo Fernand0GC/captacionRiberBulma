@@ -1,0 +1,2 @@
+-- Spec 047 (D5): la regla «hecha» del calendario pasa a la de la spec 039 (el número manda).
+-- Pendiente: la escribe Codex según specs/047-resumen-estrategias/codex/paso-1.md.
