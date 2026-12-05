@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { MdFileDownload } from 'react-icons/md'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useBranchScope } from '@/features/auth/useBranchScope'
 import { Card } from '@/features/dashboard/charts'
@@ -22,9 +23,16 @@ import {
 } from './api'
 import { GoalProgress } from './GoalProgress'
 import { DailySalesTab } from './DailySalesTab'
-import { canSetSalesGoals, SALES_LINE_LABEL } from './sales'
+import { canSetSalesGoals, SALES_LINE_LABEL, SALES_LINE_NAME, SALES_LINES } from './sales'
 import { inputCls } from './styles'
-import { channelBreakdown, monthlyTotals, shownGoalKeys, todaySubtitle } from './logic'
+import {
+  channelBreakdown,
+  filterByLine,
+  monthlyTotals,
+  shownGoalKeys,
+  todaySubtitle,
+  type LineFilter,
+} from './logic'
 
 const EMPTY: GoalSet = { captures: null, contacts: null, potential: null, sales: null }
 
@@ -289,7 +297,30 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
     }),
   )
   const [draft, setDraft] = useState<Record<string, string>>({})
-  const totals = rows.data && rows.data.length > 0 ? monthlyTotals(rows.data) : null
+  const [line, setLine] = useState<LineFilter>('all')
+  const [exporting, setExporting] = useState(false)
+  // La tabla, el Total y el Excel usan las mismas filas: lo que se ve es lo que se exporta.
+  const visible = filterByLine(rows.data ?? [], line)
+  const totals = visible.length > 0 ? monthlyTotals(visible) : null
+  const lineOptions: { v: LineFilter; label: string }[] = [
+    { v: 'all', label: 'Todas' },
+    ...SALES_LINES.map((l) => ({ v: l, label: SALES_LINE_NAME[l] })),
+  ]
+
+  async function doExport() {
+    setExporting(true)
+    try {
+      const { exportMonthly } = await import('./exportMonthly')
+      const branchName = branch === undefined ? 'Todas las sucursales' : (visible[0]?.branch_name ?? 'Sucursal')
+      const lineName = line === 'all' ? 'Todas las líneas' : SALES_LINE_NAME[line]
+      const n = await exportMonthly(visible, month, branchName, lineName)
+      toast(n ? '✓ Excel descargado' : 'No hay filas para exportar', n ? 'success' : 'info')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   async function save(branchId: number, line: string, key: string) {
     const raw = draft[key]
@@ -315,6 +346,16 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
     <Card
       title="Ventas por línea (mensual)"
       subtitle="Ventas cargadas a mano en el mes; Del sistema muestra el conteo automático como referencia"
+      actions={
+        <Button
+          variant="secondary"
+          className="min-h-11 text-sm"
+          disabled={exporting || visible.length === 0}
+          onClick={() => void doExport()}
+        >
+          <MdFileDownload aria-hidden className="mr-1 inline h-5 w-5" /> {exporting ? 'Descargando…' : 'Excel'}
+        </Button>
+      }
     >
       <label className="flex max-w-xs flex-col gap-1 text-sm font-semibold text-ink/70">
         Mes
@@ -325,6 +366,35 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
           className={inputCls}
         />
       </label>
+      <div className="flex flex-col gap-1">
+        <span id="monthly-line-label" className="text-sm font-semibold text-ink/70">
+          Línea
+        </span>
+        <div
+          role="group"
+          aria-labelledby="monthly-line-label"
+          className="flex gap-2 overflow-x-auto pb-1"
+        >
+          {lineOptions.map((o) => {
+            const active = line === o.v
+            return (
+              <button
+                key={o.v}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setLine(o.v)}
+                className={`min-h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition ${
+                  active
+                    ? 'border-gold bg-gold-gradient text-ink shadow-gold'
+                    : 'border-ink/15 bg-white text-ink/70 hover:bg-sand'
+                }`}
+              >
+                {o.label}
+              </button>
+            )
+          })}
+        </div>
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[40rem] text-left text-sm">
           <thead>
@@ -348,7 +418,7 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
             </tr>
           </thead>
           <tbody>
-            {rows.data?.map((r) => {
+            {visible.map((r) => {
               const key = `${r.branch_id}|${r.line}`
               const pct = r.goal ? Math.round((r.sales / r.goal) * 100) : null
               return (

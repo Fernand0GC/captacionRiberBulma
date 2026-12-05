@@ -6,12 +6,28 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 export const SERIES = '#a8861c'
 const MUTED = '#a3a29c' // "Sin interés": énfasis bajo, no es un color de serie
 
-export function Card({ title, subtitle, children, className = '' }: { title: string; subtitle?: string; children: ReactNode; className?: string }) {
+export function Card({
+  title,
+  subtitle,
+  actions,
+  children,
+  className = '',
+}: {
+  title: string
+  subtitle?: string
+  /** Botones a la derecha del título (por ejemplo, Excel). */
+  actions?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
   return (
     <section className={`flex flex-col gap-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-ink/5 ${className}`}>
-      <header>
-        <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>
-        {subtitle && <p className="text-sm text-ink/50">{subtitle}</p>}
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>
+          {subtitle && <p className="text-sm text-ink/50">{subtitle}</p>}
+        </div>
+        {actions}
       </header>
       {children}
     </section>

@@ -1,4 +1,5 @@
 import type { ChannelGoal, DayGoals, MonthlyRow, ShownGoalKey } from './api'
+import type { SalesLine } from './sales'
 
 const SHOWN_GOAL_KEYS: ShownGoalKey[] = ['captures', 'contacts', 'potential', 'sales', 'shares']
 
@@ -68,4 +69,11 @@ export function monthlyTotals(rows: MonthlyRow[]): MonthlyTotals {
     pct: goal ? Math.round((sum(withGoal, (row) => row.sales) / goal) * 100) : null,
     dailyTarget: withTarget.length > 0 ? sum(withTarget, (row) => row.daily_target ?? 0) : null,
   }
+}
+
+export type LineFilter = SalesLine | 'all'
+
+/** Filas de la tabla mensual para la línea elegida ('all' = todas). */
+export function filterByLine(rows: MonthlyRow[], line: LineFilter): MonthlyRow[] {
+  return line === 'all' ? rows : rows.filter((row) => row.line === line)
 }

@@ -19,6 +19,13 @@ export const SALES_LINE_LABEL: Record<SalesLine, string> = {
   small_appliances: 'ELECTRO MENOR',
 }
 
+/** Nombre corto para el filtro de Línea y el título del Excel. */
+export const SALES_LINE_NAME: Record<SalesLine, string> = {
+  phones: 'Celulares',
+  appliances: 'Electrodomésticos',
+  small_appliances: 'Electro menor',
+}
+
 export function salesKey(line: SalesLine, payment: 'credit' | 'cash'): SalesKey {
   return `${line}_${payment}`
 }

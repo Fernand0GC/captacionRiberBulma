@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { monthlyTotals, shownGoalKeys, todaySubtitle } from '@/features/goals/logic'
+import { filterByLine, monthlyTotals, shownGoalKeys, todaySubtitle } from '@/features/goals/logic'
+import { monthName } from '@/features/goals/exportMonthly'
 import type { DayGoals, MonthlyRow } from '@/features/goals/api'
 
 // Spec 034, criterio 6: la tarjeta «Hoy» muestra Compartidas cuando hay meta y avisa si Captaciones sale de la
@@ -100,5 +101,29 @@ describe('monthlyTotals', () => {
 
   it('sin filas devuelve ceros', () => {
     expect(monthlyTotals([]).sales).toBe(0)
+  })
+})
+
+describe('filterByLine', () => {
+  const rows = [
+    row({ line: 'phones', sales: 3 }),
+    row({ line: 'appliances', sales: 1 }),
+    row({ branch_id: 2, branch_name: 'COBIJA', line: 'phones', sales: 2 }),
+  ]
+
+  it('«Todas» deja todas las filas', () => {
+    expect(filterByLine(rows, 'all')).toHaveLength(3)
+  })
+
+  it('una línea deja solo sus filas y el Total responde cuántas se vendieron', () => {
+    const phones = filterByLine(rows, 'phones')
+    expect(phones.map((r) => r.branch_name)).toEqual(['RURRE', 'COBIJA'])
+    expect(monthlyTotals(phones).sales).toBe(5)
+  })
+})
+
+describe('monthName', () => {
+  it('muestra el mes en español sin «de»', () => {
+    expect(monthName('2026-12')).toBe('diciembre 2026')
   })
 })
