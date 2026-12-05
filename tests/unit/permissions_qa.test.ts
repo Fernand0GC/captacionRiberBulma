@@ -27,8 +27,8 @@ describe('permissionsFrom (criterio 19: el perfil carga aunque fallen los permis
 
 describe('undoOne (criterio 24: si falla, solo esa casilla vuelve)', () => {
   const rows: PermissionRow[] = [
-    { id: 'a', full_name: 'Ana', username: 'enc.a', branch_id: 5, branch_name: 'Verdolago', permissions: ['referrals'] },
-    { id: 'b', full_name: 'Bea', username: 'enc.b', branch_id: 7, branch_name: 'Trinidad', permissions: ['replan_past'] },
+    { id: 'a', full_name: 'Ana', username: 'enc.a', role: 'branch_manager', branch_id: 5, branch_name: 'Verdolago', permissions: ['referrals'] },
+    { id: 'b', full_name: 'Bea', username: 'enc.b', role: 'branch_manager', branch_id: 7, branch_name: 'Trinidad', permissions: ['replan_past'] },
   ]
   it('deshace solo la casilla que falló y conserva otro cambio que sí se guardó', () => {
     // Pantalla actual: se marcó «referrals» a Ana (falló) y luego «replan_past» a Bea (se guardó).

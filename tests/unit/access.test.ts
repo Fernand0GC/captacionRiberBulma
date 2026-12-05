@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { branchOptions, canGrantPermissions, canSeeReferrals, hasPermission } from '@/features/auth/access'
+import { branchOptions, canGrantPermissions, canSeeReferrals, hasPermission, permissionApplies } from '@/features/auth/access'
 import type { AppRole, Permission, Profile } from '@/features/auth/types'
 
 // Spec 029 · Reglas de acceso de la app (la barrera real está en la base; esto decide qué se muestra).
@@ -31,6 +31,21 @@ describe('hasPermission', () => {
   })
 })
 
+describe('permissionApplies (spec 048)', () => {
+  it('Referidos: encargada y supervisor', () => {
+    expect(permissionApplies('branch_manager', 'referrals')).toBe(true)
+    expect(permissionApplies('field_supervisor', 'referrals')).toBe(true)
+    expect(permissionApplies('field_assistant', 'referrals')).toBe(false)
+  })
+  it('Planificar días pasados: solo encargada', () => {
+    expect(permissionApplies('branch_manager', 'replan_past')).toBe(true)
+    expect(permissionApplies('field_supervisor', 'replan_past')).toBe(false)
+  })
+  it('el supervisor con replan_past guardado no lo tiene', () => {
+    expect(hasPermission(person('field_supervisor', ['replan_past']), 'replan_past')).toBe(false)
+  })
+})
+
 describe('canSeeReferrals', () => {
   it('encargada sin permiso: no (criterio 12)', () => {
     expect(canSeeReferrals(person('branch_manager'))).toBe(false)
@@ -41,9 +56,17 @@ describe('canSeeReferrals', () => {
   it('jefe, gerente y Sistemas: sí, sin permisos (criterio 18)', () => {
     for (const r of ['sales_lead', 'general_manager', 'admin'] as AppRole[]) expect(canSeeReferrals(person(r))).toBe(true)
   })
-  it('supervisor, auxiliar, volantera y Cobros: no', () => {
+  it('supervisor, auxiliar, volantera y Cobros sin permiso: no', () => {
     for (const r of ['field_supervisor', 'field_assistant', 'field_volunteer', 'collections'] as AppRole[]) {
       expect(canSeeReferrals(person(r))).toBe(false)
+    }
+  })
+  it('supervisor con el permiso: sí (spec 048)', () => {
+    expect(canSeeReferrals(person('field_supervisor', ['referrals']))).toBe(true)
+  })
+  it('auxiliar, volantera y Cobros con el permiso guardado: no', () => {
+    for (const r of ['field_assistant', 'field_volunteer', 'collections'] as AppRole[]) {
+      expect(canSeeReferrals(person(r, ['referrals']))).toBe(false)
     }
   })
 })

@@ -1,11 +1,12 @@
 import { useAuth } from '@/features/auth/AuthProvider'
-import type { Permission } from '@/features/auth/types'
+import { ROLE_LABEL, type Permission } from '@/features/auth/types'
 import { PageTitle } from '@/ui/PageTitle'
 import { useToast } from '@/ui/Toast'
 import { usePermissionsList, useSetPermission } from './api'
-import { PERMISSION_INFO, type PermissionRow } from './permissions'
+import { PERMISSION_INFO, permissionsFor, type PermissionRow } from './permissions'
 
-// Permisos por persona (spec 029). Sistemas y gerencia ven a todas las encargadas; el jefe, las de sus sucursales.
+// Permisos por persona (spec 029). Sistemas y gerencia ven a todas las encargadas y supervisores (spec 048); el jefe,
+// los de sus sucursales.
 // Lo decide el servidor (permissions_list / permission_set); aquí solo se muestra lo que devuelve.
 
 function errorText(e: unknown): string {
@@ -70,7 +71,7 @@ export function PermissionsPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-5 pb-28 sm:px-6">
-      <PageTitle title="Permisos" subtitle="Permisos extra para las encargadas, solo en su sucursal" />
+      <PageTitle title="Permisos" subtitle="Permisos extra para encargadas y supervisores, solo en su sucursal" />
 
       {impersonation && (
         <p role="status" className="rounded-2xl bg-gold/15 p-3 text-sm text-ink ring-1 ring-gold/30">
@@ -91,7 +92,7 @@ export function PermissionsPage() {
       ) : list.isError ? (
         <p className="py-8 text-center text-rb-red">{errorText(list.error)}</p>
       ) : rows.length === 0 ? (
-        <p className="py-8 text-center text-ink/60">No hay encargadas activas en tus sucursales.</p>
+        <p className="py-8 text-center text-ink/60">No hay encargadas ni supervisores activos en tus sucursales.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {rows.map((r) => (
@@ -99,11 +100,11 @@ export function PermissionsPage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-ink">{r.full_name}</p>
                 <p className="text-sm text-ink/60">
-                  Encargada · {r.branch_name} · {r.username}
+                  {ROLE_LABEL[r.role]} · {r.branch_name} · {r.username}
                 </p>
               </div>
               <div className="flex flex-wrap gap-4">
-                {PERMISSION_INFO.map((p) => (
+                {permissionsFor(r.role).map((p) => (
                   <label key={p.key} className="flex items-center gap-2 text-sm text-ink">
                     <PermissionSwitch
                       row={r}

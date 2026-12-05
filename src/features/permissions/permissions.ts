@@ -1,12 +1,14 @@
-import type { Permission } from '@/features/auth/types'
+import { permissionApplies } from '@/features/auth/access'
+import type { AppRole, Permission } from '@/features/auth/types'
 
 // Lógica pura de la pantalla «Permisos» (spec 029): sin React ni Supabase.
 
-/** Una encargada tal como la devuelve permissions_list. */
+/** Una encargada o un supervisor (spec 048) tal como lo devuelve permissions_list. */
 export type PermissionRow = {
   id: string
   full_name: string
   username: string
+  role: AppRole
   branch_id: number
   branch_name: string
   permissions: Permission[]
@@ -18,7 +20,7 @@ export const PERMISSION_INFO: { key: Permission; label: string; help: string }[]
     key: 'replan_past',
     label: 'Planificar días pasados',
     // spec 032, obs. 7: el permiso también permite cargar resultados de días pasados.
-    help: 'Editar y quitar asignaciones de días anteriores a hoy en su sucursal, y cargar sus resultados.',
+    help: 'Solo encargadas. Editar y quitar asignaciones de días anteriores a hoy en su sucursal, y cargar sus resultados.',
   },
   {
     key: 'referrals',
@@ -26,6 +28,11 @@ export const PERMISSION_INFO: { key: Permission; label: string; help: string }[]
     help: 'Reporte, carga y seguimiento de referidos de su sucursal.',
   },
 ]
+
+/** Los permisos que se le pueden dar a esa persona según su rol (el supervisor, solo Referidos). */
+export function permissionsFor(role: AppRole): typeof PERMISSION_INFO {
+  return PERMISSION_INFO.filter((p) => permissionApplies(role, p.key))
+}
 
 // Mismo orden que permissions_list (alfabético): lo marcado al instante coincide con lo que vuelve del servidor.
 const ORDER = PERMISSION_INFO.map((p) => p.key).sort()

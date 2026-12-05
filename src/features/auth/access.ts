@@ -8,12 +8,23 @@ type Who = Pick<Profile, 'role' | 'permissions'>
 /** Quienes otorgan y quitan permisos por persona. */
 export const GRANT_ROLES: AppRole[] = ['admin', 'general_manager', 'sales_lead']
 
-/** Un permiso solo vale para una encargada: si cambia de rol, lo guardado deja de valer (como en la base). */
-export function hasPermission(p: Who, permission: Permission): boolean {
-  return p.role === 'branch_manager' && (p.permissions ?? []).includes(permission)
+/** Roles que pueden recibir cada permiso (spec 048; espejo de permission_applies en la base). */
+const PERMISSION_ROLES: Record<Permission, AppRole[]> = {
+  referrals: ['branch_manager', 'field_supervisor'],
+  replan_past: ['branch_manager'],
 }
 
-/** Referidos: por el rol (jefe, gerencia, Sistemas) o por el permiso de la encargada. */
+/** ¿Este permiso se le puede dar a este rol? */
+export function permissionApplies(role: AppRole, permission: Permission): boolean {
+  return PERMISSION_ROLES[permission].includes(role)
+}
+
+/** Un permiso solo vale si el rol actual lo admite: si cambia de rol, lo guardado deja de valer (como en la base). */
+export function hasPermission(p: Who, permission: Permission): boolean {
+  return permissionApplies(p.role, permission) && (p.permissions ?? []).includes(permission)
+}
+
+/** Referidos: por el rol (jefe, gerencia, Sistemas) o por el permiso de la encargada o el supervisor. */
 export function canSeeReferrals(p: Who): boolean {
   return REFERRAL_ROLES.includes(p.role) || hasPermission(p, 'referrals')
 }

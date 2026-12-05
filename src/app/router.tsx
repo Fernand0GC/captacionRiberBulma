@@ -251,14 +251,15 @@ const teamRoute = createRoute({
   component: lazyRouteComponent(() => import('@/features/team/TeamPage'), 'TeamPage'),
 })
 
-// Referidos (spec 005): jefe de ventas, gerencia y Sistemas; la encargada con el permiso «Referidos» (spec 029),
-// solo su sucursal. El servidor lo exige (can_see_referrals).
+// Referidos (spec 005): jefe de ventas, gerencia y Sistemas; la encargada (spec 029) y el supervisor (spec 048) con
+// el permiso «Referidos», solo su sucursal. Fuera de manageLayout porque el supervisor no es de gestión.
+// El servidor lo exige (can_see_referrals).
 const referralsLayout = createRoute({
-  getParentRoute: () => manageLayout,
+  getParentRoute: () => shellLayout,
   id: 'referrals',
   component: () => (
     <RequireRole allow={canSeeReferrals}>
-      <Outlet />
+      <ManagedOutlet />
     </RequireRole>
   ),
 })
@@ -321,12 +322,12 @@ const routeTree = rootRoute.addChildren([
     goalsLayout.addChildren([goalsRoute, performanceRoute]),
     verifyLayout.addChildren([verifySharesRoute]),
     permissionsLayout.addChildren([permissionsRoute]),
+    referralsLayout.addChildren([referralsRoute]),
     manageLayout.addChildren([
       dashboardRoute,
       manageRoute,
       distributeRoute,
       teamRoute,
-      referralsLayout.addChildren([referralsRoute]),
       adminLayout.addChildren([usersRoute, catalogRoute]),
     ]),
   ]),

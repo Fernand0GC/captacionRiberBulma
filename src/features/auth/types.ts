@@ -54,7 +54,7 @@ export const ORG_MANAGE_ROLES: AppRole[] = ['field_supervisor', ...MANAGER_ROLES
 /** Organización comercial: la ven (el auxiliar, solo lo suyo). La volantera no la ve. */
 export const ORG_VIEW_ROLES: AppRole[] = ['field_assistant', ...ORG_MANAGE_ROLES]
 
-/** Referidos (spec 005): reporte y referidores. El encargado no (el servidor lo verifica con can_see_referrals). */
+/** Referidos (spec 005) por rol. Encargado y supervisor, solo con el permiso «Referidos» (specs 029 y 048). */
 export const REFERRAL_ROLES: AppRole[] = ['sales_lead', 'general_manager', 'admin']
 
 /** Verificar compartidas (spec 006): Cobros en sus sucursales; gerencia y Sistemas en todas. */

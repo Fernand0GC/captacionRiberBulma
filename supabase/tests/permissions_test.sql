@@ -90,8 +90,9 @@ select throws_ok($$ insert into public.profile_permissions (profile_id, permissi
 
 -- 7 · Solo a encargados, y solo permisos conocidos ------------------------------------------------------------
 select tests.login_as('00000000-0000-4000-8000-000000000001');
-select throws_ok($$ select public.permission_set('00000000-0000-4000-8000-000000000005', 'referrals', true) $$,
-  'P0001', 'invalid_input', 'no se otorga a un supervisor');
+-- Spec 048: al supervisor sí se le da Referidos, pero no Planificar días pasados.
+select throws_ok($$ select public.permission_set('00000000-0000-4000-8000-000000000005', 'replan_past', true) $$,
+  'P0001', 'invalid_input', 'no se otorga replan_past a un supervisor');
 select throws_ok($$ select public.permission_set('00000000-0000-4000-8000-000000000009', 'referrals', true) $$,
   'P0001', 'invalid_input', 'no se otorga a un jefe de ventas');
 select throws_ok($$ select public.permission_set('00000000-0000-4000-8000-000000000003', 'ver_todo', true) $$,
