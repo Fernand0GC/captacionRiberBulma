@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { PERMISSION_INFO, withPermission, type PermissionRow } from '@/features/permissions/permissions'
+import { PERMISSION_INFO, permissionsFor, withPermission, type PermissionRow } from '@/features/permissions/permissions'
 
 // Spec 029 · La casilla cambia la fila al instante y, si el servidor falla, se vuelve a la lista anterior (criterio 17).
 const rows: PermissionRow[] = [
-  { id: 'a', full_name: 'Ana', username: 'enc.a', branch_id: 5, branch_name: 'Verdolago', permissions: [] },
-  { id: 'b', full_name: 'Bea', username: 'enc.b', branch_id: 7, branch_name: 'Trinidad', permissions: ['referrals'] },
+  { id: 'a', full_name: 'Ana', username: 'enc.a', role: 'branch_manager', branch_id: 5, branch_name: 'Verdolago', permissions: [] },
+  { id: 'b', full_name: 'Bea', username: 'enc.b', role: 'branch_manager', branch_id: 7, branch_name: 'Trinidad', permissions: ['referrals'] },
 ]
 
 describe('withPermission', () => {
@@ -35,6 +35,20 @@ describe('PERMISSION_INFO', () => {
     for (const p of PERMISSION_INFO) {
       expect(p.label.length).toBeGreaterThan(0)
       expect(p.help.length).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('permissionsFor (spec 048)', () => {
+  it('la encargada puede recibir los dos permisos', () => {
+    expect(permissionsFor('branch_manager').map((p) => p.key)).toEqual(['replan_past', 'referrals'])
+  })
+  it('el supervisor solo Referidos', () => {
+    expect(permissionsFor('field_supervisor').map((p) => p.key)).toEqual(['referrals'])
+  })
+  it('los demás roles, ninguno', () => {
+    for (const r of ['field_assistant', 'field_volunteer', 'collections', 'sales_lead'] as const) {
+      expect(permissionsFor(r)).toEqual([])
     }
   })
 })

@@ -85,6 +85,8 @@ const FIELD_NAV: NavItem[] = [
   { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: ['field_supervisor'] },
   { to: '/metas', label: 'Metas', icon: <MdFlag />, roles: ['field_supervisor'] },
   { to: '/rendimiento', label: 'Rendimiento', icon: <MdInsights />, roles: ['field_supervisor'] },
+  // Spec 048: el supervisor con el permiso «Referidos».
+  { to: '/referidos', label: 'Referidos', icon: <MdShare />, allow: canSeeReferrals },
   { to: '/planificacion', label: 'Mi plan', icon: <MdEventNote />, roles: ['field_assistant'] },
   { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: ['field_assistant'] },
   // Cobros (spec 006): solo esta pantalla.
