@@ -24,7 +24,7 @@ import { GoalProgress } from './GoalProgress'
 import { DailySalesTab } from './DailySalesTab'
 import { canSetSalesGoals, SALES_LINE_LABEL } from './sales'
 import { inputCls } from './styles'
-import { channelBreakdown, shownGoalKeys, todaySubtitle } from './logic'
+import { channelBreakdown, monthlyTotals, shownGoalKeys, todaySubtitle } from './logic'
 
 const EMPTY: GoalSet = { captures: null, contacts: null, potential: null, sales: null }
 
@@ -289,6 +289,7 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
     }),
   )
   const [draft, setDraft] = useState<Record<string, string>>({})
+  const totals = rows.data && rows.data.length > 0 ? monthlyTotals(rows.data) : null
 
   async function save(branchId: number, line: string, key: string) {
     const raw = draft[key]
@@ -378,6 +379,23 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
               )
             })}
           </tbody>
+          {totals && (
+            <tfoot>
+              <tr className="border-t-2 border-ink/15 font-bold">
+                <th scope="row" colSpan={isGlobal ? 2 : 1} className="py-2 pr-3">
+                  Total
+                </th>
+                <td className="py-2 pr-3 tabular-nums">{totals.goal ?? '—'}</td>
+                <td className="py-2 pr-3 tabular-nums">{totals.sales}</td>
+                <td className="py-2 pr-3 tabular-nums">{totals.salesCredit}</td>
+                <td className="py-2 pr-3 tabular-nums">{totals.salesCash}</td>
+                <td className="py-2 pr-3 tabular-nums">{totals.remaining ?? '—'}</td>
+                <td className="py-2 pr-3 tabular-nums">{totals.pct !== null ? `${totals.pct}%` : '—'}</td>
+                <td className="py-2 pr-3 tabular-nums">{totals.dailyTarget ?? '—'}</td>
+                <td className="py-2 pr-3 tabular-nums">{totals.systemSales}</td>
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
     </Card>

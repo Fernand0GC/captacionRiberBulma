@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { shownGoalKeys, todaySubtitle } from '@/features/goals/logic'
-import type { DayGoals } from '@/features/goals/api'
+import { monthlyTotals, shownGoalKeys, todaySubtitle } from '@/features/goals/logic'
+import type { DayGoals, MonthlyRow } from '@/features/goals/api'
 
 // Spec 034, criterio 6: la tarjeta «Hoy» muestra Compartidas cuando hay meta y avisa si Captaciones sale de la
 // Planificación.
@@ -37,5 +37,68 @@ describe('todaySubtitle', () => {
     expect(todaySubtitle({ ...base, adjusted: true, note: null, captures_from_plan: true })).toBe(
       'Meta ajustada · Captaciones desde la Planificación',
     )
+  })
+})
+
+// Totalizado de la pestaña Mensuales.
+const row = (over: Partial<MonthlyRow>): MonthlyRow => ({
+  branch_id: 1,
+  branch_name: 'RURRE',
+  line: 'phones',
+  goal: null,
+  sales: 0,
+  sales_credit: 0,
+  sales_cash: 0,
+  system_sales: 0,
+  remaining: 0,
+  days_left: 10,
+  daily_target: null,
+  ...over,
+})
+
+describe('monthlyTotals', () => {
+  it('sin metas suma los conteos y deja meta, saldo, avance y objetivo vacíos', () => {
+    const t = monthlyTotals([
+      row({ sales: 3, sales_credit: 3, system_sales: 1 }),
+      row({ line: 'appliances', sales: 1, sales_credit: 1 }),
+      row({ branch_id: 2, branch_name: 'COBIJA', sales: 2, sales_cash: 2, system_sales: 2 }),
+    ])
+    expect(t).toEqual({
+      goal: null,
+      sales: 6,
+      salesCredit: 4,
+      salesCash: 2,
+      systemSales: 3,
+      remaining: null,
+      pct: null,
+      dailyTarget: null,
+    })
+  })
+
+  it('con metas parciales, el avance solo cuenta las líneas con meta', () => {
+    const t = monthlyTotals([
+      row({ goal: 10, sales: 5, remaining: 5, daily_target: 1 }),
+      row({ line: 'appliances', sales: 20 }),
+    ])
+    expect(t.goal).toBe(10)
+    expect(t.sales).toBe(25)
+    expect(t.remaining).toBe(5)
+    expect(t.pct).toBe(50)
+    expect(t.dailyTarget).toBe(1)
+  })
+
+  it('lo vendido de más en una línea no tapa el saldo de otra', () => {
+    const t = monthlyTotals([
+      row({ goal: 10, sales: 15, remaining: 0 }),
+      row({ line: 'appliances', goal: 10, sales: 2, remaining: 8, daily_target: 1 }),
+    ])
+    expect(t.goal).toBe(20)
+    expect(t.remaining).toBe(8)
+    expect(t.pct).toBe(85)
+    expect(t.dailyTarget).toBe(1)
+  })
+
+  it('sin filas devuelve ceros', () => {
+    expect(monthlyTotals([]).sales).toBe(0)
   })
 })

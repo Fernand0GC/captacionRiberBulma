@@ -1,4 +1,4 @@
-import type { ChannelGoal, DayGoals, ShownGoalKey } from './api'
+import type { ChannelGoal, DayGoals, MonthlyRow, ShownGoalKey } from './api'
 
 const SHOWN_GOAL_KEYS: ShownGoalKey[] = ['captures', 'contacts', 'potential', 'sales', 'shares']
 
@@ -32,5 +32,40 @@ export function channelBreakdown(rows: ChannelGoal[]) {
     rows: rows.map((row) => withPct(row)),
     total: withPct(total),
     showShares: rows.some((row) => row.share_goal > 0),
+  }
+}
+
+export type MonthlyTotals = {
+  goal: number | null
+  sales: number
+  salesCredit: number
+  salesCash: number
+  systemSales: number
+  remaining: number | null
+  pct: number | null
+  dailyTarget: number | null
+}
+
+/**
+ * Totaliza la tabla mensual. Meta, Saldo, Avance y Obj. por día solo
+ * consideran las líneas que tienen meta: una línea sin meta no suma 0 a la meta
+ * ni infla el avance, y lo que una línea vende de más no tapa el saldo de otra.
+ */
+export function monthlyTotals(rows: MonthlyRow[]): MonthlyTotals {
+  const sum = (list: MonthlyRow[], pick: (row: MonthlyRow) => number) =>
+    list.reduce((total, row) => total + pick(row), 0)
+  const withGoal = rows.filter((row) => row.goal !== null)
+  const goal = withGoal.length > 0 ? sum(withGoal, (row) => row.goal ?? 0) : null
+  const withTarget = rows.filter((row) => row.daily_target !== null)
+
+  return {
+    goal,
+    sales: sum(rows, (row) => row.sales),
+    salesCredit: sum(rows, (row) => row.sales_credit),
+    salesCash: sum(rows, (row) => row.sales_cash),
+    systemSales: sum(rows, (row) => row.system_sales),
+    remaining: goal !== null ? sum(withGoal, (row) => row.remaining) : null,
+    pct: goal ? Math.round((sum(withGoal, (row) => row.sales) / goal) * 100) : null,
+    dailyTarget: withTarget.length > 0 ? sum(withTarget, (row) => row.daily_target ?? 0) : null,
   }
 }
