@@ -1,3 +1,4 @@
+import { laPazDate } from '@/lib/dates'
 import { qualityAlerts, type QualityRow } from '@/features/dashboard/qualityAlerts'
 import { performanceAlerts, type PerfRow } from '@/features/performance/logic'
 
@@ -6,7 +7,7 @@ export type AppAlert = {
   kind: string
   severity: 'high' | 'medium' | 'info'
   text: string
-  url: '/panel' | '/rendimiento' | '/calendario'
+  url: '/panel' | '/rendimiento' | '/calendario' | `/planificacion?${string}`
   branch: string
 }
 
@@ -42,4 +43,15 @@ export function pushSummary(alerts: AppAlert[], calle?: { count: number; branch:
   const oranges = `${orange} ${orange === 1 ? 'naranja' : 'naranjas'}`
   const counts = red ? `${reds}${orange ? ` y ${oranges}` : ''}` : `${orange} ${orange === 1 ? 'alerta naranja' : 'alertas naranjas'}`
   return { title: 'Captación', body: `${branch}: ${counts}.${street ? ` Hoy, ${street}.` : ''} Clic para ver.`, url: '/panel' }
+}
+
+/** TanStack Router recibe la ruta y la query por separado. */
+export function alertLink(url: AppAlert['url']) {
+  if (url === '/panel' || url === '/rendimiento') return { to: url, search: {} }
+  if (url === '/calendario') return { to: url, search: { dia: laPazDate(new Date()) } }
+  const params = new URLSearchParams(url.slice(url.indexOf('?') + 1))
+  return {
+    to: '/planificacion' as const,
+    search: { dia: params.get('dia') ?? undefined, revision: params.get('revision') ?? undefined },
+  }
 }

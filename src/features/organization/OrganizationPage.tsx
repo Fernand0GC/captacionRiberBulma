@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { MdFileDownload, MdHistory, MdNightsStay, MdWbSunny } from 'react-icons/md'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { GLOBAL_ROLES } from '@/features/auth/types'
@@ -18,6 +18,9 @@ import {
   type Assignment,
   type Shift,
 } from './api'
+import { ReviewAll, ReviewPanel, ReviewToggle } from './ReviewPanel'
+import { matchesReview, type ReviewFilter } from './review'
+import { useReviewSummary } from './reviewApi'
 import { ResultDialog } from './ResultDialog'
 import { StrategySummary, EXECUTION_LABEL, type SummarySelection } from './StrategySummary'
 import {
@@ -189,9 +192,11 @@ function BatchTag({ info }: { info: { n: number; tone: number } | undefined }) {
 function CompactLine({
   line,
   actions,
+  reviewToggle,
 }: {
   line: Assignment[]
   actions: (r: Assignment, compact?: boolean) => ReactNode
+  reviewToggle: (r: Assignment) => ReactNode
 }) {
   const r = line[0]!
   const n = line.length
@@ -227,6 +232,7 @@ function CompactLine({
           <td className="px-3 py-2 tabular-nums">{goalsText(x) ?? '—'}</td>
           <td className="px-3 py-2">
             <ResultCell r={x} />
+            <div className="mt-1">{reviewToggle(x)}</div>
           </td>
           {i === 0 && (
             <td rowSpan={n} className="break-words px-3 py-2 align-top text-ink/70">
@@ -242,6 +248,11 @@ function CompactLine({
 
 /** Organización comercial por sucursal (spec 003): reemplaza la planilla de ventas. */
 export function OrganizationPage() {
+  const search = useRouterState({ select: (s) => s.location.searchStr })
+  return <OrganizationContent key={search} />
+}
+
+function OrganizationContent() {
   const { profile } = useAuth()
   const role = profile!.role
   const ownOnly = role === 'field_assistant'
@@ -249,6 +260,13 @@ export function OrganizationPage() {
   const branchesQ = useBranches()
   const toast = useToast()
   const today = laPazDate(new Date())
+  const search = useRouterState({ select: (s) => s.location.searchStr })
+  const params = useMemo(() => new URLSearchParams(search), [search])
+  const linkedDay = params.get('dia')
+  const linkedReview = params.get('revision')
+  const initialDay = linkedDay && /^\d{4}-\d{2}-\d{2}$/.test(linkedDay) ? linkedDay : today
+  const [openReview, setOpenReview] = useState<string | null>(linkedReview)
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter | ''>('')
 
   // Sucursales que puede elegir: gerencia todas, jefe las suyas, el resto la propia (fija).
   const scopeBranches = useMemo(() => {
@@ -260,21 +278,25 @@ export function OrganizationPage() {
   const [picked, setPicked] = useState<number[]>([]) // vacío = todas las de su alcance
   const branchIds = picked.length ? picked : scopeBranches.map((b) => b.id)
 
-  const [from, setFrom] = useState(today)
-  const [to, setTo] = useState(today)
+  const [from, setFrom] = useState(initialDay)
+  const [to, setTo] = useState(initialDay)
   const rangeOk = daysBetween(from, to) >= 0 && daysBetween(from, to) < MAX_DAYS
   const q = useOrgList(from, to, picked, rangeOk && (global || scopeBranches.length > 0))
   const rows = useMemo(() => q.data?.rows ?? [], [q.data])
 
+  const reviews = useReviewSummary(rows.map((r) => r.id), q.dataUpdatedAt)
+  const summaries = useMemo(() => new Map((reviews.data ?? []).map((s) => [s.id, s])), [reviews.data])
+
   const [chosen, setFilters] = useState<Filters>({})
   // Filtro Turno al abrir (spec 007, FR-010): hoy por la tarde arranca en «Tarde» hasta que la persona lo toca.
-  const [shiftTouched, setShiftTouched] = useState(false)
+  const [shiftTouched, setShiftTouched] = useState(!!linkedReview)
   const autoShift = shiftTouched ? undefined : defaultShiftFilter(from, to, new Date(), rows)
   const filters = useMemo<Filters>(
     () => (shiftTouched ? chosen : { ...chosen, shift: autoShift }),
     [chosen, shiftTouched, autoShift],
   )
-  const filtered = useMemo(() => applyFilters(rows, filters), [rows, filters])
+  const filtered = useMemo(() => applyFilters(rows, filters).filter((r) =>
+    !reviewFilter || matchesReview(summaries.get(r.id), reviewFilter)), [rows, filters, reviewFilter, summaries])
   const [summarySelection, setSummarySelection] = useState<SummarySelection | null>(null)
   const visible = useMemo(
     () =>
@@ -304,7 +326,7 @@ export function OrganizationPage() {
     return m
   }, [rows])
   const batchOf = (r: Assignment) => (r.batch_id ? batches.get(r.batch_id) : undefined)
-  const anyFilter = Object.values(filters).some(Boolean)
+  const anyFilter = Object.values(filters).some(Boolean) || !!reviewFilter
 
   const singleDay = from === to
   const [addBranch, setAddBranch] = useState<number | undefined>(undefined)
@@ -387,6 +409,13 @@ export function OrganizationPage() {
     }
   }
 
+  const reviewToggle = (r: Assignment) => (
+    <ReviewToggle
+      summary={summaries.get(r.id)} open={openReview === r.id}
+      onClick={() => setOpenReview((current) => current === r.id ? null : r.id)}
+    />
+  )
+
   // En la tabla compacta los botones son más chicos para que entren en un renglón (spec 007).
   const actions = (r: Assignment, compact = false) => {
     const btn = compact
@@ -394,6 +423,7 @@ export function OrganizationPage() {
       : 'min-h-9 rounded-full px-3 text-sm font-semibold'
     return (
       <div className={`flex gap-1.5 ${compact ? 'flex-nowrap' : 'flex-wrap'}`}>
+        {!compact && reviewToggle(r)}
         {r.can_set_result && (
           <button
             type="button"
@@ -536,9 +566,9 @@ export function OrganizationPage() {
       )}
 
       {/* Filtros por columna */}
-      {!ownOnly && rows.length > 0 && (
+      {rows.length > 0 && (
         <section className="flex flex-wrap items-end gap-2" aria-label="Filtros">
-          {FILTERS.map(({ k, label }) => {
+          {!ownOnly && FILTERS.map(({ k, label }) => {
             const opts = filterOptions(rows, k)
             return (
               <label key={k} className="flex flex-col text-xs font-semibold text-ink/60">
@@ -562,6 +592,19 @@ export function OrganizationPage() {
               </label>
             )
           })}
+          <label className="flex flex-col text-xs font-semibold text-ink/60">
+            Revisión
+            <select
+              aria-label="Revisión" data-testid="review-filter" value={reviewFilter}
+              onChange={(e) => setReviewFilter(e.target.value as ReviewFilter | '')}
+              className="min-h-10 max-w-full rounded-xl border border-ink/15 bg-white px-2 text-sm"
+            >
+              <option value="">Todas</option>
+              <option value="observed">Con observaciones</option>
+              {!ownOnly && <option value="unseen">Sin mi visto</option>}
+              {!ownOnly && <option value="changed">Con cambios desde mi visto</option>}
+            </select>
+          </label>
           {anyFilter && (
             <Button
               variant="ghost"
@@ -569,6 +612,7 @@ export function OrganizationPage() {
               onClick={() => {
                 setShiftTouched(true)
                 setFilters({})
+                setReviewFilter('')
               }}
             >
               Quitar filtros
@@ -576,6 +620,8 @@ export function OrganizationPage() {
           )}
         </section>
       )}
+
+      {reviews.isError && <p role="alert" className="text-rb-red">{reviews.error.message}</p>}
 
       {/* Totales según el filtro */}
       <section
@@ -761,10 +807,25 @@ export function OrganizationPage() {
                           >
                             {p.person}
                             {!singleDay && ` · ${weekdayDm(p.work_date)}`} · {countText(p.count)}
+                            {!ownOnly && <ReviewAll rows={p.lines.flat()} summaries={summaries} />}
                           </td>
                         </tr>
                         {p.lines.map((line) => (
-                          <CompactLine key={line[0]!.id} line={line} actions={actions} />
+                          // Desagrupar solo la carga abierta: ningún rowSpan atraviesa el panel.
+                          line.some((r) => r.id === openReview) ? line.map((r) => (
+                            <Fragment key={r.id}>
+                              <CompactLine line={[r]} actions={actions} reviewToggle={reviewToggle} />
+                              {r.id === openReview && (
+                                <tr>
+                                  <td colSpan={COMPACT_SPAN} className="px-3 pb-3">
+                                    <ReviewPanel id={r.id} summary={summaries.get(r.id)} />
+                                  </td>
+                                </tr>
+                              )}
+                            </Fragment>
+                          )) : (
+                            <CompactLine key={line[0]!.id} line={line} actions={actions} reviewToggle={reviewToggle} />
+                          )
                         ))}
                       </Fragment>
                     ))}
@@ -790,6 +851,7 @@ export function OrganizationPage() {
                       · {countText(g.rows.length)}
                       {singleDay ? '' : ` · ${dm(g.rows[0]!.work_date)}`}
                     </span>
+                    <ReviewAll rows={g.rows} summaries={summaries} />
                   </p>
                 )}
                 <ul className="flex flex-col gap-2">
@@ -844,6 +906,7 @@ export function OrganizationPage() {
                         <p className="mt-1 break-words text-xs text-ink/50">{registeredBy(r)}</p>
                       )}
                       <div className="mt-2">{actions(r)}</div>
+                      {openReview === r.id && <ReviewPanel id={r.id} summary={summaries.get(r.id)} />}
                     </li>
                   ))}
                 </ul>

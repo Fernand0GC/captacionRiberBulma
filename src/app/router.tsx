@@ -146,6 +146,17 @@ const planningLayout = createRoute({
 const planningRoute = createRoute({
   getParentRoute: () => planningLayout,
   path: '/planificacion',
+  validateSearch: (search: Record<string, unknown>): { dia?: string; revision?: string } => {
+    const dia = typeof search.dia === 'string' ? search.dia : ''
+    const date = new Date(`${dia}T12:00:00Z`)
+    return {
+      dia: /^\d{4}-\d{2}-\d{2}$/.test(dia) && !Number.isNaN(date.getTime())
+        && date.toISOString().slice(0, 10) === dia ? dia : undefined,
+      revision: typeof search.revision === 'string'
+        && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(search.revision)
+        ? search.revision : undefined,
+    }
+  },
   component: lazyRouteComponent(() => import('@/features/organization/OrganizationPage'), 'OrganizationPage'),
 })
 const calendarRoute = createRoute({

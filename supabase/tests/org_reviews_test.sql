@@ -189,7 +189,8 @@ select tests.logout();
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 select is(pg_temp.many(array['a1', 'a2', 'a3']), 'ok', 'H2.1: visto a todo');
 select is(pg_temp.n('a2', 'seen') + pg_temp.n('a3', 'seen'), 2, 'H2.1: firma las que faltaban');
-select is(pg_temp.n('a1', 'seen'), 2, 'H2.1: y salta la que ya tenía visto vigente');
+-- a1 ya tenía 3 vistos: dos de la encargada (versiones 0 y 3) y uno del supervisor.
+select is(pg_temp.n('a1', 'seen'), 3, 'H2.1: y salta la que ya tenía visto vigente');
 select is(pg_temp.many(array['a4', 'a5'], 'a5'), 'review_changed:', 'H2.2: si una cambió se rechaza todo');
 select is(pg_temp.n('a4', 'seen'), 0, 'H2.2: no firma ninguna');
 select tests.logout();

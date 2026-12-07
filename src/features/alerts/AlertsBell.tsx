@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link } from '@tanstack/react-router'
 import { MdNotifications } from 'react-icons/md'
 import { QueryProvider } from '@/app/QueryProvider'
-import { laPazDate } from '@/lib/dates'
+import { alertLink } from './summary'
 import { useAppAlerts } from './useAppAlerts'
 
 function Bell({ title }: { title: boolean }) {
@@ -28,7 +28,7 @@ function Bell({ title }: { title: boolean }) {
       {!isPending && !isError && !alerts.length && <p>No hay alertas.</p>}
       <ul className="flex flex-col gap-3">{alerts.map((a) => <li key={a.key}
         className={`break-words rounded-xl p-3 ${a.severity === 'high' ? 'bg-red-50 text-red-800' : a.severity === 'medium' ? 'bg-orange-50 text-orange-800' : 'bg-blue-50 text-blue-800'}`}>
-        <Link to={a.url} search={a.url === '/calendario' ? { dia: laPazDate(new Date()) } : {}} onClick={() => dialog.current?.close()}
+        <Link {...alertLink(a.url)} onClick={() => dialog.current?.close()}
           className="flex items-center justify-between gap-3 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
           <span className="min-w-0">{a.text}</span>
           <span className="shrink-0 font-semibold">Ver →</span>

@@ -1,6 +1,6 @@
 # Spec 049 · Visto y observaciones en la Planificación
 
-**Rama**: `feat/049-visto-observaciones` · **Creada**: 2026-12-07 · **Estado**: En curso.
+**Rama**: `feat/049-visto-observaciones` · **Creada**: 2026-12-07 · **Estado**: Implementada 2026-12-07 (rama local, sin push ni producción).
 
 **Origen**: pedido de Maya Salinas (WhatsApp, 2026-12-07 10:52): «en la app de captaciones que se pueda poner visto y
 observaciones, así como en el módulo de Tareas en Seguimiento RB». Captura: Planificación con las asignaciones de Deisy
@@ -234,3 +234,38 @@ Cuentas del seed: 3 `enc.verdolago` (encargada, sucursal 5), 4 `aux.verdolago` (
 - Que la volantera no participe (no ve la Planificación).
 - Si el supervisor también debe recibir las respuestas de observaciones que escribió otra jefa.
 - Si la campanita del auxiliar alcanza o hace falta aviso del navegador.
+
+## Evidencia (2026-12-07)
+
+| Comprobación | Resultado |
+|---|---|
+| pgTAP `org_reviews_test.sql` | 66/66 |
+| pgTAP del proyecto | Sin rojos nuevos. 8 rojos previos por hora del día y datos locales (acomodo_tienda_channel, capture_high_interest, capture_task, followup, list_prospects, org_catalog, referrals, volunteer_outings); capture_task y volunteer_outings fallan igual con el disparador nuevo apagado |
+| Vitest | 697/697 (incluye `orgReview.test.ts` y `orgReviewApi.test.ts`) |
+| tsc / eslint | 0 errores |
+| Migración | Aplicada dos veces sobre la base local (idempotente) |
+| Navegador (enc, aux, sup; escritorio y 360 px) | 46/46 |
+
+Correcciones de QA: C1 resumen en tandas de 500 ids (tope de 1000 por llamada); C2 «👁 · 💬» bajo el resultado en la
+tabla, para que las acciones no ocupen dos líneas. Ajuste de prueba propia: en H2.1, `a1` tenía 3 vistos (también el
+del supervisor).
+
+Decisión de Codex: los datos de revisión se validan con funciones de tipo propias (sin zod) en `reviewApi.ts`.
+
+## Nota para Fer
+
+- Archivos: `src/features/organization/{OrganizationPage.tsx,ReviewPanel.tsx,review.ts,reviewApi.ts}`,
+  `src/features/alerts/{summary.ts,useAppAlerts.ts,AlertsBell.tsx,AlertsPage.tsx}`, `src/app/router.tsx`
+  (`/planificacion` acepta `?dia=` y `?revision=`).
+- Migración `20261207000100_org_reviews.sql` (idempotente): columna `org_assignments.review_version` con disparador
+  `before update`, tabla `org_assignment_reviews` (solo por RPC) y 6 funciones `org_review_*`. **Orden: migración
+  primero, push después** (la app nueva llama a las RPC; la app vieja sigue igual con la base nueva). No cambia
+  `org_list` ni otras funciones.
+- Sin variables de entorno nuevas.
+- Verificar: con una encargada, en Planificación cada fila muestra «👁 0 · 💬 0»; «Dar visto» lo pasa a 1.
+- Volver atrás: `drop table public.org_assignment_reviews; drop trigger org_assignments_review_version on
+  public.org_assignments; drop function public.org_review_version(), public.org_review_sign(uuid,integer,uuid,text),
+  public.org_review_sign_many(jsonb), public.org_review_reply(uuid,uuid,text), public.org_review_summary(uuid[]),
+  public.org_review_thread(uuid), public.org_review_inbox(); alter table public.org_assignments drop column
+  review_version;` y revertir el commit.
+- Riesgo nuevo: cualquier `update` de `org_assignments` pasa por el disparador (barato: solo compara columnas).

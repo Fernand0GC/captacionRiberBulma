@@ -6,7 +6,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { ORG_MANAGE_ROLES, ORG_VIEW_ROLES } from '@/features/auth/types'
 import { RequireRole } from '@/app/guards'
 import { QueryProvider } from '@/app/QueryProvider'
-import { laPazDate } from '@/lib/dates'
+import { alertLink } from './summary'
 
 function AlertsContent() {
   const { profile } = useAuth()
@@ -23,7 +23,7 @@ function AlertsContent() {
       {alerts.map((alert) => <li key={alert.key}
         className={`break-words rounded-xl p-3 ${alert.severity === 'high' ? 'bg-red-50 text-red-800'
           : alert.severity === 'medium' ? 'bg-orange-50 text-orange-800' : 'bg-blue-50 text-blue-800'}`}>
-        <Link to={alert.url} search={alert.url === '/calendario' ? { dia: laPazDate(new Date()) } : {}}
+        <Link {...alertLink(alert.url)}
           onClick={markSeen} className="hover:underline">{alert.text} →</Link>
       </li>)}
     </ul>
