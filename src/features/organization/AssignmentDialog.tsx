@@ -30,7 +30,8 @@ import {
   goalFlags,
   hasSubchannels,
   onlySubchannel,
-  overlaps,
+  placement,
+  taskKey,
   parseGoal,
   sameSlot,
   suggestedTimes,
@@ -77,6 +78,7 @@ export function AssignmentDialog({
   day,
   shift,
   assignment,
+  task,
   sameDay,
   onClose,
 }: {
@@ -84,6 +86,7 @@ export function AssignmentDialog({
   day: string
   shift: Shift
   assignment?: Assignment
+  task?: Assignment
   /** Asignaciones ya cargadas de esa sucursal y día, para avisar de cruces de horario. */
   sameDay: Assignment[]
   onClose: () => void
@@ -97,12 +100,12 @@ export function AssignmentDialog({
   const editing = !!assignment
   const [v, setV] = useState<Form>({
     shift: assignment?.shift ?? shift,
-    profile_id: assignment?.profile_id ?? '',
+    profile_id: assignment?.profile_id ?? task?.profile_id ?? '',
     strategy_id: assignment ? String(assignment.strategy_id) : '',
     channel_id: assignment ? String(assignment.channel_id) : '',
     subchannel_id: assignment?.subchannel_id ? String(assignment.subchannel_id) : '',
-    start_time: assignment?.start_time ?? '',
-    end_time: assignment?.end_time ?? '',
+    start_time: assignment?.start_time ?? task?.start_time ?? '',
+    end_time: assignment?.end_time ?? task?.end_time ?? '',
     place: assignment?.place ?? '',
     goal: asText(assignment?.goal),
     share_goal: asText(assignment?.share_goal),
@@ -119,7 +122,7 @@ export function AssignmentDialog({
   const [picked, setPicked] = useState<number[]>([])
   const [goals, setGoals] = useState<Record<number, Goals>>({})
   // Si la persona escribe las horas a mano, el horario sugerido ya no las pisa.
-  const [timesTouched, setTimesTouched] = useState(!!assignment?.start_time)
+  const [timesTouched, setTimesTouched] = useState(!!(assignment?.start_time || task?.start_time))
   const [adding, setAdding] = useState<string | null>(null) // null = cerrado; texto = nombre que se escribe
   const [addBusy, setAddBusy] = useState(false)
   const [err, setErr] = useState<FormError>()
@@ -165,9 +168,14 @@ export function AssignmentDialog({
       const result = await addFreelancer({ branch, name })
       const refreshed = await freelancerList.refetch()
       if (refreshed.error) throw refreshed.error
-      if (!refreshed.data?.some((f) => f.id === result.id) &&
-          !assignment?.freelancer_ids?.includes(result.id))
-        return fail('Ese referidor ya existe, pero no es un freelancer activo de esta sucursal.', 'freelancers')
+      if (
+        !refreshed.data?.some((f) => f.id === result.id) &&
+        !assignment?.freelancer_ids?.includes(result.id)
+      )
+        return fail(
+          'Ese referidor ya existe, pero no es un freelancer activo de esta sucursal.',
+          'freelancers',
+        )
       setFreelancers((ids) => [...new Set([...ids, result.id])])
       setAddingFreelancer(null)
       setFreelancerQuery('')
@@ -268,18 +276,29 @@ export function AssignmentDialog({
     }
   }
 
-  const clash = v.profile_id
-    ? overlaps(
-        {
-          id: assignment?.id ?? '',
-          profile_id: v.profile_id,
-          work_date: day,
-          start_time: v.start_time || null,
-          end_time: v.end_time || null,
-        },
-        sameDay,
+  const siblings = assignment
+    ? sameDay.filter(
+        (r) =>
+          r.id === assignment.id ||
+          (!!assignment.start_time && !!assignment.end_time && taskKey(r) === taskKey(assignment)),
       )
     : []
+  const candidate = {
+    branch_id: branch,
+    profile_id: v.profile_id,
+    work_date: day,
+    shift: v.shift,
+    start_time: v.start_time || null,
+    end_time: v.end_time || null,
+  }
+  const unchanged = assignment && taskKey(candidate) === taskKey(assignment)
+  const position = placement(
+    candidate,
+    sameDay,
+    siblings.map((r) => r.id),
+  )
+  const clash = !unchanged && position.kind === 'clash' ? position.with : []
+  const peers = sameDay.filter((r) => r.id !== assignment?.id && taskKey(r) === taskKey(candidate))
   // ¿Alguna de las que se cruzan es igual a lo que se está cargando? (FR-009). Con varios subcanales, basta uno.
   const placing = (subchannel_id: number | null) => ({
     shift: v.shift,
@@ -292,11 +311,9 @@ export function AssignmentDialog({
     editing || picked.length === 0
       ? [placing(editing && v.subchannel_id ? Number(v.subchannel_id) : null)]
       : picked.map(placing)
-  const duplicate = clash.some((c) => candidates.some((x) => sameSlot(c, x)))
+  const duplicate = peers.some((c) => candidates.some((x) => sameSlot(c, x)))
   // 011: lo igual ya no se guarda. Con varios subcanales, se nombran los que ya existen.
-  const dupNames = clash
-    .filter((c) => candidates.some((x) => sameSlot(c, x)))
-    .map(clashLabel)
+  const dupNames = peers.filter((c) => candidates.some((x) => sameSlot(c, x))).map(clashLabel)
 
   /**
    * Metas según la marca: la que no aplica va vacía. Captación y compartidas son obligatorias si aplican (spec 030).
@@ -316,7 +333,7 @@ export function AssignmentDialog({
   }
 
   async function submit() {
-    if (saving.current) return
+    if (saving.current || clash.length) return
     if (!v.profile_id) return fail('Elige la persona.', 'profile')
     if (!v.strategy_id || !v.channel_id)
       return fail('Elige la estrategia y el canal.', v.strategy_id ? 'channel' : 'strategy')
@@ -464,16 +481,30 @@ export function AssignmentDialog({
           </p>
         )}
         {withFreelancers && (
-          <fieldset aria-label="Freelancers que van" data-field="freelancers" className="flex flex-col gap-2" disabled={freelancerBusy}>
+          <fieldset
+            aria-label="Freelancers que van"
+            data-field="freelancers"
+            className="flex flex-col gap-2"
+            disabled={freelancerBusy}
+          >
             <legend className="mb-1.5 text-sm font-semibold text-ink/80">Freelancers que van</legend>
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-48 flex-1">
                 <Field label="Buscar freelancer">
-                  {(id) => <TextInput id={id} type="search" value={freelancerQuery} onChange={(e) => setFreelancerQuery(e.target.value)} />}
+                  {(id) => (
+                    <TextInput
+                      id={id}
+                      type="search"
+                      value={freelancerQuery}
+                      onChange={(e) => setFreelancerQuery(e.target.value)}
+                    />
+                  )}
                 </Field>
               </div>
               {addingFreelancer === null && (
-                <Button type="button" onClick={() => setAddingFreelancer('')}>+ Agregar freelancer</Button>
+                <Button type="button" onClick={() => setAddingFreelancer('')}>
+                  + Agregar freelancer
+                </Button>
               )}
             </div>
             {freelancerDisplay.pickedText !== null && (
@@ -486,7 +517,11 @@ export function AssignmentDialog({
                     type="checkbox"
                     className="h-5 w-5 accent-ink"
                     checked={f.checked}
-                    onChange={(e) => setFreelancers((ids) => e.target.checked ? [...ids, f.id] : ids.filter((id) => id !== f.id))}
+                    onChange={(e) =>
+                      setFreelancers((ids) =>
+                        e.target.checked ? [...ids, f.id] : ids.filter((id) => id !== f.id),
+                      )
+                    }
                   />
                   {f.name}
                 </label>
@@ -496,16 +531,29 @@ export function AssignmentDialog({
               <p className="text-sm text-ink/55">{freelancerDisplay.emptyText}</p>
             )}
             {freelancerDisplay.addName !== null && (
-              <Button type="button" onClick={() => void createFreelancer(freelancerDisplay.addName ?? '')} disabled={freelancerBusy}>
+              <Button
+                type="button"
+                onClick={() => void createFreelancer(freelancerDisplay.addName ?? '')}
+                disabled={freelancerBusy}
+              >
                 Agregar «{freelancerDisplay.addName}»
               </Button>
             )}
             {addingFreelancer !== null && (
               <>
                 <Field label="Nombre del freelancer">
-                  {(id) => <TextInput id={id} value={addingFreelancer} maxLength={60} onChange={(e) => setAddingFreelancer(e.target.value)} />}
+                  {(id) => (
+                    <TextInput
+                      id={id}
+                      value={addingFreelancer}
+                      maxLength={60}
+                      onChange={(e) => setAddingFreelancer(e.target.value)}
+                    />
+                  )}
                 </Field>
-                <Button type="button" onClick={() => void createFreelancer()} disabled={freelancerBusy}>Agregar</Button>
+                <Button type="button" onClick={() => void createFreelancer()} disabled={freelancerBusy}>
+                  Agregar
+                </Button>
               </>
             )}
           </fieldset>
@@ -618,17 +666,32 @@ export function AssignmentDialog({
             El horario es el mismo para todos los subcanales marcados.
           </p>
         )}
+        {siblings.length > 1 && (
+          <p data-testid="task-siblings" className="text-sm text-ink/70">
+            Esta tarea tiene {siblings.length} subcanales: el horario, el turno y la persona cambian para
+            todos.
+          </p>
+        )}
+        {position.kind === 'join' && (
+          <p data-testid="task-join" className="rounded-xl bg-sky-50 p-2 text-sm text-sky-900">
+            Se suma a su tarea de {v.start_time.slice(0, 5)}–{v.end_time.slice(0, 5)}:{' '}
+            {position.task.map((r) => r.subchannel ?? r.channel).join(', ')}.
+          </p>
+        )}
         {clash.length > 0 && (
           <p
-            role="status"
+            role="alert"
             data-testid="clash-warning"
-            className="-mt-2 rounded-xl bg-amber-50 p-2 text-sm text-amber-900 ring-1 ring-amber-200"
+            className="rounded-xl bg-rb-red/10 p-2 text-sm text-rb-red"
           >
-            {duplicate
-              ? 'Ya existe una asignación igual para esta persona'
-              : 'Esta persona ya tiene otra asignación que se cruza'}
-            : <strong>{clash.map(clashLabel).join(', ')}</strong>.{' '}
-            {duplicate ? 'No se puede guardar: cambia el horario o el subcanal.' : 'Se puede guardar igual.'}
+            Esta persona ya tiene una tarea que se cruza: {clash.map(clashLabel).join(', ')}. Usa el mismo
+            horario para sumarla a esa tarea o elige otro horario.
+          </p>
+        )}
+        {duplicate && (
+          <p role="alert" className="rounded-xl bg-rb-red/10 p-2 text-sm text-rb-red">
+            Ya existe una asignación igual para esta persona: {dupNames.join(', ')}. Cambia el horario o el
+            subcanal.
           </p>
         )}
         {show.place && (
@@ -722,7 +785,11 @@ export function AssignmentDialog({
             <Button variant="secondary" className="flex-1" onClick={onClose}>
               Cancelar
             </Button>
-            <Button className="flex-1" disabled={busy} onClick={() => void submit()}>
+            <Button
+              className="flex-1"
+              disabled={busy || duplicate || clash.length > 0}
+              onClick={() => void submit()}
+            >
               {busy ? 'Guardando…' : 'Guardar'}
             </Button>
           </div>

@@ -1,6 +1,8 @@
 # Spec 051 · Una tarea por horario en la Planificación
 
-**Rama**: `feat/051-una-tarea-por-horario` · **Creada**: 2026-12-07 · **Estado**: En curso.
+**Rama**: `feat/051-una-tarea-por-horario` · **Creada**: 2026-12-07 · **Estado**: Implementada 2026-12-07 (rama local, sin push ni producción). Evidencia: pgTAP
+`one_task_per_slot_test` 36/36 y suite completa sin fallas nuevas respecto de la línea base local; Vitest 710/710;
+`tsc` y ESLint en 0; QA en el navegador 31/31.
 
 **Origen**: observación de ventas recibida por el usuario el 2026-12-07: «que un personal solo pueda tener 1 tarea en
 un horario». Retoma lo que la spec 039 (D7) dejó «para decidir con ventas». Cambia la FR-015 de la spec 003 (el cruce
@@ -199,8 +201,8 @@ Cuentas del seed: 3 `enc.verdolago` (encargada, sucursal 5), 4 `aux.verdolago` (
 
 - `tests/unit/organization.test.ts` › «groupRows: una carga con igual horario va en una fila…» (RF-06): pasa a
   «el mismo horario va en una fila aunque venga de otra carga»; esperaba `[2, 1, 1]`, ahora `[1, 3]`.
-- Datos de pruebas de base anteriores que armaban cruces con `org_save` para otro fin, si los hay: se les ajusta el
-  horario para que no se crucen, sin cambiar lo que prueban. Se anotan aquí al cerrar.
+- `supabase/tests/ajustes_ventas_3_test.sql` (3 expectativas de `org_copy_day_v2`): el JSON suma `"overlap": 0`
+  (RF-04). Ninguna otra prueba de base armaba cruces: la suite completa queda igual que antes del cambio.
 
 ## Fuera de alcance (después)
 
@@ -213,6 +215,32 @@ Cuentas del seed: 3 `enc.verdolago` (encargada, sucursal 5), 4 `aux.verdolago` (
 - Si una tarea con varios canales (D1) se entiende bien en la tabla, o prefieren limitarla a un canal.
 - Lista de cruces de hoy en adelante (2026-12-07: 169 pares en 15 persona-días) para que los corrijan a mano.
 
+## Implementación (Codex, paso 1)
+
+- `org_save_many` no cambia: el `schedule_overlap` de `org_upsert` revierte la carga entera.
+- `overlaps` y `sameSlot` se conservan en `logic.ts` (los usan pruebas y el diálogo).
+- Al mover una tarea se releen las hermanas bajo el candado. La copia desempata por persona, turno y fin después de
+  inicio y creación, y mantiene un `batch_id` nuevo por carga de origen.
+- «Solo cruces (N)» cuenta las tareas con cruce sobre todo lo cargado, antes de los filtros por columna.
+- «Mi plan» sigue con una fila o tarjeta por asignación (D6).
+
 ## Nota para Fer
 
-(Se completa al cerrar.)
+- **Migración**: `supabase/migrations/20261207000300_one_task_per_slot.sql` (sola; va después de
+  `20261207000100_org_reviews.sql` de la 049, que tiene que estar antes en producción). Crea `org_slot_clash`
+  (interna) y reemplaza `org_upsert` y `org_copy_day_v2`. **No modifica filas.** En producción el historial tiene huecos:
+  aplicarla sola (no `db push`) y registrarla en `supabase_migrations.schema_migrations`.
+- **Precheck**: los cuerpos vigentes de `org_upsert` y `org_copy_day_v2` en producción deben coincidir con
+  `codex/vigentes.sql` (sacados de la base local). Si producción tiene un parche distinto, avisar antes de aplicar.
+- **App**: `src/features/organization/{logic.ts, api.ts, AssignmentDialog.tsx, OrganizationPage.tsx}` y
+  `src/lib/errors.ts`. Sin variables de entorno nuevas.
+- **Verificar**: en `/planificacion`, guardar para una persona un horario que se cruza con otra de sus tareas → aviso
+  rojo y «Guardar» deshabilitado; mismo horario exacto → aviso azul «Se suma a su tarea…». Copiar un día con cruces →
+  «N no se copiaron porque se cruzan de horario».
+- **Volver atrás**: restaurar `org_upsert` y `org_copy_day_v2` desde `codex/vigentes.sql`,
+  `drop function public.org_slot_clash(smallint, date, uuid, public.shift, time, time, uuid[])` y revertir el commit
+  de la app. La app vieja con la base nueva funciona (solo no muestra el aviso nuevo); la app nueva con la base vieja
+  deja guardar cruces que la pantalla no detecta.
+- **Riesgo**: desde la publicación, las encargadas no pueden cargar tareas que se cruzan. Hoy el 69 % de los
+  días-persona tiene cruces (sobre todo varios subcanales con el mismo horario, que ahora quedan como una sola tarea y
+  siguen permitidos). Lo que cambia para ellas: dos horarios **distintos** que se pisan ya no se pueden guardar.

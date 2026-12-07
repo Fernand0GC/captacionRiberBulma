@@ -40,16 +40,16 @@ const row = (over: Partial<Assignment> = {}): Assignment => ({
   share_verified_by_name: null,
   share_verified_at: null,
   notes: null,
+  result_notes: null,
+  result_notes_by: null,
+  result_notes_by_name: null,
   lead_id: 'l1',
   lead: 'Jessica',
   can_replan: true,
   can_set_result: true,
   ...over,
 })
-const slot = (over: Partial<Assignment> = {}) => {
-  const { id: _id, ...rest } = row(over)
-  return rest
-}
+const slot = (over: Partial<Assignment> = {}): Omit<Assignment, 'id'> => row(over)
 
 describe('taskKey', () => {
   it('sucursal|día|persona|turno|inicio|fin, con horas HH:MM', () => {

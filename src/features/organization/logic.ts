@@ -16,7 +16,8 @@ export function resultsPendingMessage(detail: string): string {
     !Number.isFinite(parsed.getTime()) ||
     parsed.toISOString().slice(0, 10) !== date ||
     date.startsWith('0000-')
-  ) return fallback
+  )
+    return fallback
   return `Faltan resultados del ${date.slice(8, 10)}/${date.slice(5, 7)} (${count} ${count === 1 ? 'asignación' : 'asignaciones'}). Cárgalos antes de planificar un día nuevo.`
 }
 
@@ -155,7 +156,9 @@ export function goalFlags(
  * (no se esconde nada antes de saber); las metas siguen la marca efectiva (goalFlags).
  */
 export function formFields(
-  cat: (Pick<Catalog, 'channels' | 'subchannels'> & { strategies: { id: number; uses_place: boolean }[] }) | undefined,
+  cat:
+    | (Pick<Catalog, 'channels' | 'subchannels'> & { strategies: { id: number; uses_place: boolean }[] })
+    | undefined,
   strategyId: string,
   channelId: string,
   subchannelId?: string,
@@ -228,7 +231,7 @@ export function groupByPerson<T extends PersonRow>(rows: T[]): PersonGroup<T>[] 
   return [...groups.values()]
 }
 
-/** Personas de una sucursal, con sus filas; una fila junta los subcanales de una misma carga (spec 007, FR-015). */
+/** Personas de una sucursal, con sus filas; cada línea junta los subcanales de una tarea (spec 051). */
 export type PersonBlock<T> = { key: string; person: string; work_date: string; count: number; lines: T[][] }
 export type BranchBlock<T> = {
   key: string
@@ -238,14 +241,68 @@ export type BranchBlock<T> = {
   people: PersonBlock<T>[]
 }
 
+/** Spec 051: la identidad de una tarea no depende del catálogo ni de la carga. */
+export type TaskSlot = Pick<
+  Assignment,
+  'id' | 'branch_id' | 'profile_id' | 'work_date' | 'shift' | 'start_time' | 'end_time'
+>
+
+export function taskKey(r: Omit<TaskSlot, 'id'>): string {
+  return [
+    r.branch_id,
+    r.work_date,
+    r.profile_id,
+    r.shift,
+    r.start_time?.slice(0, 5) ?? '',
+    r.end_time?.slice(0, 5) ?? '',
+  ].join('|')
+}
+
+function taskOverlap(a: Omit<TaskSlot, 'id'>, b: TaskSlot): boolean {
+  return (
+    a.branch_id === b.branch_id &&
+    a.work_date === b.work_date &&
+    a.profile_id === b.profile_id &&
+    !!a.start_time &&
+    !!a.end_time &&
+    !!b.start_time &&
+    !!b.end_time &&
+    a.start_time.slice(0, 5) < b.end_time.slice(0, 5) &&
+    a.end_time.slice(0, 5) > b.start_time.slice(0, 5)
+  )
+}
+
+export function placement<T extends TaskSlot>(
+  candidate: Omit<TaskSlot, 'id'>,
+  others: T[],
+  exclude: string[] = [],
+): { kind: 'free' } | { kind: 'join'; task: T[] } | { kind: 'clash'; with: T[] } {
+  if (!candidate.start_time || !candidate.end_time) return { kind: 'free' }
+  const available = others.filter((r) => !exclude.includes(r.id))
+  const task = available.filter((r) => taskKey(r) === taskKey(candidate))
+  if (task.length) return { kind: 'join', task }
+  const clashes = available.filter((r) => taskOverlap(candidate, r))
+  return clashes.length ? { kind: 'clash', with: clashes } : { kind: 'free' }
+}
+
+export function crossingKeys<T extends TaskSlot>(rows: T[]): Set<string> {
+  const tasks = [...new Map(rows.map((r) => [taskKey(r), r])).values()]
+  const keys = new Set<string>()
+  for (let i = 0; i < tasks.length; i++) {
+    for (let j = i + 1; j < tasks.length; j++) {
+      if (taskOverlap(tasks[i]!, tasks[j]!)) {
+        keys.add(taskKey(tasks[i]!))
+        keys.add(taskKey(tasks[j]!))
+      }
+    }
+  }
+  return keys
+}
+
 type CompactRow = PersonRow &
   Pick<Assignment, 'branch' | 'person' | 'lead' | 'batch_id' | 'shift' | 'start_time' | 'end_time'>
 
-/**
- * Tabla compacta (spec 007, research R8): sucursal → persona → filas. Las asignaciones de una misma carga con igual
- * turno y horario van en una sola fila; si a una se le cambió la hora después, queda en su propia fila. Respeta el
- * orden de llegada (la base ordena por fecha, sucursal, persona y hora).
- */
+/** Spec 051: sucursal → persona → tareas por horario; filas sin horario quedan solas al final. */
 export function groupRows<T extends CompactRow & { id: string }>(rows: T[]): BranchBlock<T>[] {
   const branches = new Map<number, BranchBlock<T>>()
   for (const g of groupByPerson(rows)) {
@@ -264,7 +321,7 @@ export function groupRows<T extends CompactRow & { id: string }>(rows: T[]): Bra
     b.lead ??= g.rows.find((r) => r.lead)?.lead ?? null
     const lines = new Map<string, T[]>()
     for (const r of g.rows) {
-      const k = r.batch_id ? `${r.batch_id}|${r.shift}|${r.start_time ?? ''}|${r.end_time ?? ''}` : r.id
+      const k = r.start_time && r.end_time ? taskKey(r) : r.id
       const line = lines.get(k)
       if (line) line.push(r)
       else lines.set(k, [r])
@@ -274,7 +331,11 @@ export function groupRows<T extends CompactRow & { id: string }>(rows: T[]): Bra
       person: first.person,
       work_date: first.work_date,
       count: g.rows.length,
-      lines: [...lines.values()],
+      lines: [...lines.values()].sort((a, b) => {
+        const time = (r: T) =>
+          r.start_time && r.end_time ? `${r.start_time.slice(0, 5)}|${r.end_time.slice(0, 5)}` : '~'
+        return time(a[0]!).localeCompare(time(b[0]!))
+      }),
     })
   }
   return [...branches.values()]

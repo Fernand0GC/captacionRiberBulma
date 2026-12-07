@@ -76,7 +76,14 @@ export type Assignment = {
 export type OrgList = { can_manage: boolean; rows: Assignment[] }
 
 /** uses_place: pide «Ubicación / lugar» (Calle sí, Tienda no). */
-export type Strategy = { id: number; name: string; sort: number; active: boolean; uses_place: boolean; in_calendar: boolean }
+export type Strategy = {
+  id: number
+  name: string
+  sort: number
+  active: boolean
+  uses_place: boolean
+  in_calendar: boolean
+}
 /** Metas para asignaciones sin subcanal y valor inicial de los subcanales nuevos. */
 export type Channel = {
   id: number
@@ -184,7 +191,8 @@ export function useOrgList(from: string, to: string, branches: number[], enabled
     queryKey: ['org', 'list', from, to, branches],
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: () => rpc<OrgList>('org_list', { p_from: from, p_to: to, p_branches: branches.length ? branches : null }),
+    queryFn: () =>
+      rpc<OrgList>('org_list', { p_from: from, p_to: to, p_branches: branches.length ? branches : null }),
   })
 }
 
@@ -263,11 +271,19 @@ export const setAssignmentResult = (v: {
   })
 /** Agrega el subcanal que falta (o devuelve el existente con el mismo nombre). */
 export const addSubchannel = (v: { branch: number; channel: number; name: string }) =>
-  rpc<{ id: number; existed: boolean }>('org_add_subchannel', { p_branch: v.branch, p_channel: v.channel, p_name: v.name })
+  rpc<{ id: number; existed: boolean }>('org_add_subchannel', {
+    p_branch: v.branch,
+    p_channel: v.channel,
+    p_name: v.name,
+  })
 export const deleteAssignment = (id: string) => rpc<null>('org_delete', { p_id: id })
 /** Copia un día sin duplicar: salta las asignaciones iguales que ya están en el destino (spec 007, FR-001/FR-002). */
 export const copyDay = (v: { branch: number; from: string; to: string }) =>
-  rpc<{ copied: number; skipped: number }>('org_copy_day_v2', { p_branch: v.branch, p_from: v.from, p_to: v.to })
+  rpc<{ copied: number; skipped: number; overlap: number }>('org_copy_day_v2', {
+    p_branch: v.branch,
+    p_from: v.from,
+    p_to: v.to,
+  })
 
 // Escritura del catálogo (solo Sistemas; la base lo exige con RLS) ---------------------------------------
 
@@ -280,7 +296,10 @@ export async function saveCatalogItem(level: CatalogLevel, item: Record<string, 
   const { error } = await q
   if (error) {
     if (error.code === '23505') throw new Error('Ya existe un elemento con ese nombre en el mismo nivel.')
-    if (error.code === '23514') throw new Error('Revisa los datos: el horario tiene que tener inicio y fin, y el fin ser después del inicio.')
+    if (error.code === '23514')
+      throw new Error(
+        'Revisa los datos: el horario tiene que tener inicio y fin, y el fin ser después del inicio.',
+      )
     throw toAppError(error)
   }
 }

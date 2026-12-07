@@ -1,5 +1,6 @@
 // code estable de las RPC (contracts/rpc.md) → mensaje en español.
 export type RpcErrorCode =
+  | 'schedule_overlap'
   | 'outing_overlap'
   | 'shift_order'
   | 'day_closed'
@@ -14,6 +15,8 @@ export type RpcErrorCode =
 export const DAY_CLOSED_MESSAGE = 'Este día ya cerró. Solo el jefe de ventas o gerencia puede corregirlo.'
 
 const MESSAGES: Record<RpcErrorCode, string> = {
+  schedule_overlap:
+    'Esta persona ya tiene una tarea que se cruza en ese horario. Usa el mismo horario para sumarla o elige otro.',
   outing_overlap: 'Se cruza con otra salida de esta volantera ese día.',
   day_closed: DAY_CLOSED_MESSAGE,
   shift_order: 'Primero va el reporte de la mañana y después el de la tarde.',

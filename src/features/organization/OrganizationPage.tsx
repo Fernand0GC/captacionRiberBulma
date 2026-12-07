@@ -27,6 +27,8 @@ import {
   addDays,
   applyFilters,
   compliance,
+  crossingKeys,
+  taskKey,
   daysBetween,
   defaultShiftFilter,
   executionStatus,
@@ -55,13 +57,14 @@ const FILTERS: { k: FilterKey; label: string }[] = [
 const MAX_DAYS = 31
 
 const dm = (iso: string) => iso.slice(8, 10) + '/' + iso.slice(5, 7)
-const hours = (r: Assignment) => (r.start_time ? `${r.start_time}${r.end_time ? `–${r.end_time}` : ''}` : '—')
+const hours = (r: Assignment) =>
+  r.start_time ? `${r.start_time.slice(0, 5)}${r.end_time ? `–${r.end_time.slice(0, 5)}` : ''}` : '—'
 /** «jue 19/11» para el encabezado de la tabla compacta (spec 007, FR-012). */
 const weekdayDm = (iso: string) =>
   `${new Intl.DateTimeFormat('es-BO', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`)).replace('.', '')} ${dm(iso)}`
 /**
  * Tabla compacta (spec 007, FR-013/FR-014): 6 títulos más las acciones. «Canal › Subcanal» abarca dos celdas: el canal
- * (una vez por carga) y su subcanal (una fila por subcanal).
+ * y su subcanal, ambos por fila.
  */
 const COMPACT_HEAD: [string, number][] = [
   ['Horario', 1],
@@ -166,86 +169,59 @@ const freelancerNames = (r: Assignment) => (r.freelancers ?? []).map((f) => f.na
 const flyerNames = (r: Assignment) => r.flyers.map((f) => f.name).join(', ')
 const countText = (n: number) => (n === 1 ? '1 asignación' : `${n} asignaciones`)
 
-const BATCH_TONES = [
-  'ring-sky-300 bg-sky-50 text-sky-900',
-  'ring-violet-300 bg-violet-50 text-violet-900',
-  'ring-teal-300 bg-teal-50 text-teal-900',
-  'ring-rose-300 bg-rose-50 text-rose-900',
-]
-
-/** Etiqueta de las asignaciones creadas en una misma carga (FR-011); el color distingue cargas vecinas. */
-function BatchTag({ info }: { info: { n: number; tone: number } | undefined }) {
-  if (!info) return null
-  return (
-    <span
-      data-testid="batch-tag"
-      title="Creadas juntas en una misma carga"
-      className={`ml-1 inline-block whitespace-nowrap rounded-full px-2 text-xs font-semibold ring-1 ${BATCH_TONES[info.tone % BATCH_TONES.length]}`}
-    >
-      carga de {info.n}
-    </span>
-  )
-}
-
-/**
- * Una carga de la tabla compacta (spec 007, FR-014/FR-015): una fila por subcanal. Lo común a la carga (horario,
- * canal, lugar y observaciones) va una sola vez y abarca todas sus filas; metas, resultado y acciones van por subcanal.
- * Las filas de una misma carga se separan con línea punteada.
- */
+/** Una tarea conserva una fila por subcanal, incluso con su revisión abierta. */
 function CompactLine({
   line,
   actions,
   reviewButtons,
+  taskHeader,
+  reviewPanel,
 }: {
   line: Assignment[]
   actions: (r: Assignment, compact?: boolean) => ReactNode
   reviewButtons: (r: Assignment) => ReactNode
+  taskHeader: (r: Assignment) => ReactNode
+  reviewPanel: (r: Assignment) => ReactNode
 }) {
-  const r = line[0]!
-  const n = line.length
-  const notes = [...new Set(line.map((x) => x.notes).filter(Boolean))].join(' · ')
+  const panels = line.map(reviewPanel)
+  const span = line.length + panels.filter(Boolean).length
   return (
-    <>
-      {line.map((x, i) => (
-        <tr
-          key={x.id}
-          data-testid={i === 0 ? 'assignment' : 'assignment-sub'}
-          data-count={i === 0 ? n : undefined}
-          className={i > 0 ? 'border-dashed' : undefined}
-        >
-          {i === 0 && (
-            <>
-              <td rowSpan={n} className="whitespace-nowrap px-3 py-2 align-top tabular-nums">
-                <ShiftMark shift={r.shift} />
-                {hours(r)}
+    <tbody data-testid="task" data-count={line.length} className="divide-y divide-ink/5">
+      {line.map((r, i) => (
+        <Fragment key={r.id}>
+          <tr data-testid="assignment" className={i > 0 ? 'border-dashed' : undefined}>
+            {i === 0 && (
+              <td rowSpan={span} className="px-3 py-2 align-top tabular-nums">
+                {taskHeader(r)}
               </td>
-              <td rowSpan={n} className="break-words px-3 py-2 align-top text-ink/60">
-                {r.channel}&nbsp;<span className="text-ink/40">›</span>
-                {!!r.freelancers?.length && <span className="block text-xs">Freelancers: {freelancerNames(r)}</span>}
-                {r.flyers.length > 0 && <span className="block text-xs">Volanteras: {flyerNames(r)}</span>}
+            )}
+            <td className="break-words px-3 py-2 align-top text-ink/60">
+              {r.channel} <span className="text-ink/40">›</span>
+              {!!r.freelancers?.length && (
+                <span className="block text-xs">Freelancers: {freelancerNames(r)}</span>
+              )}
+              {r.flyers.length > 0 && <span className="block text-xs">Volanteras: {flyerNames(r)}</span>}
+            </td>
+            <td className="break-words px-3 py-2 font-semibold">{r.subchannel ?? '—'}</td>
+            <td className="break-words px-3 py-2">{r.place ?? '—'}</td>
+            <td className="px-3 py-2 tabular-nums">{goalsText(r) ?? '—'}</td>
+            <td className="px-3 py-2">
+              <ResultCell r={r} />
+              <div className="mt-1">{reviewButtons(r)}</div>
+            </td>
+            <td className="break-words px-3 py-2 text-ink/70">{r.notes}</td>
+            <td className="px-3 py-2">{actions(r, true)}</td>
+          </tr>
+          {panels[i] && (
+            <tr>
+              <td colSpan={COMPACT_SPAN - 1} className="px-3 pb-3">
+                {panels[i]}
               </td>
-            </>
+            </tr>
           )}
-          <td className="break-words px-3 py-2 font-semibold">{x.subchannel ?? '—'}</td>
-          {i === 0 && (
-            <td rowSpan={n} className="break-words px-3 py-2 align-top">
-              {r.place ?? '—'}
-            </td>
-          )}
-          <td className="px-3 py-2 tabular-nums">{goalsText(x) ?? '—'}</td>
-          <td className="px-3 py-2">
-            <ResultCell r={x} />
-            <div className="mt-1">{reviewButtons(x)}</div>
-          </td>
-          {i === 0 && (
-            <td rowSpan={n} className="break-words px-3 py-2 align-top text-ink/70">
-              {notes}
-            </td>
-          )}
-          <td className="px-3 py-2">{actions(x, true)}</td>
-        </tr>
+        </Fragment>
       ))}
-    </>
+    </tbody>
   )
 }
 
@@ -269,6 +245,14 @@ function OrganizationContent() {
   const linkedReview = params.get('revision')
   const initialDay = linkedDay && /^\d{4}-\d{2}-\d{2}$/.test(linkedDay) ? linkedDay : today
   const [openReview, setOpenReview] = useState<string | null>(linkedReview)
+  const [onlyCrossings, setOnlyCrossings] = useState(!ownOnly && params.get('cruces') === '1')
+  function changeCrossings(on: boolean) {
+    setOnlyCrossings(on)
+    const url = new URL(window.location.href)
+    if (on) url.searchParams.set('cruces', '1')
+    else url.searchParams.delete('cruces')
+    window.history.replaceState(window.history.state, '', url)
+  }
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter | ''>('')
 
   // Sucursales que puede elegir: gerencia todas, jefe las suyas, el resto la propia (fija).
@@ -287,7 +271,10 @@ function OrganizationContent() {
   const q = useOrgList(from, to, picked, rangeOk && (global || scopeBranches.length > 0))
   const rows = useMemo(() => q.data?.rows ?? [], [q.data])
 
-  const reviews = useReviewSummary(rows.map((r) => r.id), q.dataUpdatedAt)
+  const reviews = useReviewSummary(
+    rows.map((r) => r.id),
+    q.dataUpdatedAt,
+  )
   const summaries = useMemo(() => new Map((reviews.data ?? []).map((s) => [s.id, s])), [reviews.data])
 
   const [chosen, setFilters] = useState<Filters>({})
@@ -298,8 +285,16 @@ function OrganizationContent() {
     () => (shiftTouched ? chosen : { ...chosen, shift: autoShift }),
     [chosen, shiftTouched, autoShift],
   )
-  const filtered = useMemo(() => applyFilters(rows, filters).filter((r) =>
-    !reviewFilter || matchesReview(summaries.get(r.id), reviewFilter)), [rows, filters, reviewFilter, summaries])
+  const crossings = useMemo(() => (ownOnly ? new Set<string>() : crossingKeys(rows)), [rows, ownOnly])
+  const filtered = useMemo(
+    () =>
+      applyFilters(rows, filters).filter(
+        (r) =>
+          (!onlyCrossings || crossings.has(taskKey(r))) &&
+          (!reviewFilter || matchesReview(summaries.get(r.id), reviewFilter)),
+      ),
+    [rows, filters, reviewFilter, summaries, onlyCrossings, crossings],
+  )
   const [summarySelection, setSummarySelection] = useState<SummarySelection | null>(null)
   const visible = useMemo(
     () =>
@@ -315,21 +310,18 @@ function OrganizationContent() {
   )
   // Organizada por persona (spec 006, FR-003): la base ya ordena por fecha, sucursal, persona y hora.
   const groups = useMemo(() => groupByPerson(visible), [visible])
-  // Tabla compacta (spec 007, US5): sucursal → persona → filas, con la misma carga en una fila.
-  const blocks = useMemo(() => groupRows(visible), [visible])
+  // Spec 051: sucursal → persona → tareas, con una fila por subcanal.
+  const blocks = useMemo(() => {
+    const grouped = groupRows(visible)
+    // «Mi plan» comparte pantalla, pero mantiene una tarjeta/fila por asignación (D6).
+    if (ownOnly)
+      for (const branch of grouped)
+        for (const person of branch.people)
+          person.lines = person.lines.flatMap((line) => line.map((row) => [row]))
+    return grouped
+  }, [visible, ownOnly])
   const t = totals(filtered)
-  // Cargas con más de una asignación: cuántas son y un color por carga, sin cambiar el orden de la tabla.
-  const batches = useMemo(() => {
-    const m = new Map<string, { n: number; tone: number }>()
-    for (const r of rows) if (r.batch_id) m.set(r.batch_id, { n: (m.get(r.batch_id)?.n ?? 0) + 1, tone: 0 })
-    let tone = 0
-    for (const [k, b] of m)
-      if (b.n < 2) m.delete(k)
-      else b.tone = tone++
-    return m
-  }, [rows])
-  const batchOf = (r: Assignment) => (r.batch_id ? batches.get(r.batch_id) : undefined)
-  const anyFilter = Object.values(filters).some(Boolean) || !!reviewFilter
+  const anyFilter = Object.values(filters).some(Boolean) || !!reviewFilter || onlyCrossings
 
   const singleDay = from === to
   const [addBranch, setAddBranch] = useState<number | undefined>(undefined)
@@ -342,7 +334,12 @@ function OrganizationContent() {
         ? addBranch
         : undefined
   const canManage = !!q.data?.can_manage && !ownOnly
-  const [edit, setEdit] = useState<{ shift: Shift; assignment?: Assignment; branch: number } | null>(null)
+  const [edit, setEdit] = useState<{
+    shift: Shift
+    assignment?: Assignment
+    task?: Assignment
+    branch: number
+  } | null>(null)
   const [resultOf, setResultOf] = useState<Assignment | null>(null)
   const del = useOrgMutation(deleteAssignment)
   const copy = useOrgMutation(copyDay)
@@ -371,15 +368,25 @@ function OrganizationContent() {
     )
       return
     try {
-      const { copied, skipped } = await copy.mutateAsync({ branch: targetBranch, from: fromDay, to: toDay })
+      const { copied, skipped, overlap } = await copy.mutateAsync({
+        branch: targetBranch,
+        from: fromDay,
+        to: toDay,
+      })
       const text =
-        copied + skipped === 0
+        copied + skipped + overlap === 0
           ? 'No había asignaciones para copiar'
-          : copied === 0
+          : copied === 0 && overlap === 0
             ? `Ya estaban todas: no se copió nada (${skipped})`
             : `✓ ${copied} ${msg}${skipped ? ` · ${skipped} ya estaban` : ''}`
-      toast(text, copied ? 'success' : 'info')
-      if (copied + skipped > 0) setDay(toDay)
+      toast(
+        text +
+          (overlap
+            ? ` · ${overlap} ${overlap === 1 ? 'no se copió' : 'no se copiaron'} porque se cruzan de horario`
+            : ''),
+        copied ? 'success' : 'info',
+      )
+      if (copied + skipped + overlap > 0) setDay(toDay)
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -458,6 +465,32 @@ function OrganizationContent() {
       </div>
     )
   }
+
+  const taskHeader = (r: Assignment) => (
+    <div className="flex flex-col items-start gap-1">
+      <span>
+        <ShiftMark shift={r.shift} />
+        {hours(r)}
+      </span>
+      {crossings.has(taskKey(r)) && (
+        <span data-testid="task-crossing" className="text-xs font-semibold text-rb-red">
+          Se cruza
+        </span>
+      )}
+      {r.can_replan && !ownOnly && (
+        <button
+          type="button"
+          data-testid="task-add"
+          className="min-h-9 text-sm font-semibold underline"
+          onClick={() => setEdit({ shift: r.shift, task: r, branch: r.branch_id })}
+        >
+          + Subcanal
+        </button>
+      )}
+    </div>
+  )
+  const reviewPanel = (r: Assignment) =>
+    openReview === r.id ? <ReviewPanel id={r.id} summary={summaries.get(r.id)} onClose={() => setOpenReview(null)} /> : null
 
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6">
@@ -571,34 +604,37 @@ function OrganizationContent() {
       {/* Filtros por columna */}
       {rows.length > 0 && (
         <section className="flex flex-wrap items-end gap-2" aria-label="Filtros">
-          {!ownOnly && FILTERS.map(({ k, label }) => {
-            const opts = filterOptions(rows, k)
-            return (
-              <label key={k} className="flex flex-col text-xs font-semibold text-ink/60">
-                {label}
-                <select
-                  aria-label={label}
-                  value={filters[k] ?? ''}
-                  onChange={(e) => {
-                    if (k === 'shift') setShiftTouched(true)
-                    setFilters((f) => ({ ...f, [k]: e.target.value || undefined }))
-                  }}
-                  className={`min-h-10 max-w-48 rounded-xl border bg-white px-2 text-sm ${filters[k] ? 'border-ink' : 'border-ink/15'}`}
-                >
-                  <option value="">Todos</option>
-                  {opts.map((o) => (
-                    <option key={o} value={o}>
-                      {k === 'shift' ? SHIFT_LABEL[o as Shift] : o}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )
-          })}
+          {!ownOnly &&
+            FILTERS.map(({ k, label }) => {
+              const opts = filterOptions(rows, k)
+              return (
+                <label key={k} className="flex flex-col text-xs font-semibold text-ink/60">
+                  {label}
+                  <select
+                    aria-label={label}
+                    value={filters[k] ?? ''}
+                    onChange={(e) => {
+                      if (k === 'shift') setShiftTouched(true)
+                      setFilters((f) => ({ ...f, [k]: e.target.value || undefined }))
+                    }}
+                    className={`min-h-10 max-w-48 rounded-xl border bg-white px-2 text-sm ${filters[k] ? 'border-ink' : 'border-ink/15'}`}
+                  >
+                    <option value="">Todos</option>
+                    {opts.map((o) => (
+                      <option key={o} value={o}>
+                        {k === 'shift' ? SHIFT_LABEL[o as Shift] : o}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )
+            })}
           <label className="flex flex-col text-xs font-semibold text-ink/60">
             Revisión
             <select
-              aria-label="Revisión" data-testid="review-filter" value={reviewFilter}
+              aria-label="Revisión"
+              data-testid="review-filter"
+              value={reviewFilter}
               onChange={(e) => setReviewFilter(e.target.value as ReviewFilter | '')}
               className="min-h-10 max-w-full rounded-xl border border-ink/15 bg-white px-2 text-sm"
             >
@@ -608,6 +644,16 @@ function OrganizationContent() {
               {!ownOnly && <option value="changed">Con cambios desde mi visto</option>}
             </select>
           </label>
+          {crossings.size > 0 && (
+            <Button
+              variant="secondary"
+              data-testid="crossings-filter"
+              aria-pressed={onlyCrossings}
+              onClick={() => changeCrossings(!onlyCrossings)}
+            >
+              Solo cruces ({crossings.size})
+            </Button>
+          )}
           {anyFilter && (
             <Button
               variant="ghost"
@@ -616,6 +662,7 @@ function OrganizationContent() {
                 setShiftTouched(true)
                 setFilters({})
                 setReviewFilter('')
+                changeCrossings(false)
               }}
             >
               Quitar filtros
@@ -624,7 +671,35 @@ function OrganizationContent() {
         </section>
       )}
 
-      {reviews.isError && <p role="alert" className="text-rb-red">{reviews.error.message}</p>}
+      {anyFilter && (
+        <p className="text-sm text-ink/70">
+          Filtros:{' '}
+          {[
+            ...FILTERS.filter(({ k }) => filters[k]).map(({ k, label }) => `${label}: ${filters[k]}`),
+            reviewFilter && 'Revisión',
+            onlyCrossings && 'Solo cruces',
+          ]
+            .filter(Boolean)
+            .join(' · ')}{' '}
+          <button
+            type="button"
+            aria-label="Quitar filtros"
+            onClick={() => {
+              setFilters({})
+              setShiftTouched(true)
+              setReviewFilter('')
+              changeCrossings(false)
+            }}
+          >
+            ✕
+          </button>
+        </p>
+      )}
+      {reviews.isError && (
+        <p role="alert" className="text-rb-red">
+          {reviews.error.message}
+        </p>
+      )}
 
       {/* Totales según el filtro */}
       <section
@@ -737,7 +812,9 @@ function OrganizationContent() {
               summarySelection.strategy ?? 'Total',
               summarySelection.channel,
               EXECUTION_LABEL[summarySelection.status],
-            ].filter(Boolean).join(' · ')}
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
           <Button variant="ghost" onClick={() => setSummarySelection(null)}>
             Quitar
@@ -799,10 +876,11 @@ function OrganizationContent() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-ink/5">
-                    {b.people.map((p) => (
-                      <Fragment key={p.key}>
-                        {/* Inicio de cada persona (006 FR-003); la fecha solo si se ven varios días */}
+
+                  {b.people.map((p) => (
+                    <Fragment key={p.key}>
+                      {/* Inicio de cada persona (006 FR-003); la fecha solo si se ven varios días */}
+                      <tbody>
                         <tr className="bg-sand/70" data-testid="person-group">
                           <td
                             colSpan={COMPACT_SPAN}
@@ -813,108 +891,79 @@ function OrganizationContent() {
                             {!ownOnly && <ReviewAll rows={p.lines.flat()} summaries={summaries} />}
                           </td>
                         </tr>
-                        {p.lines.map((line) => (
-                          // Desagrupar solo la carga abierta: ningún rowSpan atraviesa el panel.
-                          line.some((r) => r.id === openReview) ? line.map((r) => (
-                            <Fragment key={r.id}>
-                              <CompactLine line={[r]} actions={actions} reviewButtons={reviewButtons} />
-                              {r.id === openReview && (
-                                <tr>
-                                  <td colSpan={COMPACT_SPAN} className="px-3 pb-3">
-                                    <ReviewPanel id={r.id} summary={summaries.get(r.id)} onClose={() => setOpenReview(null)} />
-                                  </td>
-                                </tr>
-                              )}
-                            </Fragment>
-                          )) : (
-                            <CompactLine key={line[0]!.id} line={line} actions={actions} reviewButtons={reviewButtons} />
-                          )
-                        ))}
-                      </Fragment>
-                    ))}
-                  </tbody>
+                      </tbody>
+                      {p.lines.map((line) => (
+                        <CompactLine
+                          key={line[0]!.id}
+                          line={line}
+                          actions={actions}
+                          reviewButtons={reviewButtons}
+                          taskHeader={taskHeader}
+                          reviewPanel={reviewPanel}
+                        />
+                      ))}
+                    </Fragment>
+                  ))}
                 </table>
               </section>
             ))}
           </div>
 
-          {/* Celular: una tarjeta por asignación */}
+          {/* Celular: una tarjeta por tarea */}
           <div className="flex flex-col gap-3 lg:hidden">
-            {groups.map((g) => (
-              <section
-                key={g.key}
-                aria-label={`Asignaciones de ${g.rows[0]!.person}`}
-                data-testid="person-group-card"
-              >
-                {!ownOnly && (
+            {blocks
+              .flatMap((b) => b.people)
+              .map((person) => (
+                <section key={person.key} data-testid="person-group-card" className="min-w-0">
                   <p className="mb-1 px-2 text-sm font-semibold text-ink/70">
-                    {g.rows[0]!.person}
-                    <span className="font-normal text-ink/45">
-                      {' '}
-                      · {countText(g.rows.length)}
-                      {singleDay ? '' : ` · ${dm(g.rows[0]!.work_date)}`}
-                    </span>
-                    <ReviewAll rows={g.rows} summaries={summaries} />
+                    {person.person}
+                    {!singleDay && ` · ${dm(person.work_date)}`}
+                    {!ownOnly && <ReviewAll rows={person.lines.flat()} summaries={summaries} />}
                   </p>
-                )}
-                <ul className="flex flex-col gap-2">
-                  {g.rows.map((r) => (
-                    <li
-                      key={r.id}
-                      className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-ink/5"
-                      data-testid="assignment-card"
-                    >
-                      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2">
-                        <p className="min-w-0 font-display text-lg font-semibold tabular-nums">
-                          {hours(r)}{' '}
-                          <span className="text-sm font-normal text-ink/50">
-                            · {SHIFT_LABEL[r.shift]}
-                            {singleDay ? '' : ` · ${dm(r.work_date)}`}
-                          </span>
-                        </p>
-                        <div className="min-w-0 text-right">
-                          <ResultCell r={r} showRegisteredBy={false} />
-                        </div>
-                      </div>
-                      {/* La persona va en el encabezado del grupo; en la tarjeta queda para lectores de pantalla y búsquedas. */}
-                      {!ownOnly && <p className="sr-only">{r.person}</p>}
-                      <p className="text-xs font-semibold uppercase tracking-wide text-gold-dark">
-                        {r.strategy} · {r.channel}
-                      </p>
-                      {(r.subchannel || batchOf(r)) && (
-                        <p className="text-sm">
-                          {r.subchannel}
-                          <BatchTag info={batchOf(r)} />
-                        </p>
-                      )}
-                      <p className="text-sm text-ink/60">
-                        {[
-                          r.place,
-                          r.goal !== null && `Meta captación ${r.goal}`,
-                          r.share_goal !== null && `Meta compartidas ${r.share_goal}`,
-                          branchIds.length > 1 && r.branch,
-                          r.lead && `Gerente: ${r.lead}`,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                      {r.flyers.length > 0 && (
-                        <p className="text-sm text-ink/70">Volanteras: {flyerNames(r)}</p>
-                      )}
-                      {!!r.freelancers?.length && (
-                        <p className="text-sm text-ink/70">Freelancers: {freelancerNames(r)}</p>
-                      )}
-                      {r.notes && <p className="mt-1 text-sm italic text-ink/70">Indicaciones: {r.notes}</p>}
-                      {registeredBy(r) && (
-                        <p className="mt-1 break-words text-xs text-ink/50">{registeredBy(r)}</p>
-                      )}
-                      <div className="mt-2">{actions(r)}</div>
-                      {openReview === r.id && <ReviewPanel id={r.id} summary={summaries.get(r.id)} onClose={() => setOpenReview(null)} />}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+                  <ul className="flex min-w-0 flex-col gap-2">
+                    {person.lines.map((line) => (
+                      <li
+                        key={line[0]!.id}
+                        data-testid="task"
+                        data-count={line.length}
+                        className="min-w-0 break-words rounded-3xl bg-white p-4 shadow-sm ring-1 ring-ink/5"
+                      >
+                        {taskHeader(line[0]!)}
+                        {line.map((r) => (
+                          <div
+                            key={r.id}
+                            data-testid="assignment-card"
+                            className="mt-3 min-w-0 border-t border-ink/10 pt-3"
+                          >
+                            <p className="text-xs font-semibold uppercase text-gold-dark">
+                              {r.strategy} · {r.channel}
+                            </p>
+                            <p className="text-sm font-semibold">{r.subchannel}</p>
+                            <p className="text-sm text-ink/60">
+                              {[
+                                r.place,
+                                goalsText(r),
+                                branchIds.length > 1 && r.branch,
+                                r.lead && `Gerente: ${r.lead}`,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </p>
+                            {r.flyers.length > 0 && <p className="text-sm">Volanteras: {flyerNames(r)}</p>}
+                            {!!r.freelancers?.length && (
+                              <p className="text-sm">Freelancers: {freelancerNames(r)}</p>
+                            )}
+                            <ResultCell r={r} />
+                            {r.notes && <p className="text-sm italic">Indicaciones: {r.notes}</p>}
+                            <div className="mt-2">{actions(r)}</div>
+                            {reviewPanel(r)}
+                          </div>
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
           </div>
         </>
       )}
@@ -922,11 +971,14 @@ function OrganizationContent() {
       {edit && (
         <AssignmentDialog
           branch={edit.branch}
-          day={edit.assignment?.work_date ?? from}
+          day={edit.assignment?.work_date ?? edit.task?.work_date ?? from}
           shift={edit.shift}
           assignment={edit.assignment}
+          task={edit.task}
           sameDay={rows.filter(
-            (r) => r.branch_id === edit.branch && r.work_date === (edit.assignment?.work_date ?? from),
+            (r) =>
+              r.branch_id === edit.branch &&
+              r.work_date === (edit.assignment?.work_date ?? edit.task?.work_date ?? from),
           )}
           onClose={() => setEdit(null)}
         />
