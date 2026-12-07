@@ -121,6 +121,10 @@ select throws_ok($$ select public.permission_set('00000000-0000-4000-8000-000000
   'P0001', 'forbidden', 'marca de suplantación sin suplantación vigente: rechazado');
 
 -- 9-11 · Efecto de replan_past ---------------------------------------------------------------------------------
+-- Spec 053 (D4): «días pasados» necesita además «Planificar»; se lo damos para seguir probando replan_past.
+select tests.logout();
+insert into public.profile_permissions (profile_id, permission) values ('00000000-0000-4000-8000-000000000003', 'plan')
+  on conflict do nothing;
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 select is(public.has_permission('replan_past'), true, 'la encargada ahora tiene replan_past');
 select is(public.org_can_replan(5::smallint, (select ayer from k)), true, 'con replan_past: su sucursal, ayer sí');

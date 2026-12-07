@@ -31,7 +31,7 @@ describe('withPermission', () => {
 
 describe('PERMISSION_INFO', () => {
   it('cada permiso tiene nombre y explicación en español', () => {
-    expect(PERMISSION_INFO.map((p) => p.key)).toEqual(['replan_past', 'referrals'])
+    expect(PERMISSION_INFO.map((p) => p.key)).toEqual(['plan', 'replan_past', 'referrals'])
     for (const p of PERMISSION_INFO) {
       expect(p.label.length).toBeGreaterThan(0)
       expect(p.help.length).toBeGreaterThan(0)
@@ -39,12 +39,12 @@ describe('PERMISSION_INFO', () => {
   })
 })
 
-describe('permissionsFor (spec 048)', () => {
-  it('la encargada puede recibir los dos permisos', () => {
-    expect(permissionsFor('branch_manager').map((p) => p.key)).toEqual(['replan_past', 'referrals'])
+describe('permissionsFor (specs 048 y 053)', () => {
+  it('la encargada puede recibir los tres permisos', () => {
+    expect(permissionsFor('branch_manager').map((p) => p.key)).toEqual(['plan', 'replan_past', 'referrals'])
   })
-  it('el supervisor solo Referidos', () => {
-    expect(permissionsFor('field_supervisor').map((p) => p.key)).toEqual(['referrals'])
+  it('el supervisor, Planificar y Referidos', () => {
+    expect(permissionsFor('field_supervisor').map((p) => p.key)).toEqual(['plan', 'referrals'])
   })
   it('los demás roles, ninguno', () => {
     for (const r of ['field_assistant', 'field_volunteer', 'collections', 'sales_lead'] as const) {

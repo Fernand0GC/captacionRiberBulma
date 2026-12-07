@@ -443,7 +443,7 @@ function OrganizationContent() {
             {ownOnly ? 'Registrar resultado' : 'Resultado'}
           </button>
         )}
-        {r.can_replan && !ownOnly && (
+        {canManage && r.can_replan && (
           <>
             <button
               type="button"
@@ -477,7 +477,7 @@ function OrganizationContent() {
           Se cruza
         </span>
       )}
-      {r.can_replan && !ownOnly && (
+      {canManage && r.can_replan && (
         <button
           type="button"
           data-testid="task-add"
@@ -968,7 +968,7 @@ function OrganizationContent() {
         </>
       )}
 
-      {edit && (
+      {canManage && edit && (
         <AssignmentDialog
           branch={edit.branch}
           day={edit.assignment?.work_date ?? edit.task?.work_date ?? from}

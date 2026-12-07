@@ -1,5 +1,10 @@
 begin;
 select plan(13);
+-- Spec 053: esta prueba usa a la encargada y al supervisor como planificadores; con «Planificar», todo como antes.
+insert into public.profile_permissions (profile_id, permission) values
+  ('00000000-0000-4000-8000-000000000003', 'plan'), ('00000000-0000-4000-8000-000000000005', 'plan'),
+  ('00000000-0000-4000-8000-000000000007', 'plan')
+  on conflict do nothing;
 -- Spec 032: sin resultados pendientes heredados de otras corridas (la transacción se deshace al final).
 delete from public.org_assignments where branch_id in (5, 7);
 

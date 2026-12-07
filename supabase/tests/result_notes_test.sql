@@ -1,5 +1,10 @@
 begin;
 select plan(40);
+-- Spec 053: esta prueba usa a la encargada y al supervisor como planificadores; con «Planificar», todo como antes.
+insert into public.profile_permissions (profile_id, permission) values
+  ('00000000-0000-4000-8000-000000000003', 'plan'), ('00000000-0000-4000-8000-000000000005', 'plan'),
+  ('00000000-0000-4000-8000-000000000007', 'plan')
+  on conflict do nothing;
 
 -- Spec 050: indicaciones (notes, la jefa al planificar) y comentario del resultado (result_notes), por separado; y el
 -- arreglo de los datos existentes con audit_log (_org_split_result_notes).

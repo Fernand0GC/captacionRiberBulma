@@ -16,14 +16,14 @@ grant select on k to authenticated;
 -- Planificación: encargada ----------------------------------------------------------------------------
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 select is(public.org_can_replan(5::smallint, (select ayer from k)), false, 'encargada: su sucursal, ayer NO');
-select is(public.org_can_replan(5::smallint, (select hoy from k)), true, 'encargada: su sucursal, hoy sí');
-select is(public.org_can_replan(5::smallint, (select manana from k)), true, 'encargada: su sucursal, mañana sí');
+select is(public.org_can_replan(5::smallint, (select hoy from k)), false, 'encargada: su sucursal, hoy NO (spec 053: sin Planificar)');
+select is(public.org_can_replan(5::smallint, (select manana from k)), false, 'encargada: su sucursal, mañana NO (spec 053: sin Planificar)');
 select is(public.org_can_replan(7::smallint, (select hoy from k)), false, 'encargada: otra sucursal NO');
 
 -- Planificación: supervisor y auxiliar
 select tests.login_as('00000000-0000-4000-8000-000000000005');
 select is(public.org_can_replan(5::smallint, (select ayer from k)), false, 'supervisor: ayer NO');
-select is(public.org_can_replan(5::smallint, (select hoy from k)), true, 'supervisor: hoy sí');
+select is(public.org_can_replan(5::smallint, (select hoy from k)), false, 'supervisor: hoy NO (spec 053: sin Planificar)');
 select tests.login_as('00000000-0000-4000-8000-000000000004');
 select is(public.org_can_replan(5::smallint, (select hoy from k)), false, 'auxiliar: NO planifica');
 

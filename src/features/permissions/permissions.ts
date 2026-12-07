@@ -17,10 +17,15 @@ export type PermissionRow = {
 /** Orden de las columnas en pantalla y sus textos. */
 export const PERMISSION_INFO: { key: Permission; label: string; help: string }[] = [
   {
+    key: 'plan',
+    label: 'Planificar',
+    help: 'Crear, editar, copiar y quitar tareas de la Planificación de su sucursal.',
+  },
+  {
     key: 'replan_past',
     label: 'Planificar días pasados',
     // spec 032, obs. 7: el permiso también permite cargar resultados de días pasados.
-    help: 'Solo encargadas. Editar y quitar asignaciones de días anteriores a hoy en su sucursal, y cargar sus resultados.',
+    help: 'Solo encargadas. Necesita «Planificar». Editar y quitar asignaciones de días anteriores a hoy en su sucursal, y cargar sus resultados.',
   },
   {
     key: 'referrals',
@@ -29,7 +34,7 @@ export const PERMISSION_INFO: { key: Permission; label: string; help: string }[]
   },
 ]
 
-/** Los permisos que se le pueden dar a esa persona según su rol (el supervisor, solo Referidos). */
+/** Los permisos que se le pueden dar a esa persona según su rol (el supervisor, Planificar y Referidos). */
 export function permissionsFor(role: AppRole): typeof PERMISSION_INFO {
   return PERMISSION_INFO.filter((p) => permissionApplies(role, p.key))
 }

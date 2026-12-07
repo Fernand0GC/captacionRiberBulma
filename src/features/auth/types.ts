@@ -9,8 +9,8 @@ export type AppRole =
   /** Cobros (spec 006): solo verifica compartidas de sus sucursales; sin datos de clientes. */
   | 'collections'
 
-/** Permisos por persona (spec 029): se otorgan a una encargada, solo valen en su sucursal. */
-export type Permission = 'replan_past' | 'referrals'
+/** Permisos por persona (specs 029, 048 y 053): encargada y supervisor, solo en su sucursal. */
+export type Permission = 'plan' | 'replan_past' | 'referrals'
 
 export type Profile = {
   id: string
@@ -49,7 +49,7 @@ export const CAPTURE_ROLES: AppRole[] = [...FIELD_ROLES, ...MANAGER_ROLES]
 /** Tienen "Mis contactos". Gerencia también: queda como responsable de lo que toma con "Hacer seguimiento". */
 export const FOLLOWUP_ROLES: AppRole[] = ['field_assistant', 'field_supervisor', ...MANAGER_ROLES]
 
-/** Organización comercial (spec 003): cargan y corrigen. El supervisor reemplaza al encargado cuando hace falta. */
+/** Roles de gestión/revisión; planificar depende de manages_org (spec 053), no solo del rol. */
 export const ORG_MANAGE_ROLES: AppRole[] = ['field_supervisor', ...MANAGER_ROLES]
 /** Organización comercial: la ven (el auxiliar, solo lo suyo). La volantera no la ve. */
 export const ORG_VIEW_ROLES: AppRole[] = ['field_assistant', ...ORG_MANAGE_ROLES]

@@ -1,5 +1,10 @@
 begin;
 select plan(15);
+-- Spec 053: esta prueba usa a la encargada y al supervisor como planificadores; con «Planificar», todo como antes.
+insert into public.profile_permissions (profile_id, permission) values
+  ('00000000-0000-4000-8000-000000000003', 'plan'), ('00000000-0000-4000-8000-000000000005', 'plan'),
+  ('00000000-0000-4000-8000-000000000007', 'plan')
+  on conflict do nothing;
 
 -- Spec 035: freelancers que van en la asignación (como las volanteras), y agregar freelancer desde la Planificación.
 -- Usuarios del seed: 3 enc.verdolago (5), 7 enc.trinidad (7). Sucursal 5 vaciada dentro de la transacción.

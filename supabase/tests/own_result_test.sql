@@ -1,5 +1,10 @@
 begin;
 select plan(30);
+-- Spec 053: esta prueba usa a la encargada y al supervisor como planificadores; con «Planificar», todo como antes.
+insert into public.profile_permissions (profile_id, permission) values
+  ('00000000-0000-4000-8000-000000000003', 'plan'), ('00000000-0000-4000-8000-000000000005', 'plan'),
+  ('00000000-0000-4000-8000-000000000007', 'plan')
+  on conflict do nothing;
 
 -- Spec 039: el auxiliar registra el resultado de sus tareas de hoy (org_report_result); el encargado corrige y su
 -- corrección manda (result_locked); se guarda quién registró (result_by, result_at) y «Hecho / No hecho» (done).

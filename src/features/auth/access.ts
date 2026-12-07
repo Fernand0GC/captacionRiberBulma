@@ -1,15 +1,16 @@
 import { GLOBAL_ROLES, REFERRAL_ROLES, type AppRole, type Permission, type Profile } from './types'
 
 // Reglas de acceso de la app (spec 029). Deciden qué se muestra; la barrera real es la base (constitución IV):
-// has_permission, can_see_referrals, org_can_replan y permission_set dicen lo mismo en el servidor.
+// has_permission, manages_org, can_see_referrals, org_can_replan y permission_set dicen lo mismo en el servidor.
 
 type Who = Pick<Profile, 'role' | 'permissions'>
 
 /** Quienes otorgan y quitan permisos por persona. */
 export const GRANT_ROLES: AppRole[] = ['admin', 'general_manager', 'sales_lead']
 
-/** Roles que pueden recibir cada permiso (spec 048; espejo de permission_applies en la base). */
+/** Roles que pueden recibir cada permiso (specs 048 y 053; espejo de permission_applies en la base). */
 const PERMISSION_ROLES: Record<Permission, AppRole[]> = {
+  plan: ['branch_manager', 'field_supervisor'],
   referrals: ['branch_manager', 'field_supervisor'],
   replan_past: ['branch_manager'],
 }
@@ -48,5 +49,5 @@ export function branchOptions<B extends { id: number }>(
 /** Si los permisos no están disponibles, el perfil carga sin permisos extra. */
 export function permissionsFrom(r: { data: { permission: string }[] | null; error: unknown }): Permission[] {
   if (r.error || !r.data) return []
-  return r.data.map((row) => row.permission).filter((p): p is Permission => p === 'replan_past' || p === 'referrals')
+  return r.data.map((row) => row.permission).filter((p): p is Permission => p === 'plan' || p === 'replan_past' || p === 'referrals')
 }
