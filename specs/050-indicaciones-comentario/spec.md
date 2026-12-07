@@ -1,6 +1,6 @@
 # Spec 050 · Indicaciones de la jefa y comentario del resultado, por separado
 
-**Rama**: `feat/050-indicaciones-comentario` · **Creada**: 2026-12-07 · **Estado**: En curso.
+**Rama**: `feat/050-indicaciones-comentario` · **Creada**: 2026-12-07 · **Estado**: Implementada 2026-12-07 (rama local, sin push ni producción).
 
 **Origen**: hallazgo de la spec 049 (D9). Las «Observaciones» de la asignación (`notes`) las escriben dos personas: la
 jefa al planificar (`AssignmentDialog` → `org_save`) y quien registra el resultado (`ResultDialog` →
@@ -136,6 +136,9 @@ Cuentas del seed: 3 `enc.verdolago`, 4 `aux.verdolago` (sucursal 5), 9 `jefe.ven
   - `ajustes_ventas_2_test.sql`: ««Resultado» la sigue pudiendo cambiar» pasa a ««Resultado» escribe el comentario, no
     las indicaciones».
   - `organization.test.ts` y `strategySummary.test.ts`: el dato de ejemplo suma los campos nuevos de `Assignment`.
+  - `acomodo_tienda_channel_test.sql` #10 (arrastrado de la 049): «todo lo demás queda igual» ya no compara
+    `review_version`, porque mover de canal la sube (049, D5). La QA de la 049 no lo vio porque el archivo ya fallaba
+    por la #5 (datos locales).
 
 ## Criterios de éxito
 
@@ -151,3 +154,31 @@ Cuentas del seed: 3 `enc.verdolago`, 4 `aux.verdolago` (sucursal 5), 9 `jefe.ven
 ## Por validar con ventas
 
 - Los nombres «Indicaciones» y «Comentario del resultado».
+
+## Evidencia (2026-12-07)
+
+| Comprobación | Resultado |
+|---|---|
+| pgTAP `result_notes_test.sql` | 40/40 |
+| pgTAP ajustadas | `own_result` 30/30, `ajustes_ventas_2` 56/56, `org_reviews` 66/66, `acomodo_tienda_channel` solo la #5 previa |
+| pgTAP del proyecto | Sin rojos nuevos (los previos por hora y datos locales; `goals` y `sales_goals` fallaban por filas QA049 que dejé y ya borré) |
+| Vitest | 701/701 |
+| tsc / eslint / build | 0 / 0 / 0 |
+| Migración local | Dos veces: `{"moved": 1, "restored": 1}` y luego `{"moved": 0, "restored": 0}` |
+| Navegador (aux y enc; escritorio y 360 px; Excel) | 21/21 |
+
+Decisión de Codex: el arreglo desactiva solo el disparador `org_assignments_review_version` dentro de la transacción
+(la auditoría sigue activa y deja rastro de cada fila movida, con actor nulo).
+
+## Nota para Fer
+
+- Archivos: `src/features/organization/{ResultDialog,AssignmentDialog,OrganizationPage}.tsx`, `api.ts`, `logic.ts`,
+  `exportOrganization.ts`.
+- Migración `20261207000200_result_notes.sql` (después de la 049): columnas `result_notes` y `result_notes_by`;
+  reemplaza `org_report_result`, las dos `org_set_result`, `org_list` y `org_review_version`; crea
+  `org_notes_backup_050` y `_org_split_result_notes()` y la ejecuta una vez. **Migración primero, push después** (la
+  app vieja con la base nueva ya no pisa las indicaciones).
+- Verificar: `select count(*) from org_notes_backup_050` = filas movidas; en la Planificación, la columna se llama
+  «Indicaciones» y el comentario aparece bajo el resultado.
+- Volver atrás de los datos: `update org_assignments a set notes = b.notes, result_notes = null, result_notes_by = null
+  from org_notes_backup_050 b where b.assignment_id = a.id;` y restaurar las funciones de la 039/049.

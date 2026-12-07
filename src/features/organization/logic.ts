@@ -404,3 +404,12 @@ export function registeredBy(a: {
     ? `Registrado por ${a.result_by_name}`
     : null
 }
+
+/** Comentario del resultado, con autor solo cuando es otra persona. */
+export function resultComment(a: Pick<Assignment, 'profile_id' | 'result_notes' | 'result_notes_by' | 'result_notes_by_name'>): string | null {
+  if (!a.result_notes) return null
+  const text = `“${a.result_notes}”`
+  return a.result_notes_by && a.result_notes_by !== a.profile_id && a.result_notes_by_name
+    ? `${text} — ${a.result_notes_by_name}`
+    : text
+}

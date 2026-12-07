@@ -36,6 +36,7 @@ import {
   groupRows,
   registeredBy,
   resultState,
+  resultComment,
   totals,
   verifiedText,
   type FilterKey,
@@ -68,7 +69,7 @@ const COMPACT_HEAD: [string, number][] = [
   ['Lugar', 1],
   ['Metas', 1],
   ['Resultado', 1],
-  ['Observaciones', 1],
+  ['Indicaciones', 1],
   ['', 1],
 ]
 /** Ancho de cada celda (8): iguales en todas las sucursales para que se lean alineadas; el subcanal toma el resto. */
@@ -112,6 +113,7 @@ function Score({ goal, result, label }: { goal: number | null; result: number | 
 
 /** Captación y compartidas por separado, cada una con su cumplimiento (FR-007 de la 004). */
 function ResultCell({ r, showRegisteredBy = true }: { r: Assignment; showRegisteredBy?: boolean }) {
+  const comment = resultComment(r)
   const state = resultState(r)
   const missingRecord = state === 'pending' && executionStatus(r, laPazDate(new Date())) === 'not_done'
   const by = registeredBy(r)
@@ -134,6 +136,7 @@ function ResultCell({ r, showRegisteredBy = true }: { r: Assignment; showRegiste
       )}
       {showRegisteredBy && by && <span className="block text-xs text-ink/50">{by}</span>}
       <Verified r={r} />
+      {comment && <span data-testid="result-comment" className="block text-xs italic text-ink/50">{comment}</span>}
     </span>
   )
 }
@@ -901,7 +904,7 @@ function OrganizationContent() {
                       {!!r.freelancers?.length && (
                         <p className="text-sm text-ink/70">Freelancers: {freelancerNames(r)}</p>
                       )}
-                      {r.notes && <p className="mt-1 text-sm italic text-ink/70">“{r.notes}”</p>}
+                      {r.notes && <p className="mt-1 text-sm italic text-ink/70">Indicaciones: {r.notes}</p>}
                       {registeredBy(r) && (
                         <p className="mt-1 break-words text-xs text-ink/50">{registeredBy(r)}</p>
                       )}

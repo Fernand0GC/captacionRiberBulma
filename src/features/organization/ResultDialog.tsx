@@ -18,7 +18,7 @@ const parseResult = (raw: string): number | null | undefined => {
 }
 
 /**
- * Resultado y observaciones de una asignación (spec 003, US2). Desde la 004 pide «Captados» y «Compartidas» por
+ * Resultado y comentario de una asignación (spec 003, US2). Desde la 004 pide «Captados» y «Compartidas» por
  * separado, según las marcas de la fila o si ya hay meta o resultado cargado. Vacío = vuelve a «sin resultado».
  * Spec 040: las tareas por cumplimiento solo piden «¿Se hizo?», salvo números ya guardados.
  */
@@ -29,7 +29,7 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
   const [shareResult, setShareResult] = useState(asText(a.share_result))
   const [done, setDone] = useState(a.done)
   const { done: showDone, capture: showCapture, share: showShare } = resultFields(a)
-  const [notes, setNotes] = useState(a.notes ?? '')
+  const [notes, setNotes] = useState(a.result_notes ?? '')
   const [err, setErr] = useState<string>()
 
   async function submit() {
@@ -38,9 +38,9 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
     if (n === undefined) return setErr('Los captados tienen que ser un número entero entre 0 y 9999.')
     if (sn === undefined) return setErr('Las compartidas tienen que ser un número entero entre 0 y 9999.')
     // Se avisa y no se recorta: lo escrito queda en el campo para que la persona lo acorte.
-    if (notes.trim().length > NOTES_MAX) return setErr(`Las observaciones admiten hasta ${NOTES_MAX} caracteres.`)
+    if (notes.trim().length > NOTES_MAX) return setErr(`El comentario admite hasta ${NOTES_MAX} caracteres.`)
     try {
-      await save.mutateAsync({ id: a.id, result: n, share_result: sn, done: showDone ? done : a.done, notes })
+      await save.mutateAsync({ id: a.id, result: n, share_result: sn, done: showDone ? done : a.done, result_notes: notes })
       toast('✓ Resultado guardado', 'success')
       onClose()
     } catch (e) {
@@ -57,6 +57,7 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
       description={`${a.person} · ${a.channel}${a.subchannel ? ` · ${a.subchannel}` : ''}`}
     >
       <div className="flex flex-col gap-4">
+        {a.notes && <p className="text-sm text-ink/70">Indicaciones: {a.notes}</p>}
         {showDone && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-semibold text-ink/80">¿Se hizo?</legend>
@@ -82,7 +83,7 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
         {showShare && <ResultField label="Compartidas" goal={a.share_goal} value={shareResult} onChange={setShareResult} />}
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink/80">
           <span>
-            Observaciones <span className="font-normal text-ink/40">(opcional)</span>
+            Comentario <span className="font-normal text-ink/40">(opcional)</span>
           </span>
           <textarea
             value={notes}

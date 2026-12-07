@@ -52,7 +52,7 @@ type Form = {
   /** Metas cuando no hay subcanal (o al editar). */
   goal: string
   share_goal: string
-  /** Observaciones (spec 006): también al crear; en una carga múltiple van a todas. */
+  /** Indicaciones (spec 006): también al crear; en una carga múltiple van a todas. */
   notes: string
 }
 
@@ -327,7 +327,7 @@ export function AssignmentDialog({
     if (v.end_time <= v.start_time)
       return fail('La hora de fin tiene que ser después de la de inicio.', 'times')
     if (v.notes.trim().length > NOTES_MAX)
-      return fail(`Las observaciones admiten hasta ${NOTES_MAX} caracteres.`, 'notes')
+      return fail(`Las indicaciones admiten hasta ${NOTES_MAX} caracteres.`, 'notes')
     if (duplicate)
       return fail(
         `Ya existe una asignación igual para esta persona: ${dupNames.join(', ')}. Cambia el horario o el subcanal.`,
@@ -686,7 +686,7 @@ export function AssignmentDialog({
         )}
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink/80" data-field="notes">
           <span>
-            Observaciones <span className="font-normal text-ink/40">(opcional)</span>
+            Indicaciones <span className="font-normal text-ink/40">(opcional)</span>
           </span>
           <textarea
             value={v.notes}
@@ -704,7 +704,7 @@ export function AssignmentDialog({
         </label>
         {!editing && picked.length > 1 && v.notes.trim() && (
           <p className="-mt-3 text-sm text-ink/55">
-            La observación va en todas las asignaciones de esta carga.
+            La indicación va en todas las asignaciones de esta carga.
           </p>
         )}
         {/* Pie fijo: el error queda siempre a la vista junto a los botones (spec 007, FR-006). */}

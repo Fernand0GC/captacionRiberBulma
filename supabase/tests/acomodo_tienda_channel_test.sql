@@ -95,7 +95,8 @@ select is((select (sum(goal), sum(result), sum(share_goal), sum(share_result), s
   'las sumas de metas, resultados, compartidas y verificadas son las de antes');
 select is((select count(*)::int from public.org_assignments a join snap b on b.rest ->> 'id' = a.id::text
   where b.name in ('a1', 'a2')
-    and to_jsonb(a) - array['strategy_id', 'channel_id', 'subchannel_id'] = b.rest), 2,
+    -- Spec 049: mover de canal sube review_version (D5), así que tampoco se compara.
+    and to_jsonb(a) - array['strategy_id', 'channel_id', 'subchannel_id', 'review_version'] = b.rest - 'review_version'), 2,
   'todo lo demás queda igual: verificación, volanteras, lote, notas, autores, updated_at/updated_by');
 select is((select (a.channel_id, a.subchannel_id)::text from public.org_assignments a join ids i on i.id = a.id
   where i.name = 'control'), (select (llamadas, pedidos)::text from k), 'otro subcanal del mismo canal no se toca');

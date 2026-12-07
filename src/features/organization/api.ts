@@ -62,6 +62,9 @@ export type Assignment = {
   share_verified_by_name: string | null
   share_verified_at: string | null
   notes: string | null
+  result_notes: string | null
+  result_notes_by: string | null
+  result_notes_by_name: string | null
   lead_id: string | null
   lead: string | null
   /** Puede cambiar meta, persona, horario, catálogo o lugar (límite por fecha, FR-029). */
@@ -151,7 +154,7 @@ const INVALID_DETAIL: Record<string, string> = {
   name: 'El nombre tiene que tener entre 2 y 80 caracteres.',
   inactive_subchannel: 'Ese subcanal existe pero está desactivado. Pide a Sistemas que lo reactive.',
   result: 'El resultado tiene que ser un número entre 0 y 9999.',
-  notes: 'Las observaciones admiten hasta 300 caracteres.',
+  notes: 'El texto admite hasta 300 caracteres.',
   range: 'Elige un rango de hasta 31 días.',
   day: 'Elige otro día.',
   place: 'El lugar admite hasta 200 caracteres.',
@@ -249,14 +252,14 @@ export const setAssignmentResult = (v: {
   result: number | null
   share_result: number | null
   done: boolean | null
-  notes: string
+  result_notes: string
 }) =>
   rpc<null>('org_report_result', {
     p_id: v.id,
     p_result: v.result,
     p_share_result: v.share_result,
     p_done: v.done,
-    p_notes: v.notes,
+    p_notes: v.result_notes,
   })
 /** Agrega el subcanal que falta (o devuelve el existente con el mismo nombre). */
 export const addSubchannel = (v: { branch: number; channel: number; name: string }) =>
