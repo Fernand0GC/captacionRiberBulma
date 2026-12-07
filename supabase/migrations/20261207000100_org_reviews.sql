@@ -1,0 +1,2 @@
+-- Spec 049: visto, observaciones y respuestas en la Planificación (org_assignment_reviews y review_version).
+-- La programa Codex según specs/049-visto-observaciones/spec.md.
