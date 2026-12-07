@@ -3,6 +3,7 @@ export type RpcErrorCode =
   | 'schedule_overlap'
   | 'outing_overlap'
   | 'shift_order'
+  | 'shift_time'
   | 'day_closed'
   | 'duplicate_assignment'
   | 'forbidden'
@@ -19,6 +20,7 @@ const MESSAGES: Record<RpcErrorCode, string> = {
     'Esta persona ya tiene una tarea que se cruza en ese horario. Usa el mismo horario para sumarla o elige otro.',
   outing_overlap: 'Se cruza con otra salida de esta volantera ese día.',
   day_closed: DAY_CLOSED_MESSAGE,
+  shift_time: 'La hora no corresponde al turno. Revisa la hora (formato 24 h).',
   shift_order: 'Primero va el reporte de la mañana y después el de la tarde.',
   duplicate_assignment:
     'Ya existe una asignación igual para esta persona (mismo turno, horario, canal y subcanal). Cambia el horario o el subcanal.',

@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { fitsShift, shiftTimeIssue, timesForShift } from '@/lib/time24'
+import { Time24Field } from '@/ui/Time24Field'
 import { useQueryClient } from '@tanstack/react-query'
 import { isFreelanceChannel } from '@/features/capture/freelance'
 import { digits, NUMERIC_INPUT } from '@/lib/numeric'
@@ -65,8 +67,6 @@ type Goals = { goal: string; share_goal: string }
 /** Error del formulario y el campo al que hay que llevar la vista (spec 007, FR-007): su `data-field`. */
 type FormError = { message: string; field?: string }
 
-const timeCls =
-  'min-h-12 w-full rounded-2xl border border-ink/15 bg-white px-3 text-lg outline-none focus:border-gold focus:ring-4 focus:ring-gold/20'
 const asText = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n))
 
 /**
@@ -104,8 +104,11 @@ export function AssignmentDialog({
     strategy_id: assignment ? String(assignment.strategy_id) : '',
     channel_id: assignment ? String(assignment.channel_id) : '',
     subchannel_id: assignment?.subchannel_id ? String(assignment.subchannel_id) : '',
-    start_time: assignment?.start_time ?? task?.start_time ?? '',
-    end_time: assignment?.end_time ?? task?.end_time ?? '',
+    ...timesForShift(
+      assignment?.shift ?? shift,
+      assignment?.start_time ?? task?.start_time ?? '',
+      assignment?.end_time ?? task?.end_time ?? '',
+    ),
     place: assignment?.place ?? '',
     goal: asText(assignment?.goal),
     share_goal: asText(assignment?.share_goal),
@@ -213,7 +216,7 @@ export function AssignmentDialog({
 
   /** Propone el horario del subcanal para el turno, salvo que la persona ya escribió las horas. */
   const withTimes = (next: Form, subId: string | number | undefined): Form => {
-    if (timesTouched) return next
+    if (timesTouched) return { ...next, ...timesForShift(next.shift, next.start_time, next.end_time) }
     const t = suggestedTimes(
       cat?.subchannels.find((x) => String(x.id) === String(subId ?? '')),
       next.shift,
@@ -632,35 +635,39 @@ export function AssignmentDialog({
           )
         )}
         <div className="grid grid-cols-2 gap-2" data-field="times">
-          <label className="flex flex-col gap-1 text-sm font-semibold text-ink/70">
-            <span>
-              Hora inicio<span className="text-gold-dark"> *</span>
-            </span>
-            <input
-              type="time"
-              value={v.start_time}
-              onChange={(e) => {
-                setTimesTouched(true)
-                setV((s) => ({ ...s, start_time: e.target.value }))
-              }}
-              className={timeCls}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-semibold text-ink/70">
-            <span>
-              Hora fin<span className="text-gold-dark"> *</span>
-            </span>
-            <input
-              type="time"
-              value={v.end_time}
-              onChange={(e) => {
-                setTimesTouched(true)
-                setV((s) => ({ ...s, end_time: e.target.value }))
-              }}
-              className={timeCls}
-            />
-          </label>
+          <Time24Field
+            label="Hora inicio"
+            value={v.start_time}
+            shift={v.shift}
+            required
+            onChange={(value) => {
+              setTimesTouched(true)
+              setV((s) => ({ ...s, start_time: value }))
+            }}
+          />
+          <Time24Field
+            label="Hora fin"
+            value={v.end_time}
+            shift={v.shift}
+            part="end"
+            required
+            onChange={(value) => {
+              setTimesTouched(true)
+              setV((s) => ({ ...s, end_time: value }))
+            }}
+          />
         </div>
+        {assignment &&
+          (!v.start_time || !fitsShift(v.shift, v.start_time)) &&
+          shiftTimeIssue(assignment.shift, assignment.start_time, assignment.end_time) && (
+            <p
+              role="alert"
+              data-testid="shift-time-issue"
+              className="rounded-xl bg-amber-50 p-2 text-sm text-amber-900"
+            >
+              {shiftTimeIssue(assignment.shift, assignment.start_time, assignment.end_time)}
+            </p>
+          )}
         {!editing && picked.length > 1 && (
           <p className="-mt-2 text-sm text-ink/55">
             El horario es el mismo para todos los subcanales marcados.

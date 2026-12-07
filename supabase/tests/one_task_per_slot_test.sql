@@ -67,7 +67,8 @@ select lives_ok(format($$ insert into ids select 'c1', public.org_save(%L) $$,
 select lives_ok(format($$ insert into ids select 'a2', public.org_save(%L) $$, pg_temp.c('creacion')),
   'H1.3: mismo horario con otro canal se suma a la tarea');
 select throws_ok(format($$ select public.org_save(%L) $$,
-  pg_temp.p(jsonb_build_object('shift', 'afternoon', 'subchannel_id', (select convenio from k)))),
+  pg_temp.p(jsonb_build_object('shift', 'afternoon', 'start_time', '12:00', 'end_time', '13:00',
+    'subchannel_id', (select convenio from k)))),
   'P0001', 'schedule_overlap', 'H1.4: mismo inicio y fin con otro turno se cruza');
 select lives_ok(format($$ select public.org_save(%L) $$,
   pg_temp.c('creacion', '{"start_time": "10:00", "end_time": "11:00", "profile_id": "00000000-0000-4000-8000-000000000005"}')),

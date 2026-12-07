@@ -277,9 +277,11 @@ describe('ajustes de ventas (007)', () => {
     expect(sameSlot(row({ subchannel_id: null }), row({ subchannel_id: null }))).toBe(true)
   })
 
-  it('clashLabel: subcanal (o canal) y horario de la otra asignación', () => {
-    expect(clashLabel(row({ start_time: '16:20', end_time: '19:00' }))).toBe('Activaciones en barrios (16:20–19:00)')
-    expect(clashLabel(row({ subchannel: null }))).toBe('Activación (10:00–12:00)')
+  it('clashLabel: subcanal (o canal), turno y horario de la otra asignación (tarea 054, C7)', () => {
+    expect(clashLabel(row({ shift: 'afternoon', start_time: '16:20', end_time: '19:00' }))).toBe(
+      'Activaciones en barrios (tarde, 16:20–19:00)',
+    )
+    expect(clashLabel(row({ subchannel: null }))).toBe('Activación (mañana, 10:00–12:00)')
   })
 
   it('goalsText: junta las dos metas o null', () => {

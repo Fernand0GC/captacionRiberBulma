@@ -1,3 +1,4 @@
+import { Time24Field } from '@/ui/Time24Field'
 import { useState } from 'react'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
@@ -70,14 +71,8 @@ export function ActivityDialog({
               <option value="afternoon">Tarde</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm font-semibold text-ink/70">
-            Desde
-            <input type="time" value={v.start_time} onChange={(e) => set('start_time')(e.target.value)} className={timeCls} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-semibold text-ink/70">
-            Hasta
-            <input type="time" value={v.end_time} onChange={(e) => set('end_time')(e.target.value)} className={timeCls} />
-          </label>
+          <Time24Field label="Desde" part="start" value={v.start_time} onChange={set('start_time')} />
+          <Time24Field label="Hasta" part="end" value={v.end_time} onChange={set('end_time')} />
         </div>
         <Field label="Estrategia / área">
           {(id) => (

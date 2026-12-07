@@ -69,11 +69,11 @@ export function sameSlot(a: Placed, b: Placed): boolean {
   )
 }
 
-/** «Llamadas a clientes de pedidos (16:20–19:00)»: para encontrar la otra asignación del aviso de cruce (FR-008). */
+/** «Llamadas a clientes de pedidos (tarde, 16:20–19:00)»: para encontrar la otra asignación del aviso de cruce (FR-008). */
 export function clashLabel(
-  o: Pick<Assignment, 'channel' | 'subchannel' | 'start_time' | 'end_time'>,
+  o: Pick<Assignment, 'channel' | 'subchannel' | 'shift' | 'start_time' | 'end_time'>,
 ): string {
-  return `${o.subchannel ?? o.channel} (${o.start_time ?? ''}–${o.end_time ?? ''})`
+  return `${o.subchannel ?? o.channel} (${o.shift === 'morning' ? 'mañana' : 'tarde'}, ${o.start_time?.slice(0, 5) ?? ''}–${o.end_time?.slice(0, 5) ?? ''})`
 }
 
 /** Columnas por las que se filtra (FR-022). La fecha se filtra con el rango. */

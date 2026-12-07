@@ -1,3 +1,4 @@
+import { Time24Field } from '@/ui/Time24Field'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { digits, NUMERIC_INPUT } from '@/lib/numeric'
@@ -90,14 +91,14 @@ function Row({
       <input aria-label="Nombre" value={d.name} placeholder="Nombre nuevo…" onChange={(e) => set('name', e.target.value)} className={`${inputCls} min-w-48 flex-1`} />
       <input aria-label="Orden" {...NUMERIC_INPUT} value={d.sort} onChange={(e) => set('sort', digits(e.target.value))} className={`${inputCls} w-16`} />
       {withTimes && (
-        <span className="flex flex-wrap items-center gap-1 text-xs text-ink/60">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-ink/60">
           Mañana
-          <input aria-label="Mañana inicio" type="time" value={hhmm(d.morning_start)} onChange={(e) => set('morning_start', e.target.value)} className={inputCls} />
-          <input aria-label="Mañana fin" type="time" value={hhmm(d.morning_end)} onChange={(e) => set('morning_end', e.target.value)} className={inputCls} />
+          <Time24Field label="Mañana inicio" shift="morning" part="start" value={hhmm(d.morning_start)} onChange={(value) => set('morning_start', value)} />
+          <Time24Field label="Mañana fin" shift="morning" part="end" value={hhmm(d.morning_end)} onChange={(value) => set('morning_end', value)} />
           Tarde
-          <input aria-label="Tarde inicio" type="time" value={hhmm(d.afternoon_start)} onChange={(e) => set('afternoon_start', e.target.value)} className={inputCls} />
-          <input aria-label="Tarde fin" type="time" value={hhmm(d.afternoon_end)} onChange={(e) => set('afternoon_end', e.target.value)} className={inputCls} />
-        </span>
+          <Time24Field label="Tarde inicio" shift="afternoon" part="start" value={hhmm(d.afternoon_start)} onChange={(value) => set('afternoon_start', value)} />
+          <Time24Field label="Tarde fin" shift="afternoon" part="end" value={hhmm(d.afternoon_end)} onChange={(value) => set('afternoon_end', value)} />
+        </div>
       )}
       {flags.map((f) => (
         <label key={f.key} className="flex items-center gap-1 text-sm">
