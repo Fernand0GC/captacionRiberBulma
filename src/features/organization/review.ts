@@ -35,6 +35,16 @@ export type ReviewFilter = 'observed' | 'unseen' | 'changed'
 export function mySeenState(s: ReviewSummary): 'none' | 'current' | 'stale' {
   return s.my_version === null ? 'none' : s.my_version < s.version ? 'stale' : 'current'
 }
+export function eyeAction(s: ReviewSummary | undefined): 'sign' | 'list' {
+  return s?.can_sign && mySeenState(s) !== 'current' ? 'sign' : 'list'
+}
+export function eyeLabel(s: ReviewSummary | undefined): string {
+  if (!s?.can_sign) return 'Quiénes la vieron'
+  return eyeAction(s) === 'sign' ? 'Dar visto' : 'Visto por ti'
+}
+export function messageLabel(s: ReviewSummary | undefined): string {
+  return `Observaciones (${s?.observations ?? 0})`
+}
 export function pendingForGroup(rows: { id: string }[], summaries: Map<string, ReviewSummary>) {
   return rows.flatMap(({ id }) => {
     const s = summaries.get(id)

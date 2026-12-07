@@ -172,7 +172,7 @@ Decisión de Codex: el arreglo desactiva solo el disparador `org_assignments_rev
 
 ## Nota para Fer
 
-- Archivos: `src/features/organization/{ResultDialog,AssignmentDialog,OrganizationPage}.tsx`, `api.ts`, `logic.ts`,
+- Archivos: `src/features/organization/{ResultDialog,AssignmentDialog,OrganizationPage,ReviewPanel}.tsx`, `api.ts`, `logic.ts`, `review.ts`,
   `exportOrganization.ts`.
 - Migración `20261207000200_result_notes.sql` (después de la 049): columnas `result_notes` y `result_notes_by`;
   reemplaza `org_report_result`, las dos `org_set_result`, `org_list` y `org_review_version`; crea
@@ -182,3 +182,4 @@ Decisión de Codex: el arreglo desactiva solo el disparador `org_assignments_rev
   «Indicaciones» y el comentario aparece bajo el resultado.
 - Volver atrás de los datos: `update org_assignments a set notes = b.notes, result_notes = null, result_notes_by = null
   from org_notes_backup_050 b where b.assignment_id = a.id;` y restaurar las funciones de la 039/049.
+- Va en el mismo despliegue el ajuste de la 049 (botones 👁 y 💬 separados; solo pantalla, ver la spec 049).

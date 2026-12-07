@@ -3,7 +3,7 @@ import { uuidv7 } from '@/lib/uuidv7'
 import { laPazDate } from '@/lib/dates'
 import { Button } from '@/ui/Button'
 import { useToast } from '@/ui/Toast'
-import { mySeenState, pendingForGroup, threadView, type ReviewSummary } from './review'
+import { eyeAction, eyeLabel, messageLabel, mySeenState, pendingForGroup, threadView, type ReviewSummary } from './review'
 import { reviewReply, reviewSign, reviewSignMany, useRefreshReviews, useReviewThread } from './reviewApi'
 
 function when(iso: string) {
@@ -15,19 +15,87 @@ function when(iso: string) {
     : `${new Intl.DateTimeFormat('es-BO', { timeZone: 'America/La_Paz', day: '2-digit', month: '2-digit', year: 'numeric' }).format(date)} ${time}`
 }
 
-export function ReviewToggle({ summary, open, onClick }: {
-  summary: ReviewSummary | undefined; open: boolean; onClick: () => void
+function SeenList({ id, summary }: { id: string; summary: ReviewSummary | undefined }) {
+  const thread = useReviewThread(id)
+  const seen = threadView(thread.data ?? [], summary?.version ?? 0).seen
+  return (
+    <div data-testid="review-seen-list" className="mt-2 space-y-2 rounded-xl bg-sand p-3 text-sm text-ink [overflow-wrap:anywhere]">
+      <h3 className="font-semibold">Quiénes la vieron</h3>
+      {thread.isPending ? <p>Cargando revisión…</p> : thread.isError ? (
+        <p role="alert" className="text-rb-red">{thread.error.message}</p>
+      ) : seen.length ? seen.map((s) => (
+        <p key={s.author_id}>
+          {s.author_name} · {when(s.at)}
+          {s.stale && <span className="text-amber-700"> · Antes del último cambio</span>}
+        </p>
+      )) : <p>Nadie la vio todavía</p>}
+    </div>
+  )
+}
+
+export function ReviewButtons({ id, summary, open, onClick }: {
+  id: string; summary: ReviewSummary | undefined; open: boolean; onClick: () => void
 }) {
   const state = summary ? mySeenState(summary) : 'none'
+  const [seenOpen, setSeenOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const eye = useRef<HTMLButtonElement>(null)
+  const refresh = useRefreshReviews()
+  const toast = useToast()
+  useEffect(() => {
+    if (!seenOpen) return
+    function outside(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setSeenOpen(false)
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setSeenOpen(false)
+        eye.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [seenOpen])
+  async function onEye() {
+    if (busy) return
+    if (seenOpen) { setSeenOpen(false); return }
+    if (eyeAction(summary) === 'list') { setSeenOpen(true); return }
+    if (!summary) return
+    setBusy(true)
+    try {
+      await reviewSign(id, summary.version, uuidv7(), null)
+      toast('Visto registrado', 'success')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      try { await refresh() } finally { setBusy(false) }
+    }
+  }
   return (
-    <button
-      type="button" data-testid="review-toggle" aria-label="Revisión" aria-expanded={open}
-      onClick={onClick} className="min-h-9 whitespace-nowrap rounded-xl px-2 text-xs ring-1 ring-ink/15"
-    >
-      <span className={state === 'current' ? 'font-semibold text-emerald-700' : state === 'stale' ? 'text-amber-700' : ''}>
-        👁 {summary?.signers ?? 0}
-      </span> · 💬 {summary?.observations ?? 0}
-    </button>
+    <div ref={root} className="min-w-0">
+      <div className="flex items-center gap-1.5">
+        <button
+          ref={eye} type="button" data-testid="review-eye" aria-label={eyeLabel(summary)} aria-expanded={seenOpen}
+          disabled={busy} onClick={() => void onEye()}
+          className={`min-h-11 whitespace-nowrap rounded-xl px-2 text-xs ring-1 ring-ink/15 disabled:opacity-50 ${state === 'current' ? 'font-semibold text-emerald-700' : state === 'stale' ? 'text-amber-700' : 'text-ink/60'}`}
+        >
+          👁 {summary?.signers ?? 0}
+        </button>
+        <button
+          type="button" data-testid="review-message" aria-label={messageLabel(summary)} aria-expanded={open}
+          onClick={() => { setSeenOpen(false); onClick() }}
+          className="min-h-11 whitespace-nowrap rounded-xl px-2 text-xs ring-1 ring-ink/15"
+        >
+          💬 {summary?.observations ?? 0}
+        </button>
+      </div>
+      {seenOpen && <SeenList id={id} summary={summary} />}
+    </div>
   )
 }
 
@@ -69,11 +137,14 @@ export function ReviewAll({ rows, summaries }: {
   )
 }
 
-export function ReviewPanel({ id, summary }: { id: string; summary: ReviewSummary | undefined }) {
+export function ReviewPanel({ id, summary, onClose }: {
+  id: string; summary: ReviewSummary | undefined; onClose: () => void
+}) {
   const thread = useReviewThread(id)
   const refresh = useRefreshReviews()
   const toast = useToast()
   const root = useRef<HTMLDivElement>(null)
+  const observation = useRef<HTMLTextAreaElement>(null)
   const request = useRef<{ payload: string; id: string }>()
   const [text, setText] = useState('')
   const [replyTo, setReplyTo] = useState<string | null>(null)
@@ -86,9 +157,13 @@ export function ReviewPanel({ id, summary }: { id: string; summary: ReviewSummar
     if (root.current?.getClientRects().length) root.current.scrollIntoView({ block: 'nearest' })
   }, [])
 
-  async function submit(kind: 'seen' | 'observation' | 'reply') {
+  useEffect(() => {
+    if (observation.current?.getClientRects().length) observation.current.focus()
+  }, [summary?.can_sign])
+
+  async function submit(kind: 'observation' | 'reply') {
     if (!summary) return
-    const value = kind === 'reply' ? reply : kind === 'observation' ? text : null
+    const value = kind === 'reply' ? reply : text
     const payload = JSON.stringify([kind, id, replyTo, value])
     if (request.current?.payload !== payload) request.current = { payload, id: uuidv7() }
     setBusy(true)
@@ -99,8 +174,8 @@ export function ReviewPanel({ id, summary }: { id: string; summary: ReviewSummar
       request.current = undefined
       if (kind === 'observation') setText('')
       if (kind === 'reply') { setReply(''); setReplyTo(null) }
-      toast(kind === 'reply' ? 'Respuesta enviada' : kind === 'observation'
-        ? 'Observación publicada y visto registrado' : 'Visto registrado', 'success')
+      toast(kind === 'reply' ? 'Respuesta enviada' : 'Observación publicada y visto registrado', 'success')
+      onClose()
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -114,13 +189,7 @@ export function ReviewPanel({ id, summary }: { id: string; summary: ReviewSummar
         <p role="alert" className="text-rb-red">{thread.error.message}</p>
       ) : (
         <>
-          <h3 className="font-semibold">{view.seen.length ? 'Quiénes la vieron' : 'Nadie la vio todavía'}</h3>
-          {view.seen.map((s) => (
-            <p key={s.author_id}>
-              {s.author_name} · {when(s.at)}
-              {s.stale && <span className="text-amber-700"> · Antes del último cambio</span>}
-            </p>
-          ))}
+          {!view.observations.length && <p>Sin observaciones todavía</p>}
           {view.observations.map((o) => (
             <div key={o.id} className="space-y-2 border-t border-ink/10 pt-2">
               <p className="font-semibold">{o.author_name} · {when(o.created_at)}</p>
@@ -156,13 +225,10 @@ export function ReviewPanel({ id, summary }: { id: string; summary: ReviewSummar
       )}
       {summary?.can_sign && (
         <div className="space-y-2 border-t border-ink/10 pt-2">
-          <Button disabled={busy || mySeenState(summary) === 'current'} onClick={() => void submit('seen')}>
-            {mySeenState(summary) === 'current' ? 'Visto por ti' : 'Dar visto'}
-          </Button>
           <label className="block">
             Observación
             <textarea
-              value={text} maxLength={300} disabled={busy} onChange={(e) => setText(e.target.value)}
+              ref={observation} value={text} maxLength={300} disabled={busy} onChange={(e) => setText(e.target.value)}
               className="block min-h-20 w-full min-w-0 rounded-xl border border-ink/15 p-2"
             />
           </label>

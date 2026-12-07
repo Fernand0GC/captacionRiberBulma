@@ -18,7 +18,7 @@ import {
   type Assignment,
   type Shift,
 } from './api'
-import { ReviewAll, ReviewPanel, ReviewToggle } from './ReviewPanel'
+import { ReviewAll, ReviewPanel, ReviewButtons } from './ReviewPanel'
 import { matchesReview, type ReviewFilter } from './review'
 import { useReviewSummary } from './reviewApi'
 import { ResultDialog } from './ResultDialog'
@@ -195,11 +195,11 @@ function BatchTag({ info }: { info: { n: number; tone: number } | undefined }) {
 function CompactLine({
   line,
   actions,
-  reviewToggle,
+  reviewButtons,
 }: {
   line: Assignment[]
   actions: (r: Assignment, compact?: boolean) => ReactNode
-  reviewToggle: (r: Assignment) => ReactNode
+  reviewButtons: (r: Assignment) => ReactNode
 }) {
   const r = line[0]!
   const n = line.length
@@ -235,7 +235,7 @@ function CompactLine({
           <td className="px-3 py-2 tabular-nums">{goalsText(x) ?? '—'}</td>
           <td className="px-3 py-2">
             <ResultCell r={x} />
-            <div className="mt-1">{reviewToggle(x)}</div>
+            <div className="mt-1">{reviewButtons(x)}</div>
           </td>
           {i === 0 && (
             <td rowSpan={n} className="break-words px-3 py-2 align-top text-ink/70">
@@ -412,9 +412,9 @@ function OrganizationContent() {
     }
   }
 
-  const reviewToggle = (r: Assignment) => (
-    <ReviewToggle
-      summary={summaries.get(r.id)} open={openReview === r.id}
+  const reviewButtons = (r: Assignment) => (
+    <ReviewButtons
+      id={r.id} summary={summaries.get(r.id)} open={openReview === r.id}
       onClick={() => setOpenReview((current) => current === r.id ? null : r.id)}
     />
   )
@@ -426,7 +426,7 @@ function OrganizationContent() {
       : 'min-h-9 rounded-full px-3 text-sm font-semibold'
     return (
       <div className={`flex gap-1.5 ${compact ? 'flex-nowrap' : 'flex-wrap'}`}>
-        {!compact && reviewToggle(r)}
+        {!compact && reviewButtons(r)}
         {r.can_set_result && (
           <button
             type="button"
@@ -817,17 +817,17 @@ function OrganizationContent() {
                           // Desagrupar solo la carga abierta: ningún rowSpan atraviesa el panel.
                           line.some((r) => r.id === openReview) ? line.map((r) => (
                             <Fragment key={r.id}>
-                              <CompactLine line={[r]} actions={actions} reviewToggle={reviewToggle} />
+                              <CompactLine line={[r]} actions={actions} reviewButtons={reviewButtons} />
                               {r.id === openReview && (
                                 <tr>
                                   <td colSpan={COMPACT_SPAN} className="px-3 pb-3">
-                                    <ReviewPanel id={r.id} summary={summaries.get(r.id)} />
+                                    <ReviewPanel id={r.id} summary={summaries.get(r.id)} onClose={() => setOpenReview(null)} />
                                   </td>
                                 </tr>
                               )}
                             </Fragment>
                           )) : (
-                            <CompactLine key={line[0]!.id} line={line} actions={actions} reviewToggle={reviewToggle} />
+                            <CompactLine key={line[0]!.id} line={line} actions={actions} reviewButtons={reviewButtons} />
                           )
                         ))}
                       </Fragment>
@@ -909,7 +909,7 @@ function OrganizationContent() {
                         <p className="mt-1 break-words text-xs text-ink/50">{registeredBy(r)}</p>
                       )}
                       <div className="mt-2">{actions(r)}</div>
-                      {openReview === r.id && <ReviewPanel id={r.id} summary={summaries.get(r.id)} />}
+                      {openReview === r.id && <ReviewPanel id={r.id} summary={summaries.get(r.id)} onClose={() => setOpenReview(null)} />}
                     </li>
                   ))}
                 </ul>

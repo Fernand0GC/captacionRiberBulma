@@ -269,3 +269,13 @@ Decisión de Codex: los datos de revisión se validan con funciones de tipo prop
   public.org_review_thread(uuid), public.org_review_inbox(); alter table public.org_assignments drop column
   review_version;` y revertir el commit.
 - Riesgo nuevo: cualquier `update` de `org_assignments` pasa por el disparador (barato: solo compara columnas).
+
+## Ajuste 2026-12-07 · Botones 👁 y 💬 separados (pedido de Maya)
+
+- 👁 (`review-eye`): si puede firmar y no tiene visto vigente, **un toque registra el visto** sin abrir nada; con visto
+  vigente, o si no puede firmar (auxiliar, asignación propia), abre la cajita «Quiénes la vieron».
+- 💬 (`review-message`): panel solo de observaciones (hilo, respuestas, cuadro con el foco); **se cierra al publicar o
+  enviar con éxito**; con error no se cierra y conserva el texto. Sale del panel «Dar visto» y «Quiénes la vieron».
+- Sin cambios de base. Lógica pura `eyeAction`, `eyeLabel`, `messageLabel` (`tests/unit/reviewButtons.test.ts`).
+- Evidencia: Vitest 708/708, tsc/eslint/build 0, navegador 34/34 (enc, aux, sup; 360 px y escritorio). Sale junto con
+  la spec 050.
