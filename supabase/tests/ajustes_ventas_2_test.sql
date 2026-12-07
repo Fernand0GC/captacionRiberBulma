@@ -89,7 +89,9 @@ select ok(pg_temp.row_of(pg_temp.id_of('notes')) ->> 'notes' is null, 'notes vac
 select throws_ok(format($$ select public.org_save(%L) $$, pg_temp.act(jsonb_build_object('notes', repeat('x', 301)))),
   'P0001', 'invalid_input', 'más de 300 caracteres rechazado');
 select public.org_set_result(pg_temp.id_of('notes'), 10, 'Desde resultado', null);
-select is(pg_temp.row_of(pg_temp.id_of('notes')) ->> 'notes', 'Desde resultado', '«Resultado» la sigue pudiendo cambiar');
+-- Spec 050: «Resultado» escribe el comentario (result_notes), no las indicaciones (notes).
+select ok(pg_temp.row_of(pg_temp.id_of('notes')) ->> 'result_notes' = 'Desde resultado'
+  and pg_temp.row_of(pg_temp.id_of('notes')) ->> 'notes' is null, '«Resultado» escribe el comentario, no las indicaciones (spec 050)');
 
 -- Volanteras (FR-008 a FR-010) ---------------------------------------------------------------------------
 -- 011: horario propio (12:00–13:00) para no quedar igual a 'notes'.

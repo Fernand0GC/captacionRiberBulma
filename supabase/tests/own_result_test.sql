@@ -86,7 +86,8 @@ select is(pg_temp.listed('mine', 'can_set_result'), 'true', 'RF-04: org_list abr
 select is(pg_temp.listed('mine_past', 'can_set_result'), 'false', 'RF-04: no en su tarea de ayer');
 select is(pg_temp.report('mine', '12', 'null', quote_literal('  llamé a 30  ')), 'ok', 'H1.1: el auxiliar registra 12 captados');
 select is((pg_temp.row('mine')).result::int, 12, 'H1.1: el resultado queda guardado');
-select is((pg_temp.row('mine')).notes, 'llamé a 30', 'H1.1: observaciones recortadas');
+-- Spec 050: el comentario del resultado va a result_notes (antes notes).
+select is((pg_temp.row('mine')).result_notes, 'llamé a 30', 'H1.1: comentario recortado (spec 050: result_notes)');
 select is((pg_temp.row('mine')).result_by, '00000000-0000-4000-8000-000000000004'::uuid, 'RF-02: queda quién registró');
 select ok((pg_temp.row('mine')).result_at is not null, 'RF-02: y cuándo');
 select is(pg_temp.report('mine', '14'), 'ok', 'H1.1: el auxiliar puede cambiar lo que él mismo registró');

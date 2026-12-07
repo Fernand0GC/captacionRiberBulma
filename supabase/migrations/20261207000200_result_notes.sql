@@ -1,0 +1,2 @@
+-- Spec 050: indicaciones (notes) y comentario del resultado (result_notes) por separado; arreglo de datos.
+-- La programa Codex según specs/050-indicaciones-comentario/spec.md.
