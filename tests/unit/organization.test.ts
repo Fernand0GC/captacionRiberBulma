@@ -300,7 +300,8 @@ describe('ajustes de ventas (007)', () => {
     expect(b[0]!.people.map((p) => `${p.person}:${p.count}:${p.lines.length}`)).toEqual(['Ana:2:2', 'Luis:1:1'])
   })
 
-  it('groupRows: una carga con igual horario va en una fila; si se editó la hora de una, aparte', () => {
+  // Spec 051 (RF-06): lo que agrupa es el horario (la tarea), no la carga. Antes: [2, 1, 1] por batch_id.
+  it('groupRows: el mismo horario va en una fila aunque venga de otra carga; otro horario, aparte', () => {
     const rows = [
       row({ batch_id: 'b1', subchannel_id: 1, subchannel: 'Comentarios Facebook' }),
       row({ batch_id: 'b1', subchannel_id: 2, subchannel: 'Comentarios TikTok' }),
@@ -308,7 +309,7 @@ describe('ajustes de ventas (007)', () => {
       row({ batch_id: null, subchannel_id: 1 }),
     ]
     const lines = groupRows(rows)[0]!.people[0]!.lines
-    expect(lines.map((l) => l.length)).toEqual([2, 1, 1])
+    expect(lines.map((l) => l.length)).toEqual([1, 3])
     expect(groupRows(rows)[0]!.people[0]!.count).toBe(4)
   })
 

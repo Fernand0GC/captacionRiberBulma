@@ -1,0 +1,1 @@
+-- Spec 051: una tarea por horario. La escribe Codex (ver specs/051-una-tarea-por-horario/spec.md).
