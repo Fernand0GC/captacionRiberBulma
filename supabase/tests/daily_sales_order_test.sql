@@ -29,7 +29,7 @@ select throws_ok($$ select public.daily_sales_save_full_day(5::smallint, (select
 select lives_ok($$ select public.daily_sales_save_full_day(5::smallint, (select today from k), '{"phones_credit":3,"appliances_cash":2}') $$,
   'H7.2: carga el día completo de una vez');
 select is(coalesce(nullif(public.daily_sales_get(5::smallint, (select today from k)) #> '{shifts,afternoon}', 'null'::jsonb), '{}') - 'created_by_name' - 'created_at'
-            - 'updated_by_name' - 'updated_at' - 'units',
+            - 'updated_by_name' - 'updated_at' - 'units' - 'channels',
           '{"total":0,"full_day":true}'::jsonb, 'H7.2: la tarde queda en 0 y marcada día completo');
 select is((public.daily_sales_get(5::smallint, (select today from k)) #>> '{shifts,morning,full_day}')::boolean, true, 'RF-14: la mañana también');
 select is((public.daily_sales_get(5::smallint, (select today from k)) #>> '{shifts,morning,total}')::int, 5, 'H7.2: la mañana con lo escrito');

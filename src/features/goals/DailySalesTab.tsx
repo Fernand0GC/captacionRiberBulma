@@ -1,3 +1,4 @@
+import { channelTotals, type ChannelOption } from './channelSplit'
 import { useState } from 'react'
 import { Card, SERIES } from '@/features/dashboard/charts'
 import { laPazDate } from '@/lib/dates'
@@ -19,18 +20,28 @@ import {
 import { SalesDialog } from './SalesDialog'
 import { inputCls } from './styles'
 
-function ShiftCard({ shift, saved, canEdit, onCorrect }: {
+function ShiftCard({
+  shift,
+  saved,
+  canEdit,
+  options,
+  onCorrect,
+}: {
   shift: Shift
   saved: DailySalesShift | null
+  options: ChannelOption[]
   canEdit: boolean
   onCorrect: () => void
 }) {
   const report = saved ? shiftReport(shift, saved.units) : null
+  const channels = saved ? channelTotals([saved.units], [saved.channels], options) : null
   return (
     <Card title={shift === 'morning' ? 'Mañana' : 'Tarde'} className="min-w-0">
       {report ? (
         <>
-          <p className="text-xl font-bold tabular-nums text-ink">{report.title}: {report.total}</p>
+          <p className="text-xl font-bold tabular-nums text-ink">
+            {report.title}: {report.total}
+          </p>
           {shift === 'afternoon' && saved?.full_day ? (
             <p className="text-sm text-ink/70">Incluida en la mañana (día completo)</p>
           ) : (
@@ -41,12 +52,29 @@ function ShiftCard({ shift, saved, canEdit, onCorrect }: {
                   <span className="shrink-0 tabular-nums">{row.value}</span>
                 </p>
               ))}
+              {!!channels?.rows.length && (
+                <>
+                  <p className="font-semibold">POR MEDIO:</p>
+                  {channels.rows.map((row) => (
+                    <p key={row.id}>
+                      {row.name.toUpperCase()}: {row.units}
+                    </p>
+                  ))}
+                  {channels.unknown > 0 && <p>SIN IDENTIFICAR: {channels.unknown}</p>}
+                </>
+              )}
             </div>
           )}
           <p className="text-xs text-ink/60">{auditText(saved)}</p>
-          {canEdit && <Button variant="secondary" onClick={onCorrect}>Corregir</Button>}
+          {canEdit && (
+            <Button variant="secondary" onClick={onCorrect}>
+              Corregir
+            </Button>
+          )}
         </>
-      ) : <p className="text-sm text-ink/60">Sin cargar</p>}
+      ) : (
+        <p className="text-sm text-ink/60">Sin cargar</p>
+      )}
     </Card>
   )
 }
@@ -65,11 +93,7 @@ function TotalsTable({ lines }: { lines: Record<SalesLine, { credit: number; cas
               { heading: 'Contado', width: 'w-16 text-right' },
               { heading: 'Total', width: 'w-14 text-right' },
             ].map(({ heading, width }) => (
-              <th
-                key={heading}
-                scope="col"
-                className={`py-2 pr-2 font-semibold ${width}`}
-              >
+              <th key={heading} scope="col" className={`py-2 pr-2 font-semibold ${width}`}>
                 {heading}
               </th>
             ))}
@@ -102,7 +126,12 @@ function TotalsTable({ lines }: { lines: Record<SalesLine, { credit: number; cas
   )
 }
 
-export function DailySalesTab({ branch, branchName, day, setDay }: {
+export function DailySalesTab({
+  branch,
+  branchName,
+  day,
+  setDay,
+}: {
   branch: number
   branchName: string
   day: string
@@ -115,6 +144,12 @@ export function DailySalesTab({ branch, branchName, day, setDay }: {
   const next = data ? nextShift(data.shifts) : null
   const totals = dayTotals(data?.shifts.morning?.units ?? null, data?.shifts.afternoon?.units ?? null)
 
+  const shifts = Object.values(data?.shifts ?? {}).filter((s): s is DailySalesShift => s !== null)
+  const channels = channelTotals(
+    shifts.map((s) => s.units),
+    shifts.map((s) => s.channels),
+    data?.channel_options ?? [],
+  )
   const progress = goalProgress(data?.day_goal ?? null, totals.total)
 
   return (
@@ -158,6 +193,7 @@ export function DailySalesTab({ branch, branchName, day, setDay }: {
               <ShiftCard
                 key={`${branch}|${day}|${shift}`}
                 shift={shift}
+                options={data.channel_options}
                 saved={data.shifts[shift]}
                 canEdit={data.can_edit && !sales.isError}
                 onCorrect={() => setDialogShift(shift)}
@@ -172,12 +208,22 @@ export function DailySalesTab({ branch, branchName, day, setDay }: {
               day={day}
               shift={dialogShift}
               saved={data.shifts[dialogShift]}
+              options={data.channel_options}
               removable={removableShift(data.shifts) === dialogShift}
               onClose={() => setDialogShift(null)}
             />
           )}
           <Card title="Total del día" className="min-w-0">
             <TotalsTable lines={totals.lines} />
+            <div className="text-sm text-ink">
+              <p className="font-semibold">Por medio</p>
+              {channels.rows.map((row) => (
+                <p key={row.id}>
+                  {row.name}: {row.units}
+                </p>
+              ))}
+              <p>Sin identificar: {channels.unknown}</p>
+            </div>
             <p className="text-sm tabular-nums text-ink/70">
               Mañana {totals.morning} · Tarde {totals.afternoon}
             </p>
@@ -199,14 +245,21 @@ export function DailySalesTab({ branch, branchName, day, setDay }: {
                 >
                   <div
                     className="h-2.5 rounded-full"
-                    style={{ width: `${Math.min(100, progress.pct)}%`, background: progress.remaining === 0 ? '#15803d' : SERIES }}
+                    style={{
+                      width: `${Math.min(100, progress.pct)}%`,
+                      background: progress.remaining === 0 ? '#15803d' : SERIES,
+                    }}
                   />
                 </div>
-                <p className={`text-xs tabular-nums ${progress.remaining === 0 ? 'text-emerald-700' : 'text-ink/45'}`}>
+                <p
+                  className={`text-xs tabular-nums ${progress.remaining === 0 ? 'text-emerald-700' : 'text-ink/45'}`}
+                >
                   {progress.over > 0 ? `Superada por ${progress.over}` : `Faltan ${progress.remaining}`}
                 </p>
               </>
-            ) : <p className="text-sm text-ink/45">Sin meta del día</p>}
+            ) : (
+              <p className="text-sm text-ink/45">Sin meta del día</p>
+            )}
           </Card>
           <Card title="Acumulado del mes" subtitle="Desde el día 1 hasta el día elegido" className="min-w-0">
             <TotalsTable lines={data.month} />

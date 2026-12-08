@@ -1,7 +1,11 @@
 # Especificación: Metas · Ventas del día por medio de captación
 
 **Rama**: `feat/057-venta-medio-captacion` (worktree `RB-union/worktrees/captacion-057`, sale de `origin/main` dca512e) ·
-**Creada**: 2026-12-08 · **Estado**: En curso.
+**Creada**: 2026-12-08 · **Estado**: Implementada en local (2026-12-08), sin push. Evidencia: pgTAP
+`daily_sales_channels_test.sql` 40/40 y las 5 suites de ventas anteriores en verde (los 8 archivos que fallan en la batería
+completa no tocan ventas y fallan por datos locales del catálogo); Vitest 791/791; `tsc` y lint OK; QA en navegador 36/36
+(encargada, supervisor con día completo, 360 px); ensayo de producción con rollback: precheck 8/8 OK, poscheck 8/8 OK.
+Cambio de contrato: `daily_sales_order_test.sql` H7.2 compara el turno entero y ahora ignora la clave nueva `channels`.
 
 **Origen**: pedido del usuario (2026-12-08): «seguir como está pero agregarle al meter la venta que diga por qué medio de
 captación se hizo esa venta». Se compararon 6 formas en un prototipo
@@ -195,3 +199,17 @@ Celulares crédito, el mismo modal le pregunta de dónde salieron esas 8. Lo que
 - Que la lista de 13 medios les alcance y que «Clientes del sistema» y «Tienda» se entiendan.
 - Que el orden «más usados por la sucursal» les sirva, o si prefieren un orden fijo.
 - Cuánto queda en «Sin identificar» después de 2 semanas: si es mucho, revisar con ellas por qué.
+
+## Nota para Fer (producción)
+
+- **Archivos del equipo tocados**: `src/features/goals/` (`SalesDialog.tsx`, `DailySalesTab.tsx`, `api.ts`, nuevos
+  `ChannelSplitPanel.tsx` y `channelSplit.ts`), `src/lib/errors.ts`.
+- **Migración**: `20261208000300_daily_sales_channels.sql` (va después de `20261208000200_call_list` de la 056; no depende
+  de ella). En RB-union: `precheck-057-produccion.sql` (todo OK) → `migraciones-057-produccion.sql` (con registro en
+  `schema_migrations`) → `poscheck-057-produccion.sql` (todo OK). Después, el push a `main` (Vercel).
+- **Orden importa**: la app nueva llama a `daily_sales_save` con `p_channels`; si se publica la app antes que la
+  migración, guardar ventas falla. Primero la migración. La app vieja sigue funcionando con la base nueva (`default null`).
+- **Variables de entorno**: ninguna.
+- **Volver atrás**: `drop table public.daily_sales_channels;`, borrar las funciones de 5 y 4 parámetros y recrear las de
+  la 041 desde `specs/057-venta-medio-captacion/codex/vigentes.sql`; luego revertir el commit de la app.
+- **Riesgos**: ninguno de permisos nuevo (mismas reglas que la 041; la tabla solo por RPC).

@@ -10,10 +10,15 @@ select (now() at time zone 'America/La_Paz')::date as today,
        (now() at time zone 'America/La_Paz')::date - 40 as old_day;
 grant select on k to authenticated;
 
-create function pg_temp.split(p_branch int, p_day date, p_shift text) returns bigint language sql as $$
+-- Lectura directa de la tabla (sin políticas) desde cualquier sesión de la prueba.
+create function pg_temp.split(p_branch int, p_day date, p_shift text) returns bigint language sql security definer as $$
   select coalesce(sum(units), 0) from public.daily_sales_channels
   where branch_id = p_branch and day = p_day and shift = p_shift
 $$;
+create function pg_temp.nrows(p_branch int, p_day date) returns int language sql security definer as $$
+  select count(*)::int from public.daily_sales_channels where branch_id = p_branch and day = p_day
+$$;
+grant execute on function pg_temp.split(int, date, text), pg_temp.nrows(int, date) to authenticated;
 
 delete from public.daily_sales where branch_id in (5, 7) and day in ((select today from k), (select yesterday from k), (select old_day from k));
 
@@ -40,7 +45,7 @@ select lives_ok($$ select public.daily_sales_save(5::smallint, (select today fro
   '{"phones_credit":8,"appliances_credit":10}', '{"phones_credit":{"5":3,"13":4},"appliances_credit":{"13":2,"1":0}}') $$,
   'H3.1: guarda cantidades y reparto juntos');
 select tests.logout();
-select is((select count(*)::int from public.daily_sales_channels where branch_id = 5 and day = (select today from k)), 3,
+select is(pg_temp.nrows(5, (select today from k)), 3,
   'RF-5701: solo se guardan valores mayores que 0');
 select is(pg_temp.split(5, (select today from k), 'morning'), 9::bigint, 'RF-5701: suma del reparto de la mañana');
 
@@ -86,7 +91,7 @@ select throws_ok($$ select public.daily_sales_save(5::smallint, (select today fr
 -- RF-5702: p_channels no nulo reemplaza todo el reparto del turno.
 select lives_ok($$ select public.daily_sales_save(5::smallint, (select today from k), 'morning',
   '{"phones_credit":6,"appliances_credit":10}', '{"phones_credit":{"5":6}}') $$, 'RF-5702: reemplaza el reparto');
-select is((select count(*)::int from public.daily_sales_channels where branch_id = 5 and day = (select today from k)), 1,
+select is(pg_temp.nrows(5, (select today from k)), 1,
   'RF-5702: las casillas que no vienen quedan sin reparto');
 
 -- Medio inactivo ya guardado en esa casilla: se acepta (RF-5704) y aparece en channel_options (RF-5705).

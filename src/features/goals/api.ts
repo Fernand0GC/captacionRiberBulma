@@ -1,3 +1,4 @@
+import { cleanSplit, type ChannelOption, type ChannelSplit } from './channelSplit'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
@@ -92,6 +93,7 @@ export function useGoalMutation<V>(fn: string, toArgs: (v: V) => Record<string, 
 
 export type SalesShift = Shift
 export type DailySalesShift = {
+  channels: ChannelSplit
   full_day: boolean
   units: SalesUnits
   total: number
@@ -101,6 +103,7 @@ export type DailySalesShift = {
   updated_at: string
 }
 export type DailySales = {
+  channel_options: ChannelOption[]
   day_goal: number | null
   day: string
   branch_id: number
@@ -117,19 +120,24 @@ export function useDailySales(branch: number, day: string) {
 }
 
 export function useSaveDailySales(branch: number, day: string) {
-  return useGoalMutation<{ shift: SalesShift; units: SalesUnits | null }>('daily_sales_save', (v) => ({
-    p_branch: branch,
-    p_day: day,
-    p_shift: v.shift,
-    p_units: v.units,
-  }))
+  return useGoalMutation<{ shift: SalesShift; units: SalesUnits | null; channels: ChannelSplit }>(
+    'daily_sales_save',
+    (v) => ({
+      p_branch: branch,
+      p_day: day,
+      p_shift: v.shift,
+      p_units: v.units,
+      p_channels: v.units ? cleanSplit(v.units, v.channels) : null,
+    }),
+  )
 }
 
 export function useSaveFullDaySales(branch: number, day: string) {
-  return useGoalMutation<SalesUnits>('daily_sales_save_full_day', (units) => ({
+  return useGoalMutation<{ units: SalesUnits; channels: ChannelSplit }>('daily_sales_save_full_day', (v) => ({
     p_branch: branch,
     p_day: day,
-    p_units: units,
+    p_units: v.units,
+    p_channels: cleanSplit(v.units, v.channels),
   }))
 }
 
