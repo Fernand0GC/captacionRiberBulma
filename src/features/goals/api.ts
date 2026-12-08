@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
+import type { OverviewBranch } from './overview'
 import type { SalesLine, SalesUnits, Shift } from './sales'
 
 export type GoalKey = 'captures' | 'contacts' | 'potential' | 'sales'
@@ -130,4 +131,14 @@ export function useSaveFullDaySales(branch: number, day: string) {
     p_day: day,
     p_units: units,
   }))
+}
+
+export type DailySalesOverview = { day: string; branches: OverviewBranch[] }
+
+export function useDailySalesOverview(day: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['goals', 'daily-sales-overview', day],
+    enabled,
+    queryFn: () => rpc<DailySalesOverview>('daily_sales_overview', { p_day: day }),
+  })
 }

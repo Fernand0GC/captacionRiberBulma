@@ -1,6 +1,6 @@
 # Especificación: Metas · Ventas del día de todas las sucursales
 
-**Rama**: `feat/055-metas-todas-sucursales` · **Creada**: 2026-12-08 · **Estado**: En curso.
+**Rama**: `feat/055-metas-todas-sucursales` · **Creada**: 2026-12-08 · **Estado**: Implementada 2026-12-08 (local, sin push). Evidencia: pgTAP `daily_sales_overview_test.sql` 25/25 y las 4 suites de ventas anteriores en verde; Vitest 763/763; tsc y lint 0 errores; QA navegador 43/43 + filtro desde el título (gerente, Sistemas, jefe de ventas, encargada, supervisor, 360 px).
 
 **Origen**: pedido del usuario (gerencia) el 2026-12-08: en Metas hay que elegir una sucursal y no se pueden ver
 todas a la vez. Diseño aprobado: https://claude.ai/artifact/V2H3mofcaqTNrUE41zp76d (artboard 1 «Ventas del día con
@@ -115,8 +115,8 @@ Hoy tienen que abrir sucursal por sucursal.
   `parseOverviewFilters`.
 - **RF-5503**: `useDailySalesOverview(day, enabled)` en `api.ts`, clave `['goals', 'daily-sales-overview', day]`
   (la invalida `useGoalMutation`, que invalida `['goals']`).
-- **RF-5504**: `useBranchScope` expone `allowAll` también para el jefe de ventas en Ventas del día y la etiqueta
-  `allLabel` («Todas las sucursales» / «Todas mis sucursales»). Mensuales mantiene su regla (D6).
+- **RF-5504**: `useBranchScope` expone `salesAll` también para el jefe de ventas en Ventas del día y la etiqueta
+  `allLabel` («Todas las sucursales» / «Todas mis sucursales»). `allowAll` y `fallback` conservan su comportamiento; Mensuales mantiene su regla (D6).
 - **RF-5505**: Pantalla según H1–H5. A 360 px la tabla se desplaza dentro de su caja y la página no desborda.
 
 ## Criterios de éxito
@@ -135,3 +135,15 @@ Hoy tienen que abrir sucursal por sucursal.
 ## Por validar con gerencia
 
 - Si prefieren que las sucursales sin cargar salgan primero por defecto.
+
+## Nota para Fer
+
+- Migración nueva: `supabase/migrations/20261208000100_daily_sales_overview.sql` (solo crea
+  `public.daily_sales_overview(date)`; no toca tablas). Aplicar sola, sin `db push` (historial con huecos).
+- Archivos compartidos tocados: `src/app/router.tsx` (búsqueda `q`/`estado`/`orden` en `/metas`),
+  `src/features/auth/useBranchScope.ts` (`salesAll`, `allLabel`; lo demás igual).
+- Sin variables de entorno nuevas.
+- Verificar: `select jsonb_array_length(public.daily_sales_overview(null) -> 'branches')` como gerente; en la app,
+  Metas abre con «Todas las sucursales».
+- Volver atrás: revertir el commit y `drop function public.daily_sales_overview(date);`.
+- Riesgo: ninguno nuevo de escritura; la función es solo lectura y filtra con `manages_branch`.

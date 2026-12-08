@@ -102,9 +102,13 @@ function TotalsTable({ lines }: { lines: Record<SalesLine, { credit: number; cas
   )
 }
 
-export function DailySalesTab({ branch, branchName }: { branch: number; branchName: string }) {
+export function DailySalesTab({ branch, branchName, day, setDay }: {
+  branch: number
+  branchName: string
+  day: string
+  setDay: (day: string) => void
+}) {
   const today = laPazDate(new Date())
-  const [day, setDay] = useState(today)
   const [dialogShift, setDialogShift] = useState<Shift | null>(null)
   const sales = useDailySales(branch, day)
   const data = sales.data

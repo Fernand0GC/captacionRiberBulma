@@ -22,6 +22,7 @@ import {
   type GoalSet,
 } from './api'
 import { GoalProgress } from './GoalProgress'
+import { AllBranchesSalesTab } from './AllBranchesSalesTab'
 import { DailySalesTab } from './DailySalesTab'
 import { canSetSalesGoals, SALES_LINE_LABEL, SALES_LINE_NAME, SALES_LINES } from './sales'
 import { inputCls } from './styles'
@@ -478,11 +479,16 @@ export function GoalsPage() {
   const scope = useBranchScope()
   const isGlobal = scope.canPick
   const branches = useBranches()
-  const [branchSel, setBranchSel] = useState<number | undefined>(undefined)
-  const branch = isGlobal ? (branchSel ?? scope.fallback) : (profile?.branch_id ?? undefined)
+  const [branchSel, setBranchSel] = useState<number | 'all'>('all')
+  const [day, setDay] = useState(() => laPazDate(new Date()))
   const [tab, setTab] = useState<'sales' | 'daily' | 'monthly'>('sales')
   const isSupervisor = profile?.role === 'field_supervisor'
   const activeTab = isSupervisor ? 'sales' : tab
+  const branch = isGlobal
+    ? branchSel === 'all'
+      ? activeTab === 'monthly' ? scope.fallback : undefined
+      : branchSel
+    : (profile?.branch_id ?? undefined)
   const tabs = [
     { v: 'sales' as const, label: 'Ventas del día' },
     ...(!isSupervisor
@@ -495,21 +501,24 @@ export function GoalsPage() {
   const branchName = branches.data?.find((b) => b.id === branch)?.name
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6">
+    <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6">
       <PageTitle
         title="Metas"
-        subtitle={branchName ?? (isGlobal ? 'Elige una sucursal' : undefined)}
+        subtitle={branchName ?? (isGlobal ? scope.allLabel : undefined)}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {isGlobal && (
               <select
                 aria-label="Sucursal"
                 value={branch ?? ''}
-                onChange={(e) => setBranchSel(e.target.value ? Number(e.target.value) : undefined)}
-                className="min-h-10 rounded-full border border-ink/15 bg-white px-3 text-sm"
+                onChange={(e) => setBranchSel(e.target.value ? Number(e.target.value) : 'all')}
+                className="min-h-10 max-w-full rounded-full border border-ink/15 bg-white px-3 text-sm"
               >
-                {scope.allowAll && (
-                  <option value="">{tab === 'monthly' ? 'Todas las sucursales' : 'Elegir sucursal…'}</option>
+                {(activeTab !== 'monthly' || scope.allowAll) && (
+                  <option value="">
+                    {activeTab === 'sales' ? scope.allLabel
+                      : activeTab === 'monthly' ? 'Todas las sucursales' : 'Elegir sucursal…'}
+                  </option>
                 )}
                 {scope.options?.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -563,7 +572,15 @@ export function GoalsPage() {
       <div id="goals-panel" role="tabpanel" aria-labelledby={`goals-tab-${activeTab}`} className="min-w-0">
         {activeTab === 'sales' ? (
           branch ? (
-            <DailySalesTab key={branch} branch={branch} branchName={branchName ?? 'Sucursal'} />
+            <DailySalesTab
+              key={branch}
+              branch={branch}
+              branchName={branchName ?? 'Sucursal'}
+              day={day}
+              setDay={setDay}
+            />
+          ) : scope.salesAll ? (
+            <AllBranchesSalesTab day={day} setDay={setDay} onBranch={setBranchSel} />
           ) : (
             <p className="rounded-3xl bg-white p-8 text-center text-ink/50 ring-1 ring-ink/5">
               Elige una sucursal para ver y cargar sus ventas del día.

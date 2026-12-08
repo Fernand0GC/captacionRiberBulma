@@ -246,6 +246,11 @@ const alertsRoute = createRoute({
 const goalsRoute = createRoute({
   getParentRoute: () => goalsLayout,
   path: '/metas',
+  validateSearch: (search: Record<string, unknown>): { q?: string; estado?: string; orden?: string } => ({
+    q: typeof search.q === 'string' ? search.q : undefined,
+    estado: typeof search.estado === 'string' ? search.estado : undefined,
+    orden: typeof search.orden === 'string' ? search.orden : undefined,
+  }),
   component: lazyRouteComponent(() => import('@/features/goals/GoalsPage'), 'GoalsPage'),
 })
 

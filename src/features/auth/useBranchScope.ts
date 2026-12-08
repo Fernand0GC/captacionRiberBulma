@@ -21,6 +21,9 @@ export function useBranchScope() {
     canPick: global || multi,
     /** Puede ver todas a la vez (opción "Todas las sucursales"). */
     allowAll: global,
+    /** Todas a la vez solo en Ventas del día, también para el jefe. */
+    salesAll: global || multi,
+    allLabel: multi ? ('Todas mis sucursales' as const) : ('Todas las sucursales' as const),
     options,
     /** Sucursal que se usa si no eligió ninguna (jefe: la primera de las suyas). */
     fallback: multi ? options?.[0]?.id : undefined,
