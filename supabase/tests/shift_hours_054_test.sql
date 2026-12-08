@@ -1,5 +1,8 @@
 begin;
 select plan(20);
+-- Spec 056 (D7): sin la marca «lista de llamadas», Llamadas pide la meta como antes; la transacción se deshace.
+update public.org_channels set uses_call_list = false;
+update public.org_subchannels set uses_call_list = false;
 
 -- Tarea 054 · La hora de inicio corresponde al turno: mañana 05:00–17:59, tarde desde las 12:00.
 -- Red de seguridad en org_upsert (org_save y org_save_many) para quien guarde con la app vieja (a. m./p. m.).

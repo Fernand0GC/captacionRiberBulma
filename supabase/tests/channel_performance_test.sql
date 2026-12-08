@@ -1,5 +1,8 @@
 begin;
 select plan(24);
+-- Spec 056 (D7): sin la marca «lista de llamadas», Llamadas pide la meta como antes; la transacción se deshace.
+update public.org_channels set uses_call_list = false;
+update public.org_subchannels set uses_call_list = false;
 
 -- Spec 043: rendimiento por canal (channel_performance). Escenario calculable a mano en Verdolago (sucursal 5).
 -- Usuarios del seed: 2 gerente, 3 enc.verdolago (5), 4 aux.verdolago (5), 5 sup.verdolago (5), 6 vol.verdolago (5).

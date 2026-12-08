@@ -1,5 +1,8 @@
 begin;
 select plan(21);
+-- Spec 056 (D7): sin la marca «lista de llamadas», Llamadas pide la meta como antes; la transacción se deshace.
+update public.org_channels set uses_call_list = false;
+update public.org_subchannels set uses_call_list = false;
 
 -- Spec 032: cierre del día. Obs. 7: resultados solo el mismo día (salvo jefas para arriba o permiso replan_past).
 -- Obs. 8: no crear ni copiar asignaciones de un día nuevo si el último día trabajado tiene resultados pendientes.

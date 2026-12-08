@@ -1,5 +1,8 @@
 begin;
 select plan(66);
+-- Spec 056 (D7): sin la marca «lista de llamadas», Llamadas pide la meta como antes; la transacción se deshace.
+update public.org_channels set uses_call_list = false;
+update public.org_subchannels set uses_call_list = false;
 
 -- Spec 049: visto, observaciones y respuestas en la Planificación (org_assignment_reviews), con versión de revisión
 -- (review_version) que hace caducar el visto. Modelo: tarea_revision de Seguimiento.

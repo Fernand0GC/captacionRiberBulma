@@ -1,0 +1,1 @@
+-- Spec 056: llamadas con clientes en la lista, llamadas hechas y efectivas (specs/056-llamadas-lista-efectivas).

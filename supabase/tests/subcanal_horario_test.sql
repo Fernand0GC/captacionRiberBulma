@@ -1,5 +1,8 @@
 begin;
 select plan(10);
+-- Spec 056 (D7): sin la marca «lista de llamadas», Llamadas pide la meta como antes; la transacción se deshace.
+update public.org_channels set uses_call_list = false;
+update public.org_subchannels set uses_call_list = false;
 -- Spec 053: esta prueba usa a la encargada y al supervisor como planificadores; con «Planificar», todo como antes.
 insert into public.profile_permissions (profile_id, permission) values
   ('00000000-0000-4000-8000-000000000003', 'plan'), ('00000000-0000-4000-8000-000000000005', 'plan'),

@@ -1,5 +1,8 @@
 begin;
 select plan(13);
+-- Spec 056 (D7): sin la marca «lista de llamadas», Llamadas pide la meta como antes; la transacción se deshace.
+update public.org_channels set uses_call_list = false;
+update public.org_subchannels set uses_call_list = false;
 
 -- Catálogo inicial de la planilla de ventas
 select is((select count(*)::int from public.org_strategies), 2, '2 estrategias');

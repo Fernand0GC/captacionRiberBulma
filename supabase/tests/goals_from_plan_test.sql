@@ -1,5 +1,8 @@
 begin;
 select plan(11);
+-- Spec 056 (D7): sin la marca «lista de llamadas», Llamadas pide la meta como antes; la transacción se deshace.
+update public.org_channels set uses_call_list = false;
+update public.org_subchannels set uses_call_list = false;
 
 -- Spec 034: la meta de Captaciones del día sale de la Planificación; se agrega Compartidas.
 -- Usuarios del seed: 2 gerente. Sucursales 5 (Verdolago) y 7 (Trinidad), vaciadas dentro de la transacción.

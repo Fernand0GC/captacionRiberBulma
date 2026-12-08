@@ -1,5 +1,8 @@
 begin;
 select plan(9);
+-- Spec 056 (D7): sin la marca «lista de llamadas», Llamadas pide la meta como antes; la transacción se deshace.
+update public.org_channels set uses_call_list = false;
+update public.org_subchannels set uses_call_list = false;
 
 -- Spec 037: el avance de Captaciones sale de los Captados de la Planificación y hay desglose por canal.
 -- Usuario del seed: 2 gerente. Sucursales 5 (con Planificación) y 7 (sin), vaciadas dentro de la transacción.

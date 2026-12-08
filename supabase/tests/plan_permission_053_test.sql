@@ -1,5 +1,8 @@
 begin;
 select plan(48);
+-- Spec 056 (D7): sin la marca «lista de llamadas», Llamadas pide la meta como antes; la transacción se deshace.
+update public.org_channels set uses_call_list = false;
+update public.org_subchannels set uses_call_list = false;
 
 -- Spec 053 · Planificación solo para gerentes. Crear, editar, copiar y quitar tareas: jefe de ventas, gerente y
 -- Sistemas, o la encargada / el supervisor con el permiso por persona «plan» (Planificar), solo en su sucursal.

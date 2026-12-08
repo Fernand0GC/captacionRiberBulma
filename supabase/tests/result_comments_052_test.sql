@@ -1,5 +1,8 @@
 begin;
 select plan(13);
+-- Spec 056 (D7): sin la marca «lista de llamadas», Llamadas pide la meta como antes; la transacción se deshace.
+update public.org_channels set uses_call_list = false;
+update public.org_subchannels set uses_call_list = false;
 
 -- Tarea 052: lo escrito desde «Resultado» (la fila de audit_log trae también columnas del resultado) es comentario,
 -- sea quien sea el autor. Usuarios: 3 enc.verdolago, 4 aux.verdolago (persona de las asignaciones), 5 sup.verdolago.
