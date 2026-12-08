@@ -8,9 +8,9 @@ import { useToast } from '@/ui/Toast'
 import { saveCatalogItem, useOrgCatalog, useProfileNames, type CatalogLevel, type Channel, type Subchannel } from './api'
 
 type Item = { id?: number; name: string; sort: number; active: boolean }
-type Flag = 'in_calendar' | 'uses_place' | 'uses_goal' | 'uses_share_goal' | 'uses_flyers' | 'uses_freelancers'
+type Flag = 'uses_call_list' | 'in_calendar' | 'uses_place' | 'uses_goal' | 'uses_share_goal' | 'uses_flyers' | 'uses_freelancers'
 /** Valor de una marca que todavía no existe en el elemento (fila nueva). */
-const FLAG_DEFAULT: Record<Flag, boolean> = { in_calendar: false, uses_place: true, uses_goal: true, uses_share_goal: false, uses_flyers: false, uses_freelancers: false }
+const FLAG_DEFAULT: Record<Flag, boolean> = { uses_call_list: false, in_calendar: false, uses_place: true, uses_goal: true, uses_share_goal: false, uses_flyers: false, uses_freelancers: false }
 type FlagDef = { key: Flag; label: string }
 const PLACE_FLAGS: FlagDef[] = [
   { key: 'uses_place', label: 'Pide ubicación' },
@@ -18,6 +18,7 @@ const PLACE_FLAGS: FlagDef[] = [
 ]
 /** Por subcanal; en el canal valen para asignaciones sin subcanal y como valor inicial de subcanales nuevos (004). */
 const GOAL_FLAGS: FlagDef[] = [
+  { key: 'uses_call_list', label: 'Lista de llamadas' },
   { key: 'uses_goal', label: 'Captación' },
   { key: 'uses_share_goal', label: 'Compartidas' },
 ]
@@ -124,7 +125,7 @@ function Row({
 
 const empty = (sort: number): Draft => ({ name: '', sort, active: true })
 /** Subcanal nuevo: parte con las metas de su canal. */
-const emptySub = (sort: number, c: Channel): Draft => ({ ...empty(sort), uses_goal: c.uses_goal, uses_share_goal: c.uses_share_goal })
+const emptySub = (sort: number, c: Channel): Draft => ({ ...empty(sort), uses_call_list: c.uses_call_list ?? false, uses_goal: c.uses_goal, uses_share_goal: c.uses_share_goal })
 const dmy = (iso: string) => new Date(iso).toLocaleDateString('es-BO', { timeZone: 'America/La_Paz' })
 
 /**

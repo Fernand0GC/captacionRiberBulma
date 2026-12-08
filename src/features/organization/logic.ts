@@ -130,8 +130,8 @@ export function compliance(goal: number | null, result: number | null): number |
   return Math.round((result / goal) * 100)
 }
 
-type Id = number | string | null | undefined
-const same = (a: number, b: Id) => b !== null && b !== undefined && b !== '' && String(a) === String(b)
+export type Id = number | string | null | undefined
+export const same = (a: number, b: Id) => b !== null && b !== undefined && b !== '' && String(a) === String(b)
 
 /** Metas que usa una asignación (spec 004, FR-002). */
 export type GoalFlags = { goal: boolean; share: boolean }

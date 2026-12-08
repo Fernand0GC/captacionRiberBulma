@@ -1,3 +1,4 @@
+import { callGoalError, usesCallList } from './callList'
 import { useRef, useState } from 'react'
 import { fitsShift, shiftTimeIssue, timesForShift } from '@/lib/time24'
 import { Time24Field } from '@/ui/Time24Field'
@@ -53,6 +54,7 @@ type Form = {
   end_time: string
   place: string
   /** Metas cuando no hay subcanal (o al editar). */
+  call_list: string
   goal: string
   share_goal: string
   /** Indicaciones (spec 006): también al crear; en una carga múltiple van a todas. */
@@ -62,7 +64,7 @@ type Form = {
 const NOTES_MAX = 300
 
 /** Metas escritas para cada subcanal marcado. */
-type Goals = { goal: string; share_goal: string }
+type Goals = { call_list: string; goal: string; share_goal: string }
 
 /** Error del formulario y el campo al que hay que llevar la vista (spec 007, FR-007): su `data-field`. */
 type FormError = { message: string; field?: string }
@@ -110,6 +112,7 @@ export function AssignmentDialog({
       assignment?.end_time ?? task?.end_time ?? '',
     ),
     place: assignment?.place ?? '',
+    call_list: asText(assignment?.call_list),
     goal: asText(assignment?.goal),
     share_goal: asText(assignment?.share_goal),
     notes: assignment?.notes ?? '',
@@ -253,7 +256,7 @@ export function AssignmentDialog({
   }
 
   const setGoal = (id: number, k: keyof Goals, value: string) =>
-    setGoals((g) => ({ ...g, [id]: { ...{ goal: '', share_goal: '' }, ...g[id], [k]: value } }))
+    setGoals((g) => ({ ...g, [id]: { ...{ call_list: '', goal: '', share_goal: '' }, ...g[id], [k]: value } }))
 
   async function confirmAdd() {
     if (adding === null || !v.channel_id) return
@@ -323,16 +326,21 @@ export function AssignmentDialog({
    * `field` es el sufijo del campo (`-<subcanal>` en una carga múltiple).
    */
   function readGoals(
-    flags: GoalFlags,
+    flags: GoalFlags & { calls?: boolean },
     g: Goals,
     of = '',
     field = '',
-  ): { goal: number | null; share_goal: number | null } | FormError {
-    const goal = flags.goal ? parseGoal(g.goal, `meta de captación${of}`) : null
+  ): { call_list: number | null; goal: number | null; share_goal: number | null } | FormError {
+    const list = flags.calls && g.call_list.trim() !== '' ? Number(g.call_list) : null
+    if (flags.calls) {
+      const message = callGoalError(list, g.goal.trim() === '' ? null : Number(g.goal))
+      if (message) return { message, field: `${list === null || !Number.isInteger(list) || list < 1 || list > 9999 ? 'call_list' : 'goal'}${field}` }
+    }
+    const goal = flags.calls ? Number(g.goal) : flags.goal ? parseGoal(g.goal, `meta de captación${of}`) : null
     if (typeof goal === 'string') return { message: goal, field: `goal${field}` }
     const share = flags.share ? parseGoal(g.share_goal, `meta de compartidas${of}`) : null
     if (typeof share === 'string') return { message: share, field: `share_goal${field}` }
-    return { goal, share_goal: share }
+    return { call_list: list, goal, share_goal: share }
   }
 
   async function submit() {
@@ -371,7 +379,7 @@ export function AssignmentDialog({
     let one: AssignmentInput | undefined
     const items: { subchannel_id: number; goal: number | null; share_goal: number | null }[] = []
     if (editing || picked.length === 0) {
-      const g = readGoals(show, v)
+      const g = readGoals({ ...show, calls: usesCallList(cat, v.channel_id, editing ? v.subchannel_id : undefined) }, v)
       if ('message' in g) return fail(g.message, g.field)
       one = {
         ...common,
@@ -382,8 +390,8 @@ export function AssignmentDialog({
     } else {
       for (const id of picked) {
         const g = readGoals(
-          goalFlags(cat, v.channel_id, id),
-          goals[id] ?? { goal: '', share_goal: '' },
+          { ...goalFlags(cat, v.channel_id, id), calls: usesCallList(cat, v.channel_id, id) },
+          goals[id] ?? { call_list: '', goal: '', share_goal: '' },
           ` de «${subById(id)?.name ?? ''}»`,
           `-${id}`,
         )
@@ -593,8 +601,9 @@ export function AssignmentDialog({
                 <SubchannelOption
                   key={s.id}
                   sub={s}
+                  error={err}
                   on={picked.includes(s.id)}
-                  goals={goals[s.id] ?? { goal: '', share_goal: '' }}
+                  goals={goals[s.id] ?? { call_list: '', goal: '', share_goal: '' }}
                   fieldSuffix={`-${s.id}`}
                   onToggle={(on) => toggle(s.id, on)}
                   onGoal={(k, x) => setGoal(s.id, k, x)}
@@ -717,7 +726,8 @@ export function AssignmentDialog({
         {/* Con subcanales marcados, las metas van dentro de cada uno; si no, las del canal (o del subcanal al editar). */}
         {(editing || picked.length === 0) && (
           <GoalFields
-            flags={show}
+            error={err}
+            flags={{ ...show, calls: usesCallList(cat, v.channel_id, editing ? v.subchannel_id : undefined) }}
             goals={v}
             fieldSuffix=""
             onGoal={(k, x) => change(k, x)}
@@ -811,28 +821,32 @@ function GoalFields({
   flags,
   goals,
   fieldSuffix,
+  error,
   onGoal,
   noGoalText,
 }: {
-  flags: GoalFlags
+  flags: GoalFlags & { calls?: boolean }
   goals: Goals
   /** Sufijo del `data-field` para llevar la vista al campo con error (`-<subcanal>` en una carga múltiple). */
   fieldSuffix: string
+  error?: FormError
   onGoal: (k: keyof Goals, v: string) => void
   noGoalText: string
 }) {
-  if (!flags.goal && !flags.share)
+  if (!flags.calls && !flags.goal && !flags.share)
     return (
       <p className="text-sm text-ink/55" data-testid="no-goal-note">
         {noGoalText}
       </p>
     )
   const input = (k: keyof Goals, label: string, placeholder: string, required: boolean) => (
-    <Field label={label} required={required} optional={!required}>
-      {(id) => (
+    <Field label={label} required={required} optional={!required} error={error?.field === `${k}${fieldSuffix}` ? error.message : undefined}>
+      {(id, describedBy) => (
         <TextInput
           id={id}
           data-field={`${k}${fieldSuffix}`}
+          aria-describedby={describedBy}
+          invalid={error?.field === `${k}${fieldSuffix}`}
           {...NUMERIC_INPUT}
           value={goals[k]}
           placeholder={placeholder}
@@ -842,8 +856,9 @@ function GoalFields({
     </Field>
   )
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {flags.goal && input('goal', 'Meta de captación (contactos)', 'Ej.: 30', true)}
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {flags.calls && input('call_list', 'Clientes en la lista', 'Ej.: 80', true)}
+      {flags.calls ? input('goal', 'Llamadas efectivas requeridas', 'Ej.: 20', true) : flags.goal && input('goal', 'Meta de captación (contactos)', 'Ej.: 30', true)}
       {flags.share && input('share_goal', 'Meta de compartidas', 'Ej.: 15', true)}
     </div>
   )
@@ -855,6 +870,7 @@ function SubchannelOption({
   on,
   goals,
   fieldSuffix,
+  error,
   onToggle,
   onGoal,
 }: {
@@ -862,6 +878,7 @@ function SubchannelOption({
   on: boolean
   goals: Goals
   fieldSuffix: string
+  error?: FormError
   onToggle: (on: boolean) => void
   onGoal: (k: keyof Goals, v: string) => void
 }) {
@@ -879,7 +896,8 @@ function SubchannelOption({
       {on && (
         <div role="group" aria-label={`Metas de ${sub.name}`} className="mt-2">
           <GoalFields
-            flags={{ goal: sub.uses_goal, share: sub.uses_share_goal }}
+            error={error}
+            flags={{ goal: sub.uses_goal, share: sub.uses_share_goal, calls: sub.uses_call_list }}
             goals={goals}
             fieldSuffix={fieldSuffix}
             onGoal={onGoal}

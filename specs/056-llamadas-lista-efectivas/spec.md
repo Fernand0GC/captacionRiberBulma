@@ -1,6 +1,6 @@
 # Spec 056 · Llamadas: clientes en la lista, llamadas hechas y efectivas
 
-**Rama**: `feat/056-llamadas-lista-efectivas` · **Creada**: 2026-12-08 · **Estado**: en desarrollo (TDD, Codex programa).
+**Rama**: `feat/056-llamadas-lista-efectivas` · **Creada**: 2026-12-08 · **Estado**: Implementada 2026-12-08, sin push (pgTAP 40/40, Vitest 783/783, QA navegador 18/18).
 
 **Origen**: observación de ventas del 2026-12-08 sobre el modal «Nueva asignación»: en las llamadas debe haber un espacio
 para la cantidad de clientes de la lista asignada y la cantidad de llamadas efectivas que se requieren. Decisiones del
@@ -133,3 +133,25 @@ y no tuvo efectividad.
 - Qué cuenta como «llamada efectiva» (contestó / mostró interés / agendó). El sistema solo guarda el número.
 - Si «LLAMADAS DE SISTEMAS» (en «Captación de contactos», solo en producción) también lleva lista: Sistemas lo marca en
   Catálogo.
+
+## Evidencia (2026-12-08)
+
+- `call_list_056_test.sql` 40/40. Batería pgTAP completa: mismos 8 archivos rojos que la línea base de `main`
+  (acomodo_tienda_channel, capture_high_interest, day_close, followup, list_prospects, org_catalog, referrals,
+  volunteer_outings), ninguno nuevo.
+- Vitest 66 archivos / 783 pruebas, `tsc` y lint sin errores.
+- QA en el navegador (jefe.ventas y admin): H1.1, H1.2, H1.4, H2.1, H2.2, H2.5, H3.1 (tabla y celular), H3.2 (Excel),
+  H4.1 y 360 px: 18/18.
+
+## Nota para Fer
+
+- Migración única: `supabase/migrations/20261208000200_call_list.sql` (después de `20261208000100_daily_sales_overview`).
+  Agrega columnas, prende la marca en Tienda › Llamadas y todos sus subcanales, y redefine `org_upsert`,
+  `org_save_many`, `org_copy_day_v2`, `org_list`, `org_add_subchannel`, `org_review_version` y `org_report_result`
+  (ahora con 6 parámetros; la de 5 se borra). Los cuerpos de partida eran idénticos en producción (hash, 2026-12-08).
+- Orden de despliegue: **primero la migración, después la app**. La app nueva manda `p_calls_made`; la base vieja no
+  la conoce.
+- Sin variables de entorno nuevas. Archivos compartidos: solo `src/features/organization/*`.
+- Verificar: Planificación → Tienda › Llamadas pide «Clientes en la lista» y «Llamadas efectivas requeridas».
+- Volver atrás: el comentario «Deshacer:» al inicio de la migración y `codex/vigentes.sql`.
+- Riesgo: las 22 pgTAP viejas con Llamadas apagan la marca al empezar (D7).

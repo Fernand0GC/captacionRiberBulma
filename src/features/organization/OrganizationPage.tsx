@@ -21,6 +21,7 @@ import {
 import { ReviewAll, ReviewPanel, ReviewButtons } from './ReviewPanel'
 import { matchesReview, type ReviewFilter } from './review'
 import { useReviewSummary } from './reviewApi'
+import { callScore, callText, isCallTask } from './callList'
 import { ResultDialog } from './ResultDialog'
 import { StrategySummary, EXECUTION_LABEL, type SummarySelection } from './StrategySummary'
 import {
@@ -114,12 +115,20 @@ function Score({ goal, result, label }: { goal: number | null; result: number | 
   )
 }
 
+/** Las compartidas conservan su meta también en una tarea con lista. */
+function assignmentGoals(r: Assignment): string | null {
+  if (!isCallTask(r)) return goalsText(r)
+  return [callText(r), r.share_goal === null ? null : `Comp ${r.share_goal}`].filter(Boolean).join(' · ') || null
+}
+
 /** Captación y compartidas por separado, cada una con su cumplimiento (FR-007 de la 004). */
 function ResultCell({ r, showRegisteredBy = true }: { r: Assignment; showRegisteredBy?: boolean }) {
   const comment = resultComment(r)
   const state = resultState(r)
   const missingRecord = state === 'pending' && executionStatus(r, laPazDate(new Date())) === 'not_done'
   const by = registeredBy(r)
+  const calls = isCallTask(r)
+  const score = calls ? callScore(r) : null
   const share = r.uses_share_goal || r.share_goal !== null || r.share_result !== null
   const capture = r.uses_goal || r.goal !== null || r.result !== null || !share
   return (
@@ -133,7 +142,12 @@ function ResultCell({ r, showRegisteredBy = true }: { r: Assignment; showRegiste
       {state === 'not_done' && <span className="font-semibold text-rb-red">No hecho</span>}
       {state === 'score' && (
         <>
-          {capture && <Score goal={r.goal} result={r.result} label={share ? 'Captados' : undefined} />}
+          {calls ? (
+            score && <span className="block">
+              <span className="block">{score.effective}</span>
+              <span className="block text-xs text-ink/55">{score.made}</span>
+            </span>
+          ) : capture && <Score goal={r.goal} result={r.result} label={share ? 'Captados' : undefined} />}
           {share && <Score goal={r.share_goal} result={r.share_result} label="Compartidas" />}
         </>
       )}
@@ -204,7 +218,7 @@ function CompactLine({
             </td>
             <td className="break-words px-3 py-2 font-semibold">{r.subchannel ?? '—'}</td>
             <td className="break-words px-3 py-2">{r.place ?? '—'}</td>
-            <td className="px-3 py-2 tabular-nums">{goalsText(r) ?? '—'}</td>
+            <td className="px-3 py-2 tabular-nums">{assignmentGoals(r) ?? '—'}</td>
             <td className="px-3 py-2">
               <ResultCell r={r} />
               <div className="mt-1">{reviewButtons(r)}</div>
@@ -942,7 +956,7 @@ function OrganizationContent() {
                             <p className="text-sm text-ink/60">
                               {[
                                 r.place,
-                                goalsText(r),
+                                assignmentGoals(r),
                                 branchIds.length > 1 && r.branch,
                                 r.lead && `Gerente: ${r.lead}`,
                               ]

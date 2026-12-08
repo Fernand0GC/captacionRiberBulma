@@ -1,3 +1,4 @@
+import { callResultError, isCallTask } from './callList'
 import { useState } from 'react'
 import { digits, NUMERIC_INPUT } from '@/lib/numeric'
 import { Button } from '@/ui/Button'
@@ -25,6 +26,8 @@ const parseResult = (raw: string): number | null | undefined => {
 export function ResultDialog({ assignment: a, onClose }: { assignment: Assignment; onClose: () => void }) {
   const toast = useToast()
   const save = useOrgMutation(setAssignmentResult)
+  const calls = isCallTask(a)
+  const [made, setMade] = useState(asText(a.calls_made ?? null))
   const [result, setResult] = useState(asText(a.result))
   const [shareResult, setShareResult] = useState(asText(a.share_result))
   const [done, setDone] = useState(a.done)
@@ -33,14 +36,20 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
   const [err, setErr] = useState<string>()
 
   async function submit() {
-    const n = showCapture ? parseResult(result) : a.result
+    const n = calls || showCapture ? parseResult(result) : a.result
     const sn = showShare ? parseResult(shareResult) : a.share_result
-    if (n === undefined) return setErr('Los captados tienen que ser un número entero entre 0 y 9999.')
+    if (n === undefined) return setErr(calls ? 'Las llamadas efectivas tienen que ser un número entero entre 0 y 9999.' : 'Los captados tienen que ser un número entero entre 0 y 9999.')
+    const mn = calls ? parseResult(made) : null
+    if (mn === undefined) return setErr('Las llamadas hechas tienen que ser un número entero entre 0 y 9999.')
+    if (calls) {
+      const message = callResultError(a.call_list ?? null, mn, n)
+      if (message) return setErr(message)
+    }
     if (sn === undefined) return setErr('Las compartidas tienen que ser un número entero entre 0 y 9999.')
     // Se avisa y no se recorta: lo escrito queda en el campo para que la persona lo acorte.
     if (notes.trim().length > NOTES_MAX) return setErr(`El comentario admite hasta ${NOTES_MAX} caracteres.`)
     try {
-      await save.mutateAsync({ id: a.id, result: n, share_result: sn, done: showDone ? done : a.done, result_notes: notes })
+      await save.mutateAsync({ id: a.id, calls_made: mn, result: n, share_result: sn, done: showDone ? done : a.done, result_notes: notes })
       toast('✓ Resultado guardado', 'success')
       onClose()
     } catch (e) {
@@ -56,9 +65,9 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
       title="Resultado"
       description={`${a.person} · ${a.channel}${a.subchannel ? ` · ${a.subchannel}` : ''}`}
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto">
         {a.notes && <p className="text-sm text-ink/70">Indicaciones: {a.notes}</p>}
-        {showDone && (
+        {showDone && !calls && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-semibold text-ink/80">¿Se hizo?</legend>
             <div className="flex flex-wrap gap-2">
@@ -79,7 +88,8 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
             </div>
           </fieldset>
         )}
-        {showCapture && <ResultField label="Captados" goal={a.goal} value={result} onChange={setResult} />}
+        {calls && <ResultField label="Llamadas hechas" goal={a.call_list ?? null} hint={`Lista: ${a.call_list ?? '—'}`} value={made} onChange={setMade} />}
+        {(calls || showCapture) && <ResultField label={calls ? 'Llamadas efectivas' : 'Captados'} goal={a.goal} value={result} onChange={setResult} />}
         {showShare && <ResultField label="Compartidas" goal={a.share_goal} value={shareResult} onChange={setShareResult} />}
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink/80">
           <span>
@@ -113,17 +123,19 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
 
 function ResultField({
   label,
+  hint,
   goal,
   value,
   onChange,
 }: {
   label: string
+  hint?: string
   goal: number | null
   value: string
   onChange: (v: string) => void
 }) {
   return (
-    <Field label={label} hint={goal !== null ? `Meta: ${goal}` : 'Sin meta'}>
+    <Field label={label} hint={hint ?? (goal !== null ? `Meta: ${goal}` : 'Sin meta')}>
       {(id, describedBy) => (
         <TextInput
           id={id}

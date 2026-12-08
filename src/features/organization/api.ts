@@ -28,8 +28,10 @@ export type Assignment = {
   subchannel: string | null
   place: string | null
   /** Meta de captación (contactos). */
+  call_list?: number | null
   goal: number | null
   /** Resultado de captación. null = sin resultado (distinto de 0). */
+  calls_made?: number | null
   result: number | null
   share_goal: number | null
   /** Resultado de compartidas. null = sin resultado. */
@@ -45,6 +47,7 @@ export type Assignment = {
   /** Igual en las asignaciones creadas en una misma carga múltiple (spec 004). */
   batch_id: string | null
   /** Marcas efectivas vigentes del subcanal (o del canal si no hay subcanal). */
+  uses_call_list?: boolean
   uses_goal: boolean
   uses_share_goal: boolean
   /** El canal pide volanteras que acompañan (spec 006). */
@@ -91,6 +94,7 @@ export type Channel = {
   name: string
   sort: number
   active: boolean
+  uses_call_list?: boolean
   uses_goal: boolean
   uses_share_goal: boolean
   /** Pide «Volanteras que van» (spec 006). */
@@ -105,6 +109,7 @@ export type Subchannel = {
   sort: number
   active: boolean
   /** Pide meta de captación (contactos). */
+  uses_call_list?: boolean
   uses_goal: boolean
   /** Pide meta de compartidas. */
   uses_share_goal: boolean
@@ -133,6 +138,7 @@ export type AssignmentInput = {
   channel_id: number
   subchannel_id: number | null
   place: string
+  call_list?: number | null
   goal: number | null
   share_goal: number | null
   /** Hasta 300 caracteres; vacío = sin observaciones. */
@@ -145,7 +151,8 @@ export type AssignmentInput = {
 /** Una carga con varios subcanales: datos comunes + metas de cada subcanal (org_save_many). */
 export type AssignmentBatchInput = Omit<AssignmentInput, 'id' | 'subchannel_id' | 'goal' | 'share_goal'> & {
   /** Vacío = una asignación solo con el canal, con las metas de goal/share_goal. */
-  items: { subchannel_id: number; goal: number | null; share_goal: number | null }[]
+  items: { call_list?: number | null; subchannel_id: number; goal: number | null; share_goal: number | null }[]
+  call_list?: number | null
   goal: number | null
   share_goal: number | null
 }
@@ -155,6 +162,11 @@ const INVALID_DETAIL: Record<string, string> = {
   profile: 'La persona tiene que estar activa y ser de esta sucursal.',
   catalog: 'Elige un canal y un subcanal que correspondan a la estrategia (y que estén activos).',
   time: 'La hora de fin tiene que ser después de la de inicio.',
+  call_list: 'Escribe cuántos clientes tiene la lista.',
+  goal_over_list: 'Las llamadas efectivas requeridas no pueden superar los clientes de la lista.',
+  calls_made: 'Escribe las llamadas hechas y las efectivas.',
+  calls_over_list: 'Las llamadas hechas no pueden superar los clientes de la lista.',
+  result_over_calls: 'Las llamadas efectivas no pueden superar las llamadas hechas.',
   goal: 'Escribe la meta de captación: un número entre 0 y 9999.',
   share_goal: 'Escribe la meta de compartidas: un número entre 0 y 9999.',
   share_result: 'Las compartidas tienen que ser un número entre 0 y 9999.',
@@ -257,6 +269,7 @@ export const saveAssignments = (p: AssignmentBatchInput) => rpc<string[]>('org_s
 /** spec 039: registra números y estado con los permisos de la persona y del encargado. */
 export const setAssignmentResult = (v: {
   id: string
+  calls_made?: number | null
   result: number | null
   share_result: number | null
   done: boolean | null
@@ -265,6 +278,7 @@ export const setAssignmentResult = (v: {
   rpc<null>('org_report_result', {
     p_id: v.id,
     p_result: v.result,
+    p_calls_made: v.calls_made ?? null,
     p_share_result: v.share_result,
     p_done: v.done,
     p_notes: v.result_notes,
