@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venta por medio: decisiones</title>
+<meta name="claude:search" content="Prototipo interactivo del modal de carga de ventas del día: al escribir la cantidad vendida de una línea se abre una ventana para repartirla por medio de captación. Incluye análisis de experiencia de usuario, contador de ventanas y toques, y decisiones con opción recomendada para copiar. Es una hoja de decisiones de producto con maqueta funcional.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: hoja de decisiones de producto con prototipo que se usa de verdad
+   IDEA el modal real de Metas › Ventas del día, con la ventana nueva funcionando
+   PICTURE el modal «Ventas de la mañana · Santa Cruz» editable, con su ventana de medios
+   COLOUR los de la app de Captación: carbón, crema, dorado para lo nuevo, rojo RB para errores
+   TYPE Manrope 800 títulos + Manrope texto
+   LAYOUT laptop: banda carbón con prototipo a la izquierda y lo que pasó + análisis a la derecha; teléfono: apilado */
+:root{color-scheme:light dark;--bg:light-dark(#fafaf8,#121214);--ink:light-dark(#0b0b0c,#f1eee4);--soft:light-dark(#5a574f,#b9b4a6);--line:light-dark(#e4dfd2,#2e2e33);--card:light-dark(#ffffff,#1b1b1e);--sand:light-dark(#f1eee4,#232327);--gold:#c9a227;--goldd:light-dark(#8a6e12,#e6c567);--red:light-dark(#c4151d,#ff5a61);--ok:light-dark(#1f7a4a,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{background:#161618;color:#f1eee4}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:800;text-wrap:balance;max-width:20em}
+.lead{font-size:17px;color:#d6d1c3;max-width:46em;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:minmax(0,470px) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px;font-size:14px}
+.seg{display:flex;gap:0;border:1px solid #3a3a40;border-radius:8px;overflow:hidden}
+.seg span{padding:0 10px;align-self:center;color:#b9b4a6}
+.seg button{font:inherit;font-size:14px;font-weight:600;background:none;border:0;border-left:1px solid #3a3a40;color:#d6d1c3;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:#161618}
+.modal{position:relative;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 18px 40px rgb(0 0 0/.35);overflow:hidden;min-height:520px}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.mh strong{font-size:17px}.mh span{color:var(--soft);font-size:14px}
+.x{font:inherit;font-size:20px;line-height:1;background:none;border:0;color:var(--soft);width:36px;height:36px;border-radius:8px;cursor:pointer}
+.mb{padding:14px 18px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 4px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--soft);font-size:13px}
+td.n{text-align:right;font-weight:800;white-space:nowrap;padding-top:14px}
+.cell input{width:100%;max-width:5.2em;font:inherit;font-size:16px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);text-align:right}
+.cell input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chipb{display:block;font:inherit;font-size:13px;line-height:1.3;text-align:left;background:none;border:0;padding:4px 0 0;color:var(--soft);cursor:pointer;max-width:12em}
+.chipb.miss{color:var(--goldd);font-weight:700}
+.chipb.done{color:var(--ok)}
+.tot{display:flex;justify-content:space-between;font-weight:800;padding:10px 0 4px}
+.medsum{font-size:14px;color:var(--soft)}
+.mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.btn{font:inherit;font-weight:700;border-radius:8px;padding:10px 16px;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:#161618;color:#fff;border-color:#161618}
+:root[data-theme=dark] .btn.pri{background:var(--gold);color:#161618;border-color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.pri{background:var(--gold);color:#161618;border-color:var(--gold)}}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.toast{margin:0 18px 14px;font-size:14px;border-radius:8px;padding:8px 12px;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.toast.bad{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.back{position:absolute;inset:0;background:rgb(0 0 0/.45);display:flex;align-items:center;justify-content:center;padding:14px}
+.sheet{background:var(--card);color:var(--ink);border-radius:12px;width:100%;max-width:380px;box-shadow:0 12px 30px rgb(0 0 0/.4);display:flex;flex-direction:column;max-height:100%}
+.panel{position:absolute;inset:0;background:var(--card);display:flex;flex-direction:column}
+.panel.anim{animation:slide .18s ease-out}
+@keyframes slide{from{transform:translateX(24px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.panel.anim{animation:none}}
+.sh{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sh b{display:block;font-size:17px}
+.sh small{color:var(--soft);font-size:14px}
+.sh .warn{display:block;margin-top:4px;color:var(--goldd);font-size:13px;font-weight:700}
+.sb{padding:8px 16px;overflow:auto;flex:1}
+.st{display:grid;grid-template-columns:minmax(0,1fr) 44px 2.2em 44px;gap:6px;align-items:center;padding:4px 0;font-size:15px}
+.st output{text-align:center;font-weight:800}
+.st button{font:inherit;font-size:20px;font-weight:700;width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--sand);color:var(--ink);cursor:pointer}
+.st button:disabled{opacity:.35}
+.st.unk{color:var(--soft);border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
+.more{font:inherit;font-size:14px;font-weight:700;background:none;border:0;color:var(--goldd);padding:8px 0;cursor:pointer;min-height:44px}
+.sf{display:flex;justify-content:space-between;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.over{color:var(--red);font-size:13px;font-weight:700;padding:0 16px 8px}
+.side{display:grid;gap:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{border:1px solid #3a3a40;border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;color:#fff}
+.stat span{font-size:13px;color:#b9b4a6}
+.log{border:1px solid #3a3a40;border-radius:10px;padding:10px 12px;max-height:250px;overflow:auto;font-size:14px;color:#d6d1c3}
+.log h3{margin:0 0 6px;font-size:15px;color:#fff}
+.log ol{margin:0;padding-left:20px}
+.log li{padding:2px 0}
+.try{font-size:15px;color:#d6d1c3;border-left:3px solid var(--gold);padding-left:12px;margin:0}
+.ux h2,.dec h2{font-size:clamp(24px,2.8vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+.ux>.wrap>p{color:var(--soft);max-width:46em;margin:0 0 18px}
+.uxg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.uxc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card)}
+.uxc h3{margin:0 0 4px;font-size:16px}
+.uxc p{margin:0;font-size:15px}
+.uxc .fix{margin-top:6px;color:var(--goldd);font-weight:600}
+.good h3::before{content:"+ ";color:var(--ok)}
+.risk h3::before{content:"! ";color:var(--red)}
+.decs{border-top:1px solid var(--line)}
+.dec{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:24px;padding:24px 0;border-top:1px solid var(--line)}
+.dec:first-of-type{border-top:0}
+.dec h3{font-size:20px;line-height:1.2;margin:0 0 6px}
+.dec .why{color:var(--soft);font-size:15px;margin:0}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card);cursor:pointer}
+.opt:has(input:checked){border:2px solid var(--gold);padding:13px 15px;background:var(--sand)}
+.opt input{width:20px;height:20px;margin-top:3px;accent-color:#a8861c}
+.opt p{margin:4px 0 0;font-size:15px;color:var(--soft)}
+.rec{margin-left:6px;font-size:13px;font-weight:700;color:var(--goldd)}
+.out{background:#161618;color:#f1eee4}
+.out .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.out h2{margin:0 0 8px;font-size:24px}
+.out pre{margin:0;white-space:pre-wrap;font:15px/1.5 Manrope,system-ui,sans-serif;color:#e8e3d4}
+.out .btn{background:var(--gold);color:#161618;border-color:var(--gold)}
+.note{font-size:13px;color:#b9b4a6;margin:8px 0 0}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.dec{grid-template-columns:minmax(0,1fr);gap:10px}}
+@media(max-width:600px){.uxg{grid-template-columns:minmax(0,1fr)}.out .wrap{grid-template-columns:minmax(0,1fr)}.mb,.mh,.mf{padding-inline:12px}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>Escribes cuántas vendiste y te pregunta de dónde salieron</h1>
+    <p class="lead">Tu idea, funcionando. En Santa Cruz escribe 8 en Celulares crédito y sal de la casilla (Tab o Enter): se abre la pregunta del medio solo para esas 8. Arriba puedes cambiar cómo aparece y cuándo se abre para ver la diferencia.</p>
+    <div class="grid">
+      <div>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Cómo aparece"><span>Aparece</span><button type="button" data-set="show" data-v="panel">Dentro del modal</button><button type="button" data-set="show" data-v="encima">Ventana encima</button></div>
+          <div class="seg" role="group" aria-label="Cuándo se abre"><span>Se abre</span><button type="button" data-set="when" data-v="salir">Al salir</button><button type="button" data-set="when" data-v="tecla">Al teclear</button></div>
+        </div>
+        <div class="modal" id="modal"></div>
+        <p class="note">Datos de ejemplo. No se guarda nada.</p>
+      </div>
+      <div class="side">
+        <p class="try">Prueba esto: escribe 10 en Electrodomésticos crédito con «Al teclear» y mira cómo se abre al poner el 1. Luego cambia un número ya repartido (8 → 6) y mira el aviso.</p>
+        <div class="stats">
+          <div class="stat"><b id="s-open">0</b><span>ventanas abiertas</span></div>
+          <div class="stat"><b id="s-tap">0</b><span>toques en medios</span></div>
+          <div class="stat"><b id="s-time">0 s</b><span>desde el primer número</span></div>
+        </div>
+        <div class="log"><h3>Lo que pasó</h3><ol id="log"><li>Todavía nada. Escribe una cantidad.</li></ol></div>
+        <button type="button" class="btn" id="reset" style="justify-self:start">Empezar de nuevo</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band ux">
+  <div class="wrap">
+    <h2>Experiencia de uso: funciona si la pregunta vive dentro del mismo modal</h2>
+    <p>Preguntar en el momento en que escribe el número es lo mejor de la idea: lo recuerda y el total ya está puesto, solo lo reparte. Los riesgos están en cómo y cuándo aparece. Cada uno trae cómo lo resuelve el prototipo.</p>
+    <div class="uxg">
+      <div class="uxc good"><h3>Pregunta en el momento justo</h3><p>Con las 8 ventas recién escritas, acordarse de dónde vinieron es fácil. A la noche ya no.</p></div>
+      <div class="uxc good"><h3>Da el dato más rico</h3><p>Medio por línea y por crédito/contado: se sabe qué medio vende celulares a crédito, sin una tabla gigante.</p></div>
+      <div class="uxc good"><h3>Solo molesta donde hubo ventas</h3><p>Las casillas en 0 no preguntan. Contado suele ir en 0, así que en la práctica son 3 o 4 preguntas por turno, no 6.</p></div>
+      <div class="uxc risk"><h3>Ventana sobre ventana</h3><p>La carga ya es un modal. Otro encima tiene dos «×», Escape cierra el equivocado y en celular tapa la grilla.</p><p class="fix">Mejor: la pregunta reemplaza la grilla dentro del mismo modal, con «← Volver». Pruébalo con «Ventana encima» y compara.</p></div>
+      <div class="uxc risk"><h3>Se abre a mitad de escribir</h3><p>Si salta al teclear, al escribir 10 se abre con el 1.</p><p class="fix">Se abre al salir de la casilla o con Enter, nunca por tecla.</p></div>
+      <div class="uxc risk"><h3>Cansancio: 12 preguntas al día</h3><p>Dos turnos × hasta 6 casillas.</p><p class="fix">Los 5 medios más usados de la sucursal arriba, botones −/+ sin teclado y «No sé» en un toque: lo que no reparte queda «Sin identificar».</p></div>
+      <div class="uxc risk"><h3>Corrige el número después</h3><p>Escribió 8, repartió, y era 6.</p><p class="fix">Se vuelve a abrir con el reparto guardado y el aviso «Cambiaste de 8 a 6: quita 2».</p></div>
+      <div class="uxc risk"><h3>Cierra sin responder</h3><p>Apurada, toca «×» o Escape.</p><p class="fix">Se guarda lo repartido y el resto queda sin identificar: la casilla lo dice en dorado en dorado y se puede tocar para completar. No bloquea el guardado salvo que elijan lo contrario abajo.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band decs">
+  <div class="wrap" id="decs"><h2>Lo que falta decidir</h2></div>
+</section>
+
+<section class="band out">
+  <div class="wrap">
+    <div><h2>Tus respuestas</h2><pre id="sumtxt"></pre></div>
+    <button class="btn" id="copy" type="button">Copiar para Claude</button>
+  </div>
+</section>
+
+<script>
+{
+const LINES = [['phones','Celulares'],['appliances','Electrodomésticos'],['small','Electro menor']];
+const PAYS = [['credit','crédito'],['cash','contado']];
+const CH = ['Facebook','Visita','WhatsApp','Volanteo','TikTok','Messenger','Marketplace','Activación','Negociación','Convenio','Freelance','Clientes del sistema','Tienda'];
+const ST = ['Atención en tienda y venta','RRSS-Mensajería','Volantes','Llamadas','Referidos','Activación','Negociación','Freelancers','Compartidas y estados','Comentarios'];
+const DECS = [
+ {id:'show',q:'¿Cómo aparece la pregunta?',why:'Es lo que más cambia la experiencia en el celular.',opts:[
+  {v:'panel',t:'Dentro del mismo modal',rec:1,p:'Reemplaza la grilla con «← Volver». Un solo «×», nada tapa nada.'},
+  {v:'encima',t:'Ventana encima del modal',p:'Como lo pensaste. Dos ventanas apiladas, dos formas de cerrar.'}]},
+ {id:'miss',q:'¿Qué pasa con lo que no se reparte?',why:'Define si la carga puede frenarse por no saber el medio.',opts:[
+  {v:'sinid',t:'Queda «Sin identificar» y se guarda igual',rec:1,p:'Nunca frena la carga. Lo no repartido queda a la vista y se mide.'},
+  {v:'obliga',t:'No deja guardar hasta repartir todo',p:'Dato completo, pero empuja a inventar el medio para poder guardar.'}]},
+ {id:'list',q:'¿Qué lista de medios aparece?',why:'Tiene que hablar como la encargada y cruzarse con lo que ya existe.',opts:[
+  {v:'canales',t:'Los medios de la ficha del cliente',rec:1,p:'«Vino por Facebook». Se cruza con las ventas marcadas y con Rendimiento por canal.'},
+  {v:'estrategias',t:'Los canales de Planificación',p:'Se cruza con las tareas, pero mezcla tareas internas y no coincide con el cliente.'}]}
+];
+const pick = {show:'panel',when:'salir',miss:'sinid',list:'canales'};
+let units = {}, dist = {}, open = null, showAll = false, toast = null;
+let fresh = false, nOpen = 0, nTap = 0, t0 = null, logs = [];
+const $ = (s)=>document.querySelector(s);
+const esc = (s)=>String(s).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const medios = ()=>pick.list==='canales'?CH:ST;
+const label = (k)=>{const [l,p]=k.split('_');return LINES.find((x)=>x[0]===l)[1]+' '+PAYS.find((x)=>x[0]===p)[1];};
+const assigned = (k)=>Object.values(dist[k]||{}).reduce((a,b)=>a+b,0);
+const unk = (k)=>Math.max(0,(units[k]||0)-assigned(k));
+const total = ()=>Object.values(units).reduce((a,b)=>a+b,0);
+const unkAll = ()=>Object.keys(units).reduce((a,k)=>a+unk(k),0);
+function log(t){if(!t0)t0=Date.now();logs.push(t);if(logs.length>40)logs.shift();renderSide();}
+
+function cellHtml(k){
+  const u=units[k]||0, d=dist[k]||{}, parts=Object.entries(d).filter(([,v])=>v>0);
+  let chip='';
+  if(u>0){
+    const txt=parts.map(([m,v])=>`${esc(m)} ${v}`).join(' · ');
+    const un=unk(k);
+    if(assigned(k)>u) chip=`<button type="button" class="chipb miss" data-open="${k}">Repartiste de más: revisar</button>`;
+    else if(!parts.length) chip=`<button type="button" class="chipb miss" data-open="${k}">${u} sin identificar · repartir</button>`;
+    else chip=`<button type="button" class="chipb ${un?'miss':'done'}" data-open="${k}">${txt}${un?` · ${un} sin ident.`:''}</button>`;
+  }
+  return `<div class="cell"><input type="number" inputmode="numeric" min="0" max="999" id="c-${k}" data-cell="${k}" value="${u||''}" placeholder="0" aria-label="${label(k)}">${chip}</div>`;
+}
+function sheetHtml(){
+  const k=open.k, u=units[k]||0, d=dist[k]||{}, a=assigned(k), over=a-u;
+  const list=showAll?medios():medios().slice(0,5);
+  const extra=medios().slice(5).filter((m)=>d[m]&&!list.includes(m));
+  const rows=list.concat(extra).map((m)=>`<div class="st"><span>${esc(m)}</span><button type="button" data-step="-1" data-m="${esc(m)}" aria-label="Quitar uno de ${esc(m)}" ${d[m]?'':'disabled'}>−</button><output>${d[m]||0}</output><button type="button" data-step="1" data-m="${esc(m)}" aria-label="Sumar uno a ${esc(m)}" ${a>=u?'disabled':''}>+</button></div>`).join('');
+  const head = pick.show==='panel'
+    ? `<div class="sh"><button type="button" class="more" data-close="later" style="padding:0;min-height:32px">← Volver a la grilla</button><b>${label(k)}: ${u} ${u===1?'venta':'ventas'}</b><small>¿De dónde salieron? Toca + en cada medio.</small>${open.msg?`<span class="warn">${esc(open.msg)}</span>`:''}</div>`
+    : `<div class="sh" style="display:flex;justify-content:space-between;gap:8px"><span><b>${label(k)}: ${u} ${u===1?'venta':'ventas'}</b><small>¿De dónde salieron?</small>${open.msg?`<span class="warn">${esc(open.msg)}</span>`:''}</span><button type="button" class="x" data-close="later" aria-label="Cerrar">×</button></div>`;
+  return `${head}<div class="sb">${rows}${showAll?'':`<button type="button" class="more" id="all">Ver los ${medios().length} medios</button>`}</div><div class="st unk" style="padding-inline:16px;margin:0"><span>Sin identificar</span><span></span><output>${Math.max(0,u-a)}</output><span></span></div>${over>0?`<div class="over">Te pasaste por ${over}: quita ${over}.</div>`:''}<div class="sf">${pick.miss==='sinid'?`<button type="button" class="btn" data-close="nose">No sé</button>`:'<span></span>'}<button type="button" class="btn pri" data-close="ok" ${over>0||(pick.miss==='obliga'&&a<u)?'disabled':''}>Listo</button></div>`;
+}
+function render(){
+  const saveOff = pick.miss==='obliga' && unkAll()>0;
+  const grid = `<table><thead><tr><th>Línea</th><th>Crédito</th><th>Contado</th><th style="text-align:right">Total</th></tr></thead><tbody>${LINES.map(([l,n])=>`<tr><td style="padding-top:14px">${n}</td>${PAYS.map(([p])=>`<td>${cellHtml(l+'_'+p)}</td>`).join('')}<td class="n">${(units[l+'_credit']||0)+(units[l+'_cash']||0)}</td></tr>`).join('')}</tbody></table>
+  <div class="tot"><span>Ventas de la mañana</span><span>${total()}</span></div><div class="medsum">Con medio: ${total()-unkAll()} · Sin identificar: ${unkAll()}</div>`;
+  let html = `<div class="mh"><strong>Ventas de la mañana</strong><span>Santa Cruz · hoy</span><button type="button" class="x" aria-label="Cerrar">×</button></div><div class="mb">${grid}</div>${toast?`<div class="toast ${toast.bad?'bad':''}" role="status">${esc(toast.t)}</div>`:''}<div class="mf"><button type="button" class="btn">Cancelar</button><button type="button" class="btn pri" id="save" ${saveOff?'disabled':''}>Guardar</button></div>`;
+  if(open) html += pick.show==='panel' ? `<div class="panel${fresh?' anim':''}" role="dialog" aria-label="Medio de ${label(open.k)}">${sheetHtml()}</div>` : `<div class="back"><div class="sheet" role="dialog" aria-modal="true" aria-label="Medio de ${label(open.k)}">${sheetHtml()}</div></div>`;
+  $('#modal').innerHTML = html;
+  fresh = false;
+  document.querySelectorAll('[data-set]').forEach((b)=>b.setAttribute('aria-pressed',String(pick[b.dataset.set]===b.dataset.v)));
+  renderSide();
+}
+function renderSide(){
+  $('#s-open').textContent=nOpen;$('#s-tap').textContent=nTap;
+  $('#s-time').textContent=t0?Math.round((Date.now()-t0)/1000)+' s':'0 s';
+  $('#log').innerHTML = logs.length?logs.map((t)=>`<li>${esc(t)}</li>`).join(''):'<li>Todavía nada. Escribe una cantidad.</li>';
+  const lg=$('.log');lg.scrollTop=lg.scrollHeight;
+}
+function openFor(k,msg){open={k,msg};fresh=true;showAll=false;nOpen++;log(`Se abrió la pregunta de ${label(k)} (${units[k]}).`);render();const f=document.querySelector('.st button[data-step="1"]:not(:disabled)')||document.querySelector('.st button[data-step="-1"]:not(:disabled)')||document.querySelector('[data-close]');if(f)f.focus();}
+function closeSheet(how){
+  const k=open.k;
+  if(how==='nose'){dist[k]={};log(`«No sé»: ${units[k]} de ${label(k)} quedan sin identificar.`);}
+  else if(how==='later'){log(assigned(k)>(units[k]||0)?`Cerró con ${label(k)} repartido de más: la casilla pide revisar.`:`Cerró sin terminar: ${unk(k)} de ${label(k)} quedan sin identificar.`);}
+  else log(`Listo ${label(k)}: ${Object.entries(dist[k]||{}).filter(([,v])=>v).map(([m,v])=>m+' '+v).join(', ')||'sin medios'}${unk(k)?`, ${unk(k)} sin identificar`:''}.`);
+  open=null;render();
+  const keys=LINES.flatMap(([l])=>PAYS.map(([p])=>l+'_'+p));const nx=keys[keys.indexOf(k)+1];
+  const el=document.getElementById('c-'+(nx||k));if(el)el.focus();
+}
+function setUnits(k,v){
+  const old=units[k]||0;if(v===old)return;
+  units[k]=v;log(`Escribió ${v} en ${label(k)}.`);
+  if(v===0){delete dist[k];render();return;}
+  const a=assigned(k);
+  if(a>v) openFor(k,`Cambiaste de ${old} a ${v}: quita ${a-v}.`);
+  else if(a===0) openFor(k,'');
+  else if(a<v) openFor(k,`Cambiaste de ${old} a ${v}: reparte ${v-a} más.`);
+  else render();
+}
+$('#modal').addEventListener('change',(e)=>{const k=e.target.dataset.cell;if(!k||pick.when!=='salir')return;setUnits(k,Math.max(0,Math.min(999,parseInt(e.target.value,10)||0)));});
+$('#modal').addEventListener('input',(e)=>{const k=e.target.dataset.cell;if(!k||pick.when!=='tecla')return;const v=Math.max(0,Math.min(999,parseInt(e.target.value,10)||0));if(v>0)setUnits(k,v);});
+$('#modal').addEventListener('keydown',(e)=>{
+  if(e.key==='Enter'&&e.target.dataset.cell){e.preventDefault();e.target.blur();}
+});
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape'&&open){e.preventDefault();closeSheet('later');}});
+document.addEventListener('click',(e)=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.set){pick[b.dataset.set]=b.dataset.v;syncRadios();render();renderSum();}
+  else if(b.dataset.step&&open){const m=b.dataset.m,d=dist[open.k]=dist[open.k]||{};d[m]=Math.max(0,(d[m]||0)+Number(b.dataset.step));nTap++;open.msg=assigned(open.k)>(units[open.k]||0)?open.msg:'';render();const again=document.querySelector(`.st button[data-step="${b.dataset.step}"][data-m="${CSS.escape(m)}"]`);if(again&&!again.disabled)again.focus();else{const ok=document.querySelector('[data-close="ok"]');if(ok&&!ok.disabled)ok.focus();}}
+  else if(b.dataset.close&&open){closeSheet(b.dataset.close);}
+  else if(b.dataset.open){openFor(b.dataset.open,'');}
+  else if(b.id==='all'){showAll=true;render();}
+  else if(b.id==='save'){toast={t:`Guardado (simulado): ${total()} ventas, ${total()-unkAll()} con medio y ${unkAll()} sin identificar.`};log('Guardó la mañana.');render();}
+  else if(b.id==='reset'){units={};dist={};open=null;toast=null;nOpen=0;nTap=0;t0=null;logs=[];render();}
+});
+setInterval(()=>{if(t0)$('#s-time').textContent=Math.round((Date.now()-t0)/1000)+' s';},1000);
+
+$('#decs').insertAdjacentHTML('beforeend',DECS.map((d)=>`<div class="dec"><div><h3>${d.q}</h3><p class="why">${d.why}</p></div><div class="opts" role="radiogroup" aria-label="${esc(d.q)}">${d.opts.map((o)=>`<label class="opt"><input type="radio" name="${d.id}" id="${d.id}-${o.v}" value="${o.v}" ${pick[d.id]===o.v?'checked':''}><span><b>${o.t}</b>${o.rec?'<span class="rec">Recomendada</span>':''}<p>${o.p}</p></span></label>`).join('')}</div></div>`).join(''));
+function syncRadios(){DECS.forEach((d)=>{const r=document.getElementById(`${d.id}-${pick[d.id]}`);if(r)r.checked=true;});}
+document.addEventListener('change',(e)=>{const t=e.target;if(t.type==='radio'){pick[t.name]=t.value;if(t.name==='list'){dist={};open=null;}render();renderSum();}});
+function renderSum(){
+  const lines = DECS.map((d,i)=>{const o=d.opts.find((x)=>x.v===pick[d.id]);return `${i+1}. ${d.q}\n   → ${o.t}${o.rec?' (recomendada)':''}`;});
+  $('#sumtxt').textContent = 'Venta por medio de captación (Metas · Ventas del día)\nForma: al escribir la cantidad de una casilla, se pregunta de qué medio salieron esas ventas.\n'+lines.join('\n');
+}
+$('#copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText($('#sumtxt').textContent);$('#copy').textContent='Copiado';}
+  catch(err){$('#copy').textContent='Selecciona el texto y cópialo';}
+  setTimeout(()=>{$('#copy').textContent='Copiar para Claude';},2200);
+});
+render();renderSum();
+}
+</script>
+</body>
+</html>

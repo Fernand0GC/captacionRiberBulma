@@ -1,0 +1,1 @@
+-- Spec 057 · Ventas del día por medio de captación (RF-5701 a RF-5705). La implementa Codex.
