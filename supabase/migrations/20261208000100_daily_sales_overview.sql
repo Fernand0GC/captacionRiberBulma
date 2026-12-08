@@ -1,0 +1,1 @@
+-- Spec 055: Metas › Ventas del día con «Todas las sucursales» (daily_sales_overview). La escribe Codex.
