@@ -4,8 +4,8 @@ import { isFreelanceChannel } from '@/features/capture/freelance'
 // Spec 033, criterio 1: el registro corto se activa con el canal de la jornada «Freelance» (catálogo de registro)
 // y la cantidad de la Planificación con el canal «Freelancers» (catálogo de la organización).
 describe('isFreelanceChannel', () => {
-  it('reconoce Freelance y Freelancers, sin importar mayúsculas, tildes ni espacios', () => {
-    for (const name of ['Freelance', 'FREELANCE', '  freelance ', 'Freelancers', 'freelancers', 'Fréelance'])
+  it('reconoce Freelance o personal (spec 058), Freelance y Freelancers, sin importar mayúsculas, tildes ni espacios', () => {
+    for (const name of ['Freelance o personal', 'Freelance', 'FREELANCE', '  freelance ', 'Freelancers', 'freelancers', 'Fréelance'])
       expect(isFreelanceChannel(name)).toBe(true)
   })
 

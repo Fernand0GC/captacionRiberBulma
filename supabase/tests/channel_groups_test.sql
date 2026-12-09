@@ -3,7 +3,7 @@ select plan(11);
 
 -- Catálogo definitivo de gerencia (2026-11-03)
 select is((select array_agg(name order by sort) from public.channels where active and channel_group = 'street'),
-  array['Volanteo','Convenio','Activación','Negociación','Freelance','Visita'], 'Calle: 6 canales en orden');
+  array['Volanteo','Convenio','Activación','Negociación','Freelance o personal','Visita'], 'Calle: 6 canales en orden');
 select is((select array_agg(name order by sort) from public.channels where active and channel_group = 'store'),
   array['Marketplace','Messenger','TikTok','Facebook','WhatsApp','Clientes del sistema','Tienda'], 'Tienda: 7 canales en orden');
 select is((select count(*)::int from public.channels where active and channel_group is null), 0, 'no hay canales activos sin grupo');

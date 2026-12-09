@@ -1,11 +1,11 @@
 begin;
 select plan(13);
 
--- Spec 033: registro con canal Freelance entra directo como venta, a cargo de quien registra.
+-- Spec 033: registro con canal Freelance entra directo como venta, a cargo de quien registra (058: «Freelance o personal»).
 -- Usuarios del seed: 4 aux.verdolago (sucursal 5), 6 vol.verdolago (5).
 create temp table k as
 select (select id from public.products where active order by id limit 1) as product,
-       (select id from public.channels where name = 'Freelance') as channel,
+       (select id from public.channels where name = 'Freelance o personal') as channel,
        '7' || lpad((floor(random() * 1e7))::int::text, 7, '0') as phone1,
        '6' || lpad((floor(random() * 1e7))::int::text, 7, '0') as phone2,
        '7' || lpad((floor(random() * 1e7))::int::text, 7, '0') as phone3;
