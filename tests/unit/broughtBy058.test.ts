@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   broughtByList,
   isBroughtByKind,
@@ -113,7 +113,16 @@ describe('RF-04 atajos (H2)', () => {
   })
 
   describe('lectura y guardado en el navegador', () => {
-    beforeEach(() => localStorage.clear())
+    // El entorno de Vitest es Node: se simula el almacenamiento del navegador, como en impersonation.test.ts.
+    beforeEach(() => {
+      const store = new Map<string, string>()
+      vi.stubGlobal('localStorage', {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+        removeItem: (k: string) => void store.delete(k),
+        clear: () => store.clear(),
+      })
+    })
     it('guarda por usuario con la clave de la spec', () => {
       saveRecent('u1', [r('ANA SORIA', 'staff')])
       expect(JSON.parse(localStorage.getItem('captacion.u1.recentBroughtBy')!)).toEqual([r('ANA SORIA', 'staff')])

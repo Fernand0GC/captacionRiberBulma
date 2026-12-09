@@ -167,3 +167,18 @@ export function useAssign() {
     },
   })
 }
+
+/** Tipos del historial, incluidos los referidores inactivos o unidos. */
+export function useReferrerKinds(ids: number[]) {
+  const uniqueIds = [...new Set(ids)].sort((a, b) => a - b)
+  return useQuery({
+    queryKey: ['referrals', 'kinds', uniqueIds],
+    enabled: uniqueIds.length > 0,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('referrers').select('id, kind').in('id', uniqueIds)
+      if (error) throw toAppError(error)
+      return new Map(data.map((r) => [r.id as number, r.kind as string]))
+    },
+  })
+}

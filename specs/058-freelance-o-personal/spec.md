@@ -1,7 +1,12 @@
 # Especificación: Registro · Canal «Freelance o personal»
 
 **Rama**: `feat/058-freelance-o-personal` (worktree `RB-union/worktrees/captacion-058`, sale de `origin/main` 211e3dc) ·
-**Creada**: 2026-12-09 · **Estado**: En curso.
+**Creada**: 2026-12-09 · **Estado**: Implementada en local (2026-12-09), sin push. Evidencia: Vitest 812/812
+(`broughtBy058.test.ts` nueva); pgTAP `freelance_or_staff_058_test.sql` 9/9 y las relacionadas (`channel_groups`,
+`freelance_sale`, `referrer_on_capture`, `freelancers_assignment`, `submit_capture`) 103/103; los 8 archivos que fallan en
+la batería completa fallan igual sin esta spec (datos locales); `tsc`, lint y build OK; QA en navegador 46/46 (360 px,
+supervisor de Verdolago y gerente). Pendiente: correr `tests/e2e/capture-freelance.spec.ts` (el Playwright del proyecto pide
+otra versión de Chromium) y validar con ventas.
 
 **Origen**: reclamo de María Fernanda López (supervisora, Guayaramerín, 09/12): «no me deja ver todos mis freelancers».
 Diagnóstico en producción (solo lectura, `RB-union/diagnostico-freelancers-captacion.sql`): Guayaramerín tiene 1 referidor
@@ -193,3 +198,18 @@ que trajo cada tipo.
 
 - Que «Freelance o personal» se entiende en el selector de canal.
 - Que 3 atajos alcanzan.
+
+## Nota para Fer
+
+- **Migración**: `20261209000100_freelance_or_staff_channel.sql` (solo `update public.channels set name = …`). Va después de
+  las de la 057. Verificar: `select name from public.channels where id = (select id from public.channels where name =
+  'Freelance o personal')` devuelve una fila. Volver atrás: `update public.channels set name = 'Freelance' where name =
+  'Freelance o personal'`.
+- **Sin funciones SQL nuevas ni cambios de permisos.** Sin variables de entorno.
+- **Archivos compartidos tocados**: `src/lib/phone.ts` (función nueva `phoneHint`, las demás iguales),
+  `src/features/capture/referrerPick.ts` (etiqueta «Personal»), `src/features/prospects/api.ts` (hook `useReferrerKinds`).
+  Se borró `src/features/capture/FreelancerPicker.tsx` (ya no se usa; la Planificación usa `freelancerView`).
+- **Riesgo**: ninguno nuevo en la base. Los celulares con la versión anterior en caché siguen viendo el canal con su nombre
+  nuevo y la lista de solo freelancers hasta que se actualice la app.
+- **Datos de producción relacionados**: Guayaramerín tiene 6 referidores cargados como `staff`; con esta spec aparecen en la
+  lista igual. Si alguno es freelancer, la sucursal lo corrige en Referidos → Referidores.

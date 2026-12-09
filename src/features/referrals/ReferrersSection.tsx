@@ -233,16 +233,18 @@ function MergeDialog({
 
 function NewReferrer({ branch, month }: { branch: number; month: string }) {
   const toast = useToast()
-  const [d, setD] = useState({ name: '', kind: 'staff' as ReferrerKind, goal: '', phone: '', askNow: false })
+  const [d, setD] = useState({ name: '', kind: '' as ReferrerKind | '', goal: '', phone: '', askNow: false })
   // Spec 017: «Ya le pedí referidos hoy» abre la ventana del pedido con el referidor recién creado.
   const [asking, setAsking] = useState<FollowupReferrer | null>(null)
   const create = useReferralMutation(async (v: typeof d) => {
+    if (!v.kind) throw new Error('Elige el tipo.')
     const id = await saveReferrer({ branch_id: branch, name: v.name.trim(), kind: v.kind, sort: 0, active: true, ...(v.phone ? { phone: v.phone } : {}) })
     if (v.goal.trim() !== '') await saveReferralGoals({ branch_id: branch, month, referrers: [{ id, goal: goalNumber(v.goal) }] })
     return id
   })
 
   const onAdd = async () => {
+    if (!d.kind) return toast('Elige el tipo.', 'error')
     if (d.name.trim().length < 2) return toast('Escribe el nombre del referidor.', 'error')
     if (!validGoal(d.goal)) return toast('La meta debe ser un número entre 0 y 9999.', 'error')
     try {
@@ -263,7 +265,7 @@ function NewReferrer({ branch, month }: { branch: number; month: string }) {
           last_load_at: null,
         })
       }
-      setD({ name: '', kind: d.kind, goal: '', phone: '', askNow: false })
+      setD({ name: '', kind: '', goal: '', phone: '', askNow: false })
     } catch (e) {
       toast((e as Error).message, 'error')
     }
@@ -277,7 +279,8 @@ function NewReferrer({ branch, month }: { branch: number; month: string }) {
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold text-ink/70">
         Tipo
-        <select value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value as ReferrerKind })} className={inputCls}>
+        <select value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value as ReferrerKind | '' })} className={inputCls}>
+          <option value="">Elige el tipo</option>
           {KINDS.map((k) => (
             <option key={k} value={k}>
               {KIND_LABEL[k]}

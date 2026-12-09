@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { enqueue } from '@/features/sync/sender'
 import { requestFlush } from '@/features/sync/syncLoop'
 import { toAppError } from '@/lib/errors'
-import { isValidPhone } from '@/lib/phone'
+import { isValidPhone, phoneHint } from '@/lib/phone'
 import { supabase } from '@/lib/supabase'
 import { uuidv7 } from '@/lib/uuidv7'
 import { Button } from '@/ui/Button'
@@ -13,7 +13,8 @@ import { Field, TextInput } from '@/ui/Field'
 import { useToast } from '@/ui/Toast'
 import { getCaptureBranch, getDayChannel, getDayChannelDetail, setDayChannel } from './channel'
 import { isFreelanceChannel } from './freelance'
-import { FreelancerPicker } from './FreelancerPicker'
+import { BroughtByPicker } from './BroughtByPicker'
+import { isBroughtByKind, pushRecent, readRecent, saveRecent } from './broughtBy'
 import { InterestToggle } from './InterestToggle'
 import { asksOccupation } from './occupation'
 import { ProductPicker } from './ProductPicker'
@@ -69,6 +70,7 @@ export function CaptureForm() {
   const [form, setForm] = useState<Form>(EMPTY)
   const [errors, setErrors] = useState<Errors>({})
   const [saving, setSaving] = useState(false)
+  const [phoneTouched, setPhoneTouched] = useState(false)
   const [productId, setProductId] = useState<number | null>(null)
   const [channelId, setChannelId] = useState(() => getDayChannel(profile!.id))
   const [channelDetail, setChannelDetail] = useState(() => getDayChannelDetail(profile!.id))
@@ -90,7 +92,7 @@ export function CaptureForm() {
   const [referrerQuery, setReferrerQuery] = useState('')
   const captureBranch = profile!.branch_id ?? getCaptureBranch(profile!.id)
   const referrerOptions = mergeOptions(catalogs?.referrers ?? [], readRemembered(profile!.id), captureBranch)
-    .filter((o) => !freelanceMode || o.kind === 'freelance')
+    .filter((o) => !freelanceMode || isBroughtByKind(o.kind))
 
   const set = (k: keyof Form) => (v: string) => {
     setForm((f) => ({ ...f, [k]: v }))
@@ -105,7 +107,7 @@ export function CaptureForm() {
     const choice: ReferrerChoice | null = referrer ?? (exact ? optionToChoice(exact) : null)
     if ((freelanceMode || referred) && !choice) {
       errs.referrer = freelanceMode
-        ? 'Escribe el nombre del freelancer.'
+        ? 'Elige quién trajo al cliente.'
         : referrerQuery.trim()
           ? 'Elige uno de la lista o toca «Agregar».'
           : 'Escribe quién lo recomendó.'
@@ -147,6 +149,14 @@ export function CaptureForm() {
           nextRemembered(readRemembered(profile!.id), { name: choice.name, kind: choice.kind, branch_id: captureBranch }, catalogs?.referrers ?? []),
         )
       }
+      if (freelanceMode && choice && captureBranch !== null) {
+        const kind = choice.id === null ? choice.kind : referrerOptions.find((o) => o.id === choice.id)?.kind
+        if (kind && isBroughtByKind(kind)) {
+          saveRecent(profile!.id, pushRecent(readRecent(profile!.id), {
+            name: choice.name, kind, branch_id: captureBranch,
+          }))
+        }
+      }
       requestFlush()
       toast(navigator.onLine ? '✓ Guardado' : '✓ Guardado sin señal. Se subirá solo.', 'success')
       void navigate({ to: '/registrar', replace: true })
@@ -167,7 +177,6 @@ export function CaptureForm() {
       <div className="mx-auto max-w-md px-4 pt-4">
         <PageTitle
           title="Nueva captación"
-          subtitle={`Canal: ${channelName ?? 'sin elegir'}${channelName && channelDetail ? ` · ${channelDetail}` : ''}`}
           actions={
             <button
               type="button"
@@ -180,13 +189,22 @@ export function CaptureForm() {
         />
       </div>
 
-      <form onSubmit={onSubmit} className="mx-auto flex max-w-md flex-col gap-5 px-4 pb-10 pt-5" noValidate>
-        <button type="button" className="text-left text-sm font-semibold text-gold-dark underline" onClick={() => setChannelOpen(true)}>
-          Origen: {channelName ?? 'sin elegir'} · Cambiar
-        </button>
+      <form onSubmit={onSubmit} className="mx-auto flex max-w-md flex-col gap-5 px-4 pb-4 pt-5" noValidate>
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink/10">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-ink/55">Canal</p>
+            <p className="font-semibold">{channelName ?? 'sin elegir'}</p>
+            {channelDetail && <p className="break-words text-sm text-ink/60">{channelDetail}</p>}
+          </div>
+          <Button variant="ghost" onClick={() => setChannelOpen(true)}>Cambiar</Button>
+        </div>
         {catalogs && <ChannelPicker open={channelOpen} onOpenChange={setChannelOpen} channels={catalogs.channels}
           current={channelId} currentDetail={channelDetail} onPick={(id, detail) => {
             setDayChannel(profile!.id, id, 'manual', detail)
+            if (id !== channelId) {
+              setReferrer(null)
+              setReferrerQuery('')
+            }
             setChannelId(id)
             setChannelDetail(detail)
             setChannelOpen(false)
@@ -207,6 +225,20 @@ export function CaptureForm() {
             {errors.task && <p id="task-error" role="alert" className="text-sm text-rb-red">{errors.task}</p>}
           </fieldset>
         )}
+        {freelanceMode && (
+          <BroughtByPicker
+            options={referrerOptions}
+            value={referrer}
+            recent={readRecent(profile!.id)}
+            branchId={captureBranch}
+            branchName={catalogs?.branches?.find((b) => b.id === captureBranch)?.name ?? 'esta sucursal'}
+            onChange={(v) => {
+              setReferrer(v)
+              setErrors((er) => ({ ...er, referrer: undefined }))
+            }}
+            error={errors.referrer}
+          />
+        )}
         <Field label="Nombre completo" required error={errors.full_name}>
           {(id, d) => (
             <TextInput
@@ -223,17 +255,26 @@ export function CaptureForm() {
         </Field>
         <Field label="Celular" required error={errors.phone}>
           {(id, d) => (
-            <TextInput
-              id={id}
-              aria-describedby={d}
-              invalid={!!errors.phone}
-              type="tel"
-              inputMode="tel"
-              autoComplete="off"
-              placeholder="7xxxxxxx"
-              value={form.phone}
-              onChange={(e) => set('phone')(e.target.value)}
-            />
+            <>
+              <div className="flex items-center gap-2">
+                <span className="text-lg font-medium text-ink/60">+591</span>
+                <TextInput
+                  id={id}
+                  aria-describedby={[d, phoneTouched && phoneHint(form.phone) ? `${id}-phone-help` : undefined].filter(Boolean).join(' ') || undefined}
+                  invalid={!!errors.phone}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="off"
+                  placeholder="7xxxxxxx"
+                  value={form.phone}
+                  onBlur={() => setPhoneTouched(true)}
+                  onChange={(e) => set('phone')(e.target.value)}
+                />
+              </div>
+              {phoneTouched && phoneHint(form.phone) && (
+                <p id={`${id}-phone-help`} aria-live="polite" className="text-sm text-ink/60">{phoneHint(form.phone)}</p>
+              )}
+            </>
           )}
         </Field>
 
@@ -291,17 +332,7 @@ export function CaptureForm() {
               Es referido <span className="font-normal text-ink/50">(alguien lo recomendó)</span>
             </label>
           )}
-          {freelanceMode ? (
-            <FreelancerPicker
-              options={referrerOptions.filter((option) => option.kind === 'freelance')}
-              value={referrer}
-              onChange={(v) => {
-                setReferrer(v)
-                setErrors((er) => ({ ...er, referrer: undefined }))
-              }}
-              error={errors.referrer}
-            />
-          ) : referred && (
+          {!freelanceMode && referred && (
             <ReferrerPicker
               options={referrerOptions}
               value={referrer}
@@ -341,9 +372,11 @@ export function CaptureForm() {
           </>
         )}
 
-        <Button type="submit" disabled={saving} className="mt-2 min-h-16 font-display text-xl">
-          {saving ? 'Guardando…' : 'Guardar'}
-        </Button>
+        <div className="sticky bottom-0 z-10 -mx-4 bg-cream px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+          <Button type="submit" disabled={saving} className="min-h-16 w-full font-display text-xl">
+            {saving ? 'Guardando…' : freelanceMode ? 'Guardar venta' : 'Guardar'}
+          </Button>
+        </div>
       </form>
     </div>
   )

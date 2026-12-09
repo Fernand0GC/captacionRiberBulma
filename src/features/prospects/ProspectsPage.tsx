@@ -10,6 +10,7 @@ import {
   useBranches,
   useChannels,
   useProspects,
+  useReferrerKinds,
   type ProspectRow,
 } from './api'
 import { fmtDate, fmtTime, INTEREST_LABEL, STAGE_LABEL } from './format'
@@ -20,6 +21,7 @@ import { SelectToggle, useAssignSelection, type Owner } from './AssignSelection'
 import { ContactDialog } from './ContactDialog'
 import { fmtDay, ManageFilterBar, useDebounced, useManageScope, ViewSwitch } from './ManageFilterBar'
 import { referrerFilter } from './search'
+import { KIND_LABEL, KINDS } from '@/features/referrals/logic'
 
 // Vistas de monitoreo (specs/002-monitoreo-seguimiento): se cargan solo al entrar.
 const FollowupStatusView = lazy(() => import('@/features/monitoring/FollowupStatusView'))
@@ -311,6 +313,15 @@ function StageCell({ r }: { r: ProspectRow }) {
   )
 }
 
+function useReferrerLabels(rows: ProspectRow[]) {
+  const kinds = useReferrerKinds(rows.flatMap((r) => r.referrer_id == null ? [] : [r.referrer_id]))
+  return (row: ProspectRow) => {
+    const kind = row.referrer_id == null ? undefined : kinds.data?.get(row.referrer_id)
+    const known = KINDS.find((k) => k === kind)
+    return row.referrer_name && known ? `${row.referrer_name} · ${KIND_LABEL[known]}` : row.referrer_name
+  }
+}
+
 function ProspectsTable({
   head,
   emptyText,
@@ -332,6 +343,7 @@ function ProspectsTable({
   allSelected: boolean
   onToggleAll: () => void
 } & SelectProps) {
+  const referrerLabel = useReferrerLabels(rows)
   return (
     <div className="hidden overflow-x-auto rounded-3xl bg-white shadow-sm ring-1 ring-ink/5 md:block">
       <table className="w-full min-w-[48rem] text-left text-sm">
@@ -403,7 +415,7 @@ function ProspectsTable({
                 {r.channel_name ?? <span className="text-ink/30">—</span>}
                 {r.channel_detail && <span className="block text-xs text-ink/55">{r.channel_detail}</span>}
               </td>
-              <td className="px-4 py-3">{r.referrer_name ?? <span className="text-ink/30">—</span>}</td>
+              <td className="px-4 py-3">{referrerLabel(r) ?? <span className="text-ink/30">—</span>}</td>
               {showBranch && <td className="px-4 py-3">{r.branch_name}</td>}
               <td className="px-4 py-3">
                 <span className="font-medium">{r.created_by_name}</span>
@@ -431,6 +443,7 @@ function ProspectsCards({
   onToggle,
   onContact,
 }: { rows: ProspectRow[]; showBranch: boolean } & SelectProps) {
+  const referrerLabel = useReferrerLabels(rows)
   return (
     <ul className="flex flex-col gap-3 md:hidden">
       {rows.map((r) => (
@@ -469,7 +482,7 @@ function ProspectsCards({
               Canal: {r.channel_name ?? 'sin canal'}
             </span>
             {r.channel_detail && <span className="text-ink/70">{r.channel_detail}</span>}
-            {r.referrer_name && <span className="rounded-full bg-gold/15 px-3 py-0.5 font-semibold text-gold-dark">Referido · {r.referrer_name}</span>}
+            {r.referrer_name && <span className="rounded-full bg-gold/15 px-3 py-0.5 font-semibold text-gold-dark">Referido · {referrerLabel(r)}</span>}
             {[r.product_name, showBranch ? r.branch_name : null].filter(Boolean).join(' · ')}
           </p>
           <p className="mt-2 border-t border-ink/5 pt-2 text-sm text-ink/55">

@@ -7,5 +7,5 @@ export function isFreelanceChannel(name: string | undefined): boolean {
     .trim()
     .replace(/\s+/g, ' ')
 
-  return normalized === 'freelance' || normalized === 'freelancers'
+  return normalized === 'freelance' || normalized === 'freelancers' || normalized === 'freelance o personal'
 }

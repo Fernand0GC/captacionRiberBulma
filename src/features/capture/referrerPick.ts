@@ -10,7 +10,7 @@ export type NewReferrerKind = (typeof NEW_REFERRER_KINDS)[number]
 
 export const NEW_KIND_LABEL: Record<NewReferrerKind, string> = {
   client: 'Cliente',
-  staff: 'Compañero de trabajo',
+  staff: 'Personal',
   freelance: 'Freelance',
   other: 'Otro',
 }
