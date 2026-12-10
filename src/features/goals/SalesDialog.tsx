@@ -5,10 +5,12 @@ import { Dialog } from '@/ui/Dialog'
 import { useToast } from '@/ui/Toast'
 import { useSaveDailySales, useSaveFullDaySales, type DailySalesShift } from './api'
 import { emptyUnits, SALES_KEYS, shiftReport, type SalesKey, type Shift } from './sales'
+import { MissingChannelsScreen } from './MissingChannelsScreen'
 import { ChannelSplitPanel } from './ChannelSplitPanel'
 import {
   changeMessage,
-  channelTotals,
+  channelCoverage,
+  missingCells,
   shouldAsk,
   splitAssigned,
   splitState,
@@ -40,6 +42,7 @@ export function SalesDialog({
   const [draft, setDraft] = useState<Partial<Record<SalesKey, string>>>({})
   const [split, setSplit] = useState<ChannelSplit>(saved?.channels ?? {})
   const [panel, setPanel] = useState<{ key: SalesKey; message: string | null } | null>(null)
+  const [showMissing, setShowMissing] = useState(false)
   const inputs = useRef<Partial<Record<SalesKey, HTMLInputElement | null>>>({})
   const previous = useRef<Partial<Record<SalesKey, number>>>({})
   const nextFocus = useRef<SalesKey | null>(null)
@@ -58,14 +61,12 @@ export function SalesDialog({
   const report = shiftReport(shift, units)
   const newMorning = shift === 'morning' && !saved
 
-  const totals = channelTotals([units], [split], options)
-  const over = report.rows.find((row) => splitState(row.value, split, row.key) === 'over')
   const panelRow = report.rows.find((row) => row.key === panel?.key)
 
   function closePanel() {
     if (!panel) return
     const index = SALES_KEYS.indexOf(panel.key)
-    nextFocus.current = SALES_KEYS[Math.min(index + 1, SALES_KEYS.length - 1)] ?? null
+    nextFocus.current = showMissing ? null : (SALES_KEYS[Math.min(index + 1, SALES_KEYS.length - 1)] ?? null)
     setPanel(null)
   }
 
@@ -74,21 +75,28 @@ export function SalesDialog({
       inputs.current[nextFocus.current]?.focus()
       nextFocus.current = null
     }
-  }, [panel])
+  }, [panel, showMissing])
 
   useEffect(() => {
     const dialog = content.current?.closest('dialog')
-    if (!dialog || !panel) return
-    const key = panel.key
+    if (!dialog || (!panel && !showMissing)) return
+    const key = panel?.key
     function cancel(event: Event) {
       event.preventDefault()
-      const index = SALES_KEYS.indexOf(key)
-      nextFocus.current = SALES_KEYS[Math.min(index + 1, SALES_KEYS.length - 1)] ?? null
-      setPanel(null)
+      if (key) {
+        const index = SALES_KEYS.indexOf(key)
+        nextFocus.current = showMissing
+          ? null
+          : (SALES_KEYS[Math.min(index + 1, SALES_KEYS.length - 1)] ?? null)
+        setPanel(null)
+      } else {
+        setShowMissing(false)
+        nextFocus.current = SALES_KEYS[0]
+      }
     }
     dialog.addEventListener('cancel', cancel)
     return () => dialog.removeEventListener('cancel', cancel)
-  }, [panel])
+  }, [panel, showMissing])
 
   function ask(key: SalesKey) {
     const prev = previous.current[key] ?? units[key]
@@ -99,7 +107,11 @@ export function SalesDialog({
   }
 
   async function submit(remove: boolean) {
-    if (pending || (!remove && (over || panel))) return
+    if (pending || (!remove && panel)) return
+    if (!remove && missingCells(units, split).length) {
+      setShowMissing(true)
+      return
+    }
     if (remove && !window.confirm(`¿Quitar las ventas de la ${label}?`)) return
     setError(undefined)
     try {
@@ -129,6 +141,19 @@ export function SalesDialog({
             message={panel.message}
             onChange={(cell) => setSplit((s) => ({ ...s, [panel.key]: cell }))}
             onClose={closePanel}
+          />
+        ) : showMissing ? (
+          <MissingChannelsScreen
+            units={units}
+            split={split}
+            shift={shift}
+            pending={pending}
+            onBack={() => {
+              nextFocus.current = SALES_KEYS[0]
+              setShowMissing(false)
+            }}
+            onChoose={(key) => setPanel({ key, message: null })}
+            onSave={() => void submit(false)}
           />
         ) : (
           <>
@@ -189,15 +214,7 @@ export function SalesDialog({
             <p className="text-xl font-bold tabular-nums text-ink" aria-live="polite">
               {report.title}: {report.total}
             </p>
-            <p className="text-sm text-ink/70">
-              Con medio: {totals.rows.reduce((sum, row) => sum + row.units, 0)} · Sin identificar:{' '}
-              {totals.unknown}
-            </p>
-            {over && (
-              <p role="alert" className="text-sm text-rb-red">
-                Revisa el reparto de {over.label}.
-              </p>
-            )}
+            <p className="text-sm text-ink/70">{channelCoverage(units, split)}</p>
             {newMorning && (
               <label className="flex items-start gap-2 text-sm text-ink">
                 <input
@@ -210,16 +227,11 @@ export function SalesDialog({
                 Es el día completo (no habrá reporte de la tarde)
               </label>
             )}
-            {error && (
-              <p role="alert" className="text-sm font-medium text-rb-red">
-                {error}
-              </p>
-            )}
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" className="flex-1" onClick={onClose}>
                 Cancelar
               </Button>
-              <Button className="flex-1" disabled={pending || !!over} onClick={() => void submit(false)}>
+              <Button className="flex-1" disabled={pending} onClick={() => void submit(false)}>
                 {pending ? 'Guardando…' : 'Guardar'}
               </Button>
             </div>
@@ -229,6 +241,11 @@ export function SalesDialog({
               </Button>
             )}
           </>
+        )}
+        {error && (
+          <p role="alert" className="text-sm font-medium text-rb-red">
+            {error}
+          </p>
         )}
       </div>
     </Dialog>

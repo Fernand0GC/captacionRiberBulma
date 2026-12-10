@@ -3,6 +3,7 @@ export type RpcErrorCode =
   | 'schedule_overlap'
   | 'outing_overlap'
   | 'channel_split'
+  | 'channel_required'
   | 'shift_order'
   | 'shift_time'
   | 'day_closed'
@@ -20,6 +21,8 @@ const MESSAGES: Record<RpcErrorCode, string> = {
   schedule_overlap:
     'Esta persona ya tiene una tarea que se cruza en ese horario. Usa el mismo horario para sumarla o elige otro.',
   outing_overlap: 'Se cruza con otra salida de esta volantera ese día.',
+  channel_required:
+    'Falta elegir de dónde salieron algunas ventas. Si no ves la pregunta, cierra la app y ábrela de nuevo.',
   channel_split: 'El reparto por medio no cuadra con las ventas. Revísalo.',
   day_closed: DAY_CLOSED_MESSAGE,
   shift_time: 'La hora no corresponde al turno. Revisa la hora (formato 24 h).',

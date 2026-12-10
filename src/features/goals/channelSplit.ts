@@ -39,10 +39,13 @@ export function splitSummary(
   const state = splitState(units, split, key)
   if (state === 'none') return null
   if (state === 'over') return 'Repartiste de más: revisar'
-  if (state === 'empty') return `${units} sin identificar · repartir`
+  if (state === 'empty')
+    return units === 1
+      ? '⚠ Falta elegir de dónde salió 1 · tocar aquí'
+      : `⚠ Falta elegir de dónde salieron las ${units} · tocar aquí`
   const parts = sortedRows(split[key] ?? {}, options).map((r) => `${r.name} ${r.units}`)
   const unknown = splitUnknown(units, split, key)
-  if (unknown) parts.push(`${unknown} sin identificar`)
+  if (unknown) parts.push(`⚠ ${unknown === 1 ? 'falta 1' : `faltan ${unknown}`} · tocar aquí`)
   return parts.join(' · ')
 }
 
@@ -87,4 +90,56 @@ export function channelTotals(units: SalesUnits[], splits: ChannelSplit[], optio
     }
   })
   return { rows: sortedRows(totals, options), unknown }
+}
+
+export type MissingCell = {
+  key: SalesKey
+  units: number
+  state: 'empty' | 'partial' | 'over' | 'complete'
+  missing: number
+  over: number
+}
+
+export function cellsWithUnits(units: SalesUnits, split: ChannelSplit): MissingCell[] {
+  return SALES_KEYS.flatMap((key) => {
+    const state = splitState(units[key], split, key)
+    if (units[key] <= 0 || state === 'none') return []
+    const assigned = splitAssigned(split, key)
+    return [
+      {
+        key,
+        units: units[key],
+        state,
+        missing: Math.max(0, units[key] - assigned),
+        over: Math.max(0, assigned - units[key]),
+      },
+    ]
+  })
+}
+
+export function missingCells(units: SalesUnits, split: ChannelSplit): MissingCell[] {
+  return cellsWithUnits(units, split).filter((cell) => cell.state !== 'complete')
+}
+
+export function fillRemaining(
+  units: number,
+  cell: Record<string, number>,
+  channelId: number,
+): Record<string, number> {
+  const missing = units - Object.values(cell).reduce((sum, n) => sum + n, 0)
+  if (missing <= 0) return cell
+  return { ...cell, [channelId]: (cell[channelId] ?? 0) + missing }
+}
+
+export function channelCoverage(units: SalesUnits, split: ChannelSplit): string {
+  const total = SALES_KEYS.reduce((sum, key) => sum + units[key], 0)
+  const assigned = SALES_KEYS.reduce((sum, key) => sum + Math.min(units[key], splitAssigned(split, key)), 0)
+  return `Con medio: ${assigned} de ${total}`
+}
+
+export function remainingText(units: number, assigned: number): string {
+  const missing = units - assigned
+  if (missing < 0) return `Te pasaste por ${-missing}: quita ${-missing}.`
+  if (!missing) return '✓ Todas elegidas'
+  return missing === 1 ? 'Te falta 1 por elegir' : `Te faltan ${missing} por elegir`
 }
