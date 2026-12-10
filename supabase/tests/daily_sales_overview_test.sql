@@ -1,6 +1,13 @@
 begin;
 select plan(25);
 
+-- Spec 059: guardar exige el medio. Ayudante que reparte todo a Facebook (5) para no cambiar lo que prueba este archivo.
+create function pg_temp.full_split(p_units jsonb) returns jsonb language sql immutable as $$
+  select coalesce(jsonb_object_agg(key, jsonb_build_object('5', value)), '{}'::jsonb)
+  from jsonb_each(coalesce(p_units, '{}'::jsonb)) where jsonb_typeof(value) = 'number' and value::numeric > 0
+$$;
+grant execute on function pg_temp.full_split(jsonb) to authenticated;
+
 -- Spec 055: Metas › Ventas del día con «Todas las sucursales» (RF-5501: daily_sales_overview).
 -- Usuarios del seed: 1 admin, 2 gerente, 3 enc.verdolago (5), 4 aux.verdolago (5), 5 sup.verdolago (5),
 -- 7 enc.trinidad (7), 9 jefe.ventas (5 y 7), 10 cobros.
@@ -28,10 +35,10 @@ select has_function('public', 'daily_sales_overview', array['date'], 'RF-5501: e
 select ok(not has_function_privilege('anon', 'public.daily_sales_overview(date)', 'execute'), 'RF-5501: anon no la ejecuta');
 
 select tests.login_as('00000000-0000-4000-8000-000000000003');
-select public.daily_sales_save(5::smallint, (select today from k), 'morning', '{"phones_credit":3,"appliances_cash":2}');
-select public.daily_sales_save(5::smallint, (select today from k), 'afternoon', '{"small_appliances_credit":1}');
+select public.daily_sales_save(5::smallint, (select today from k), 'morning', '{"phones_credit":3,"appliances_cash":2}', pg_temp.full_split('{"phones_credit":3,"appliances_cash":2}'));
+select public.daily_sales_save(5::smallint, (select today from k), 'afternoon', '{"small_appliances_credit":1}', pg_temp.full_split('{"small_appliances_credit":1}'));
 select tests.login_as('00000000-0000-4000-8000-000000000007');
-select public.daily_sales_save_full_day(7::smallint, (select today from k), '{"phones_cash":4}');
+select public.daily_sales_save_full_day(7::smallint, (select today from k), '{"phones_cash":4}', pg_temp.full_split('{"phones_cash":4}'));
 select tests.login_as('00000000-0000-4000-8000-000000000002');
 select public.set_daily_base(5::smallint, '{"sales":10}');
 

@@ -1,6 +1,13 @@
 begin;
 select plan(20);
 
+-- Spec 059: guardar exige el medio. Ayudante que reparte todo a Facebook (5) para no cambiar lo que prueba este archivo.
+create function pg_temp.full_split(p_units jsonb) returns jsonb language sql immutable as $$
+  select coalesce(jsonb_object_agg(key, jsonb_build_object('5', value)), '{}'::jsonb)
+  from jsonb_each(coalesce(p_units, '{}'::jsonb)) where jsonb_typeof(value) = 'number' and value::numeric > 0
+$$;
+grant execute on function pg_temp.full_split(jsonb) to authenticated;
+
 -- Spec 041 paso 3: la meta de ventas la ponen gerente, jefe de ventas y Sistemas (la encargada ya no); meta del día en
 -- daily_sales_get (day_goal); Diarias cuenta las ventas cargadas a mano (goals_for_day.actuals.sales).
 -- Usuarios del seed: 2 gerente, 3 enc.verdolago (5), 5 sup.verdolago (5), 9 jefe.ventas (5 y 7).
@@ -42,8 +49,8 @@ select lives_ok($$ select public.set_monthly_goal(5::smallint, 'phones', (select
 
 -- H10 / RF-22: meta del día en Ventas del día.
 select tests.login_as('00000000-0000-4000-8000-000000000003');
-select public.daily_sales_save(5::smallint, (select today from k), 'morning', '{"phones_credit":8,"appliances_credit":10,"small_appliances_credit":1,"small_appliances_cash":1}');
-select public.daily_sales_save(5::smallint, (select today from k), 'afternoon', '{"phones_cash":5}');
+select public.daily_sales_save(5::smallint, (select today from k), 'morning', '{"phones_credit":8,"appliances_credit":10,"small_appliances_credit":1,"small_appliances_cash":1}', pg_temp.full_split('{"phones_credit":8,"appliances_credit":10,"small_appliances_credit":1,"small_appliances_cash":1}'));
+select public.daily_sales_save(5::smallint, (select today from k), 'afternoon', '{"phones_cash":5}', pg_temp.full_split('{"phones_cash":5}'));
 select is((public.daily_sales_get(5::smallint, (select today from k)) ->> 'day_goal')::int, 40, 'H10.2: meta del día = la del ajuste (40)');
 select tests.login_as('00000000-0000-4000-8000-000000000005');
 select is((public.daily_sales_get(5::smallint, (select today from k)) ->> 'day_goal')::int, 40, 'H10.4: el supervisor ve la meta del día');

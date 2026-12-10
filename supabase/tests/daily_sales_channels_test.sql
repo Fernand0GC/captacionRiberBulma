@@ -42,12 +42,12 @@ values (5, (select old_day from k), 'morning', 'phones', 'credit', 27, 50);
 -- H1 / H3.1: la encargada guarda cantidades y reparto en una sola llamada.
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 select lives_ok($$ select public.daily_sales_save(5::smallint, (select today from k), 'morning',
-  '{"phones_credit":8,"appliances_credit":10}', '{"phones_credit":{"5":3,"13":4},"appliances_credit":{"13":2,"1":0}}') $$,
+  '{"phones_credit":7,"appliances_credit":10}', '{"phones_credit":{"5":3,"13":4},"appliances_credit":{"13":10,"1":0}}') $$,
   'H3.1: guarda cantidades y reparto juntos');
 select tests.logout();
 select is(pg_temp.nrows(5, (select today from k)), 3,
   'RF-5701: solo se guardan valores mayores que 0');
-select is(pg_temp.split(5, (select today from k), 'morning'), 9::bigint, 'RF-5701: suma del reparto de la mañana');
+select is(pg_temp.split(5, (select today from k), 'morning'), 17::bigint, 'RF-5701: suma del reparto de la mañana');
 
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 select is((public.daily_sales_get(5::smallint, (select today from k)) #>> '{shifts,morning,channels,phones_credit,5}')::int, 3,
@@ -55,8 +55,8 @@ select is((public.daily_sales_get(5::smallint, (select today from k)) #>> '{shif
 select is(public.daily_sales_get(5::smallint, (select today from k)) #> '{shifts,morning,channels,phones_cash}', null,
   'RF-5705: una casilla sin reparto no aparece');
 select is((public.daily_sales_get(5::smallint, (select today from k)) #>> '{channel_options,0,id}')::int, 13,
-  'D6: el más usado en 30 días (Visita 6) va primero; lo de hace 40 días no cuenta');
-select is((public.daily_sales_get(5::smallint, (select today from k)) #>> '{channel_options,0,uses}')::int, 6,
+  'D6: el más usado en 30 días (Visita 14) va primero; lo de hace 40 días no cuenta');
+select is((public.daily_sales_get(5::smallint, (select today from k)) #>> '{channel_options,0,uses}')::int, 14,
   'RF-5705: uses = unidades repartidas en la ventana');
 select is((select count(*)::int from jsonb_array_elements(public.daily_sales_get(5::smallint, (select today from k)) -> 'channel_options')),
   (select count(*)::int from public.channels where active),
@@ -79,20 +79,20 @@ select throws_ok($$ select public.daily_sales_save(5::smallint, (select today fr
   '{"phones_credit":8}', '{"phones_credit":{"5":-1}}') $$, 'P0001', 'channel_split', 'H4.3: valor negativo');
 select throws_ok($$ select public.daily_sales_save(5::smallint, (select today from k), 'morning',
   '{"phones_credit":8}', '{"phones_credit":{"5":1.5}}') $$, 'P0001', 'channel_split', 'H4.3: valor no entero');
-select is(pg_temp.split(5, (select today from k), 'morning'), 9::bigint, 'H4.3: un rechazo no cambia el reparto guardado');
+select is(pg_temp.split(5, (select today from k), 'morning'), 17::bigint, 'H4.3: un rechazo no cambia el reparto guardado');
 
--- H4.4: p_channels nulo conserva el reparto; si ya no cabe, rechaza.
+-- H4.4: p_channels nulo conserva el reparto; si ya no cabe, rechaza (si falta, lo prueba la 059).
 select lives_ok($$ select public.daily_sales_save(5::smallint, (select today from k), 'morning',
-  '{"phones_credit":7,"appliances_credit":10}') $$, 'H4.4: sin p_channels y el reparto cabe (7 ≥ 3+4)');
-select is(pg_temp.split(5, (select today from k), 'morning'), 9::bigint, 'H4.4: el reparto se conserva');
+  '{"phones_credit":7,"appliances_credit":10}') $$, 'H4.4: sin p_channels y el reparto guardado cubre todo');
+select is(pg_temp.split(5, (select today from k), 'morning'), 17::bigint, 'H4.4: el reparto se conserva');
 select throws_ok($$ select public.daily_sales_save(5::smallint, (select today from k), 'morning',
   '{"phones_credit":6,"appliances_credit":10}') $$, 'P0001', 'channel_split', 'H4.4: sin p_channels y ya no cabe');
 
 -- RF-5702: p_channels no nulo reemplaza todo el reparto del turno.
 select lives_ok($$ select public.daily_sales_save(5::smallint, (select today from k), 'morning',
-  '{"phones_credit":6,"appliances_credit":10}', '{"phones_credit":{"5":6}}') $$, 'RF-5702: reemplaza el reparto');
-select is(pg_temp.nrows(5, (select today from k)), 1,
-  'RF-5702: las casillas que no vienen quedan sin reparto');
+  '{"phones_credit":6,"appliances_credit":10}', '{"phones_credit":{"5":6},"appliances_credit":{"1":10}}') $$, 'RF-5702: reemplaza el reparto');
+select is(pg_temp.nrows(5, (select today from k)), 2,
+  'RF-5702: quedan solo las filas del reparto nuevo');
 
 -- Medio inactivo ya guardado en esa casilla: se acepta (RF-5704) y aparece en channel_options (RF-5705).
 select tests.logout();
@@ -100,7 +100,7 @@ insert into public.daily_sales_channels (branch_id, day, shift, line, payment, c
 values (5, (select today from k), 'morning', 'appliances', 'credit', 8, 2);
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 select lives_ok($$ select public.daily_sales_save(5::smallint, (select today from k), 'morning',
-  '{"phones_credit":6,"appliances_credit":10}', '{"phones_credit":{"5":6},"appliances_credit":{"8":2}}') $$,
+  '{"phones_credit":6,"appliances_credit":10}', '{"phones_credit":{"5":6},"appliances_credit":{"8":2,"1":8}}') $$,
   'RF-5704: un inactivo ya guardado en la casilla se acepta');
 select is((select e ->> 'active' from jsonb_array_elements(public.daily_sales_get(5::smallint, (select today from k)) -> 'channel_options') e
   where (e ->> 'id')::int = 8), 'false', 'RF-5705: el inactivo usado ese día aparece con active false');
@@ -125,7 +125,7 @@ select is(pg_temp.split(5, (select yesterday from k), 'morning'), 2::bigint, 'H4
 -- H3.5: día completo guarda el reparto en la mañana.
 select tests.login_as('00000000-0000-4000-8000-000000000007');
 select lives_ok($$ select public.daily_sales_save_full_day(7::smallint, (select today from k),
-  '{"phones_cash":4}', '{"phones_cash":{"5":1,"27":2}}') $$, 'H3.5: día completo con reparto');
+  '{"phones_cash":4}', '{"phones_cash":{"5":2,"27":2}}') $$, 'H3.5: día completo con reparto');
 select is((public.daily_sales_get(7::smallint, (select today from k)) #>> '{shifts,morning,channels,phones_cash,27}')::int, 2,
   'H3.5: el reparto queda en la mañana');
 select is(public.daily_sales_get(7::smallint, (select today from k)) #> '{shifts,afternoon,channels}', '{}'::jsonb,
