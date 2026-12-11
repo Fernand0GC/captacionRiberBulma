@@ -1,0 +1,1 @@
+-- Spec 062: meta «No corresponde» (goal_na / share_goal_na). Pendiente: la programa Codex.
