@@ -1,0 +1,10 @@
+OK · función org_upsert igual a la esperada
+OK · función org_save_many igual a la esperada
+OK · función org_copy_day_v2 igual a la esperada
+OK · función org_list igual a la esperada
+OK · función goals_for_day igual a la esperada
+OK · función _calendar_rows igual a la esperada
+OK · columnas goal_na / share_goal_na aún no existen
+OK · migración 20261211000100 no registrada
+OK · última migración registrada es 20261210000300
+OK · las 6 funciones siguen SECURITY DEFINER
