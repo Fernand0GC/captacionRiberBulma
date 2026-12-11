@@ -7,6 +7,19 @@ export function shownGoalKeys(data: DayGoals): ShownGoalKey[] {
   return SHOWN_GOAL_KEYS.filter((key) => data.goals[key] !== null && data.goals[key] !== undefined)
 }
 
+export function sharesOnGoal(data: DayGoals): number {
+  const total = data.actuals.shares ?? 0
+  if (!data.by_channel?.length) return total
+
+  let onGoal = 0
+  for (const row of data.by_channel) {
+    // Las versiones anteriores de la RPC solo informan el total realizado.
+    if (row.share_result_on_goal == null) return total
+    onGoal += row.share_result_on_goal
+  }
+  return onGoal
+}
+
 export function todaySubtitle(data: DayGoals): string {
   let subtitle = data.adjusted ? 'Meta ajustada' : 'Meta base'
   if (data.note) subtitle += ` · ${data.note}`

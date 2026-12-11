@@ -1,0 +1,58 @@
+{
+  "columns": [],
+  "migrations": [
+    "20261210000100",
+    "20261210000200",
+    "20261210000300"
+  ],
+  "comparison": [
+    {
+      "function": "_calendar_rows",
+      "matches_expected_body": true,
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "function": "goals_for_day",
+      "matches_expected_body": true,
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "function": "org_copy_day_v2",
+      "matches_expected_body": true,
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "function": "org_list",
+      "matches_expected_body": true,
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "function": "org_save_many",
+      "matches_expected_body": true,
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "function": "org_upsert",
+      "matches_expected_body": true,
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ]
+    }
+  ]
+}

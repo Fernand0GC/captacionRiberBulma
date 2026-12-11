@@ -2,6 +2,12 @@
 
 **Rama**: `feat/062-meta-no-corresponde` · **Creada**: 2026-12-11 · **Estado**: Implementada el 2026-12-11 (commit local, sin push). pgTAP 062 43/43 · Vitest 845/845 · tsc · lint · build · QA navegador 21/21.
 
+> **Estado más reciente: R1 corregido en local, sin commit/push.** 852/852 Vitest, lint/build y QA independiente aprobados; componente verificado a 360/1280 px. Las compartidas N/C conservan su total, pero no inflan la tarjeta de cumplimiento en Metas ni Panel. [Informe final R1](qa/correccion-r1-2026-12-11.md). Siguen pendientes R2 y los demás puntos de pase; las notas siguientes conservan el historial de la revisión.
+
+> **Revisión posterior 2026-12-11: NO LISTA para producción.** Se reprodujo un error de cumplimiento de compartidas N/C en la tarjeta de Metas. [Informe, pruebas nuevas y pendientes](qa/revision-produccion-2026-12-11.md). Los 21/21 de navegador anteriores no cubren este caso; no se repitieron en la revisión.
+
+> **Regresión R1 incorporada, fase roja:** `goalProgress062.test.ts` detecta el error en la tarjeta real. Suite actual: 847 pasan y 1 falla (el caso nuevo); `goal_progress_062_test.sql` pasa 4/4 y protege el total realizado. Producto sin corregir. [Evidencia](qa/regresion-r1-2026-12-11.md).
+
 **Origen**: pedido de gerencia (11/12) al ver el formulario «Nueva asignación» (Calle › Negociación › Negociaciones
 convenio pide «Meta de captación (contactos)» obligatoria). Algunos subcanales que el catálogo marca con meta, en
 la práctica no la tienen ese día; hoy la jefa tiene que inventar un número. Usa las specs 004 (metas por subcanal),

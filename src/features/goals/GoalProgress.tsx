@@ -1,6 +1,6 @@
 import { SERIES } from '@/features/dashboard/charts'
 import { GOAL_LABEL, type DayGoals } from './api'
-import { shownGoalKeys } from './logic'
+import { sharesOnGoal, shownGoalKeys } from './logic'
 
 /** Avance contra la meta: barra (meta = 100%), "34 / 50" y %. Solo las etapas con meta. */
 export function GoalProgress({ data, compact }: { data: DayGoals; compact?: boolean }) {
@@ -10,7 +10,8 @@ export function GoalProgress({ data, compact }: { data: DayGoals; compact?: bool
     <ul className={`grid gap-4 ${compact ? 'sm:grid-cols-2' : 'sm:grid-cols-2 xl:grid-cols-4'}`}>
       {keys.map((k) => {
         const goal = data.goals[k] ?? 0
-        const done = data.actuals[k] ?? 0
+        const total = data.actuals[k] ?? 0
+        const done = k === 'shares' ? sharesOnGoal(data) : total
         const pct = goal > 0 ? Math.round((done / goal) * 100) : 100
         const ok = done >= goal
         return (
@@ -22,6 +23,9 @@ export function GoalProgress({ data, compact }: { data: DayGoals; compact?: bool
             <p className="font-display text-3xl font-bold tabular-nums text-ink">
               {done} <span className="text-lg font-semibold text-ink/40">/ {goal}</span>
             </p>
+            {k === 'shares' && done !== total && (
+              <p className="text-xs text-ink/70">Total de compartidas realizadas · {total}</p>
+            )}
             <div className="h-2.5 w-full rounded-full bg-ink/8" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={done} aria-label={GOAL_LABEL[k]}>
               <div className="h-2.5 rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: ok ? '#15803d' : SERIES }} />
             </div>

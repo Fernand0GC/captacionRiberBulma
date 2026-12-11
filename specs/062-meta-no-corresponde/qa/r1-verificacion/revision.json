@@ -1,0 +1,8 @@
+{
+  "base": "e0935c4",
+  "files": {
+    "src/features/goals/GoalProgress.tsx": "09ef9a4335c07bcb6b0e00f4beb86eee10eadc17442c473d07125d5be51cfb77",
+    "src/features/goals/logic.ts": "84d745180cb2e235524887bd220ae90e6a00dc8e7c1ddfbd0a7f6be917d533c7",
+    "tests/unit/goalProgress062.test.ts": "a3eacf1b7df757515d91c93ff0fa64ad3792081d0041abc712144ce6042fd88d"
+  }
+}
