@@ -28,6 +28,7 @@ import { canSetSalesGoals, SALES_LINE_LABEL, SALES_LINE_NAME, SALES_LINES } from
 import { inputCls } from './styles'
 import {
   channelBreakdown,
+  channelGoalText,
   filterByLine,
   monthlyTotals,
   shownGoalKeys,
@@ -69,7 +70,9 @@ function GoalInputs({
             }}
             className={inputCls}
           />
-          {lockedKeys.includes(k) && <span className="text-xs font-normal text-ink/45">La pone gerencia</span>}
+          {lockedKeys.includes(k) && (
+            <span className="text-xs font-normal text-ink/45">La pone gerencia</span>
+          )}
         </label>
       ))}
     </div>
@@ -155,10 +158,16 @@ function DailyTab({ branch }: { branch: number }) {
                       <th scope="row" className="py-2 pr-3 font-normal">
                         {row.channel}
                       </th>
-                      <td className="py-2 pr-3">{row.goal}</td>
+                      <td className="py-2 pr-3">{channelGoalText(row)}</td>
                       <td className="py-2 pr-3">{row.result}</td>
                       <td className="py-2 pr-3">{row.pct}</td>
-                      {breakdown.showShares && <td className="py-2 pr-3">{row.share_goal}</td>}
+                      {breakdown.showShares && (
+                        <td className="py-2 pr-3">
+                          {row.share_goal === 0 && (row.share_goal_na ?? 0) > 0
+                            ? 'No corresponde'
+                            : row.share_goal}
+                        </td>
+                      )}
                       {breakdown.showShares && <td className="py-2 pr-3">{row.share_result}</td>}
                     </tr>
                   ))}
@@ -191,7 +200,12 @@ function DailyTab({ branch }: { branch: number }) {
         title="Meta base"
         subtitle="Se aplica todos los días. Deja vacío lo que no tenga meta. Si el día tiene Planificación, la meta de Captaciones sale de ahí."
       >
-        <GoalInputs lockedKeys={canSetSales ? [] : ['sales']} idPrefix="base" value={baseValue} onChange={setBaseVal} />
+        <GoalInputs
+          lockedKeys={canSetSales ? [] : ['sales']}
+          idPrefix="base"
+          value={baseValue}
+          onChange={setBaseVal}
+        />
         <div>
           <Button
             disabled={setBase.isPending}
@@ -224,7 +238,12 @@ function DailyTab({ branch }: { branch: number }) {
             className={inputCls}
           />
         </label>
-        <GoalInputs lockedKeys={canSetSales ? [] : ['sales']} idPrefix="adj" value={adj ?? EMPTY} onChange={setAdj} />
+        <GoalInputs
+          lockedKeys={canSetSales ? [] : ['sales']}
+          idPrefix="adj"
+          value={adj ?? EMPTY}
+          onChange={setAdj}
+        />
         <label className="flex flex-col gap-1 text-sm font-semibold text-ink/70">
           Motivo <span className="font-normal text-ink/40">(opcional)</span>
           <input
@@ -312,7 +331,8 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
     setExporting(true)
     try {
       const { exportMonthly } = await import('./exportMonthly')
-      const branchName = branch === undefined ? 'Todas las sucursales' : (visible[0]?.branch_name ?? 'Sucursal')
+      const branchName =
+        branch === undefined ? 'Todas las sucursales' : (visible[0]?.branch_name ?? 'Sucursal')
       const lineName = line === 'all' ? 'Todas las líneas' : SALES_LINE_NAME[line]
       const n = await exportMonthly(visible, month, branchName, lineName)
       toast(n ? '✓ Excel descargado' : 'No hay filas para exportar', n ? 'success' : 'info')
@@ -354,7 +374,8 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
           disabled={exporting || visible.length === 0}
           onClick={() => void doExport()}
         >
-          <MdFileDownload aria-hidden className="mr-1 inline h-5 w-5" /> {exporting ? 'Descargando…' : 'Excel'}
+          <MdFileDownload aria-hidden className="mr-1 inline h-5 w-5" />{' '}
+          {exporting ? 'Descargando…' : 'Excel'}
         </Button>
       }
     >
@@ -371,11 +392,7 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
         <span id="monthly-line-label" className="text-sm font-semibold text-ink/70">
           Línea
         </span>
-        <div
-          role="group"
-          aria-labelledby="monthly-line-label"
-          className="flex gap-2 overflow-x-auto pb-1"
-        >
+        <div role="group" aria-labelledby="monthly-line-label" className="flex gap-2 overflow-x-auto pb-1">
           {lineOptions.map((o) => {
             const active = line === o.v
             return (
@@ -437,7 +454,9 @@ function MonthlyTab({ branch, isGlobal }: { branch: number | undefined; isGlobal
                         onBlur={() => void save(r.branch_id, r.line, key)}
                         className="min-h-10 w-24 rounded-lg border border-ink/15 px-2 tabular-nums"
                       />
-                    ) : (r.goal ?? '—')}
+                    ) : (
+                      (r.goal ?? '—')
+                    )}
                   </td>
                   <td className="py-2 pr-3 tabular-nums">{r.sales}</td>
                   <td className="py-2 pr-3 tabular-nums">{r.sales_credit}</td>
@@ -486,7 +505,9 @@ export function GoalsPage() {
   const activeTab = isSupervisor ? 'sales' : tab
   const branch = isGlobal
     ? branchSel === 'all'
-      ? activeTab === 'monthly' ? scope.fallback : undefined
+      ? activeTab === 'monthly'
+        ? scope.fallback
+        : undefined
       : branchSel
     : (profile?.branch_id ?? undefined)
   const tabs = [
@@ -516,8 +537,11 @@ export function GoalsPage() {
               >
                 {(activeTab !== 'monthly' || scope.allowAll) && (
                   <option value="">
-                    {activeTab === 'sales' ? scope.allLabel
-                      : activeTab === 'monthly' ? 'Todas las sucursales' : 'Elegir sucursal…'}
+                    {activeTab === 'sales'
+                      ? scope.allLabel
+                      : activeTab === 'monthly'
+                        ? 'Todas las sucursales'
+                        : 'Elegir sucursal…'}
                   </option>
                 )}
                 {scope.options?.map((b) => (

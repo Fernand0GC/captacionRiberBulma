@@ -38,7 +38,12 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
   async function submit() {
     const n = calls || showCapture ? parseResult(result) : a.result
     const sn = showShare ? parseResult(shareResult) : a.share_result
-    if (n === undefined) return setErr(calls ? 'Las llamadas efectivas tienen que ser un número entero entre 0 y 9999.' : 'Los captados tienen que ser un número entero entre 0 y 9999.')
+    if (n === undefined)
+      return setErr(
+        calls
+          ? 'Las llamadas efectivas tienen que ser un número entero entre 0 y 9999.'
+          : 'Los captados tienen que ser un número entero entre 0 y 9999.',
+      )
     const mn = calls ? parseResult(made) : null
     if (mn === undefined) return setErr('Las llamadas hechas tienen que ser un número entero entre 0 y 9999.')
     if (calls) {
@@ -49,7 +54,14 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
     // Se avisa y no se recorta: lo escrito queda en el campo para que la persona lo acorte.
     if (notes.trim().length > NOTES_MAX) return setErr(`El comentario admite hasta ${NOTES_MAX} caracteres.`)
     try {
-      await save.mutateAsync({ id: a.id, calls_made: mn, result: n, share_result: sn, done: showDone ? done : a.done, result_notes: notes })
+      await save.mutateAsync({
+        id: a.id,
+        calls_made: mn,
+        result: n,
+        share_result: sn,
+        done: showDone ? done : a.done,
+        result_notes: notes,
+      })
       toast('✓ Resultado guardado', 'success')
       onClose()
     } catch (e) {
@@ -88,9 +100,33 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
             </div>
           </fieldset>
         )}
-        {calls && <ResultField label="Llamadas hechas" goal={a.call_list ?? null} hint={`Lista: ${a.call_list ?? '—'}`} value={made} onChange={setMade} />}
-        {(calls || showCapture) && <ResultField label={calls ? 'Llamadas efectivas' : 'Captados'} goal={a.goal} value={result} onChange={setResult} />}
-        {showShare && <ResultField label="Compartidas" goal={a.share_goal} value={shareResult} onChange={setShareResult} />}
+        {calls && (
+          <ResultField
+            label="Llamadas hechas"
+            goal={a.call_list ?? null}
+            hint={`Lista: ${a.call_list ?? '—'}`}
+            value={made}
+            onChange={setMade}
+          />
+        )}
+        {(calls || showCapture) && (
+          <ResultField
+            label={calls ? 'Llamadas efectivas' : 'Captados'}
+            goal={a.goal}
+            hint={a.goal_na ? 'Meta: no corresponde' : undefined}
+            value={result}
+            onChange={setResult}
+          />
+        )}
+        {showShare && (
+          <ResultField
+            label="Compartidas"
+            goal={a.share_goal}
+            hint={a.share_goal_na ? 'Meta: no corresponde' : undefined}
+            value={shareResult}
+            onChange={setShareResult}
+          />
+        )}
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink/80">
           <span>
             Comentario <span className="font-normal text-ink/40">(opcional)</span>
@@ -103,7 +139,9 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
             aria-invalid={over || undefined}
             className={`rounded-2xl border bg-white px-4 py-3 text-base font-normal outline-none focus:border-gold focus:ring-4 focus:ring-gold/20 ${over ? 'border-rb-red' : 'border-ink/15'}`}
           />
-          <span className={`text-right text-xs font-normal tabular-nums ${over ? 'text-rb-red' : 'text-ink/40'}`}>
+          <span
+            className={`text-right text-xs font-normal tabular-nums ${over ? 'text-rb-red' : 'text-ink/40'}`}
+          >
             {notes.trim().length}/{NOTES_MAX}
           </span>
         </label>

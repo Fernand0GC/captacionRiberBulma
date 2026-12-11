@@ -380,6 +380,8 @@ export function usesFreelancers(cat: Pick<Catalog, 'channels'> | undefined, chan
 
 /** spec 040: las tareas por cumplimiento solo piden números si ya tienen resultados guardados. */
 export function resultFields(a: {
+  goal_na?: boolean
+  share_goal_na?: boolean
   uses_goal: boolean
   uses_share_goal: boolean
   goal: number | null
@@ -388,7 +390,11 @@ export function resultFields(a: {
   share_result: number | null
 }): { done: boolean; capture: boolean; share: boolean } {
   return {
-    done: !a.uses_goal && !a.uses_share_goal && a.goal === null && a.share_goal === null,
+    done:
+      (!a.uses_goal || !!a.goal_na) &&
+      (!a.uses_share_goal || !!a.share_goal_na) &&
+      a.goal === null &&
+      a.share_goal === null,
     capture: a.uses_goal || a.goal !== null || a.result !== null,
     share: a.uses_share_goal || a.share_goal !== null || a.share_result !== null,
   }
@@ -467,7 +473,9 @@ export function registeredBy(a: {
 }
 
 /** Comentario del resultado, con autor solo cuando es otra persona. */
-export function resultComment(a: Pick<Assignment, 'profile_id' | 'result_notes' | 'result_notes_by' | 'result_notes_by_name'>): string | null {
+export function resultComment(
+  a: Pick<Assignment, 'profile_id' | 'result_notes' | 'result_notes_by' | 'result_notes_by_name'>,
+): string | null {
   if (!a.result_notes) return null
   const text = `“${a.result_notes}”`
   return a.result_notes_by && a.result_notes_by !== a.profile_id && a.result_notes_by_name

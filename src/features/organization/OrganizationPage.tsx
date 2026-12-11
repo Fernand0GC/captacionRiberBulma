@@ -92,17 +92,29 @@ function ShiftMark({ shift }: { shift: Shift }) {
 }
 
 /** «15 de 30 · 50 %», «15» sin meta, o «Pendiente» (sin resultado no es 0). */
-function Score({ goal, result, label }: { goal: number | null; result: number | null; label?: string }) {
-  const pct = compliance(goal, result)
+function Score({
+  goal,
+  result,
+  label,
+  na,
+}: {
+  goal: number | null
+  result: number | null
+  label?: string
+  na?: boolean
+}) {
+  const pct = na ? null : compliance(goal, result)
   return (
     <span className="block tabular-nums">
       {label && <span className="text-ink/50">{label} </span>}
       {result === null ? (
-        <span className="text-ink/45">{goal !== null ? `pendiente de ${goal}` : 'pendiente'}</span>
+        <span className="text-ink/45">
+          {na ? 'No corresponde' : goal !== null ? `pendiente de ${goal}` : 'pendiente'}
+        </span>
       ) : (
         <>
           <strong>{result}</strong>
-          {goal !== null && <span className="text-ink/50"> de {goal}</span>}
+          {!na && goal !== null && <span className="text-ink/50"> de {goal}</span>}
           {pct !== null && (
             <span className={pct >= 100 ? 'font-semibold text-emerald-700' : 'text-ink/60'}>
               {' '}
@@ -117,8 +129,27 @@ function Score({ goal, result, label }: { goal: number | null; result: number | 
 
 /** Las compartidas conservan su meta también en una tarea con lista. */
 function assignmentGoals(r: Assignment): string | null {
+  if (r.goal_na || r.share_goal_na)
+    return [
+      r.goal_na
+        ? 'Meta: no corresponde'
+        : isCallTask(r)
+          ? callText(r)
+          : r.goal !== null
+            ? `Meta ${r.goal}`
+            : null,
+      r.share_goal_na
+        ? 'Meta compartidas: no corresponde'
+        : r.share_goal !== null
+          ? `Comp ${r.share_goal}`
+          : null,
+    ]
+      .filter(Boolean)
+      .join(' · ')
   if (!isCallTask(r)) return goalsText(r)
-  return [callText(r), r.share_goal === null ? null : `Comp ${r.share_goal}`].filter(Boolean).join(' · ') || null
+  return (
+    [callText(r), r.share_goal === null ? null : `Comp ${r.share_goal}`].filter(Boolean).join(' · ') || null
+  )
 }
 
 /** Captación y compartidas por separado, cada una con su cumplimiento (FR-007 de la 004). */
@@ -142,18 +173,33 @@ function ResultCell({ r, showRegisteredBy = true }: { r: Assignment; showRegiste
       {state === 'not_done' && <span className="font-semibold text-rb-red">No hecho</span>}
       {state === 'score' && (
         <>
-          {calls ? (
-            score && <span className="block">
-              <span className="block">{score.effective}</span>
-              <span className="block text-xs text-ink/55">{score.made}</span>
-            </span>
-          ) : capture && <Score goal={r.goal} result={r.result} label={share ? 'Captados' : undefined} />}
-          {share && <Score goal={r.share_goal} result={r.share_result} label="Compartidas" />}
+          {calls
+            ? score && (
+                <span className="block">
+                  <span className="block">{score.effective}</span>
+                  <span className="block text-xs text-ink/55">{score.made}</span>
+                </span>
+              )
+            : capture && (
+                <Score
+                  na={r.goal_na}
+                  goal={r.goal}
+                  result={r.result}
+                  label={share ? 'Captados' : undefined}
+                />
+              )}
+          {share && (
+            <Score na={r.share_goal_na} goal={r.share_goal} result={r.share_result} label="Compartidas" />
+          )}
         </>
       )}
       {showRegisteredBy && by && <span className="block text-xs text-ink/50">{by}</span>}
       <Verified r={r} />
-      {comment && <span data-testid="result-comment" className="block text-xs italic text-ink/50">{comment}</span>}
+      {comment && (
+        <span data-testid="result-comment" className="block text-xs italic text-ink/50">
+          {comment}
+        </span>
+      )}
     </span>
   )
 }
@@ -435,8 +481,10 @@ function OrganizationContent() {
 
   const reviewButtons = (r: Assignment) => (
     <ReviewButtons
-      id={r.id} summary={summaries.get(r.id)} open={openReview === r.id}
-      onClick={() => setOpenReview((current) => current === r.id ? null : r.id)}
+      id={r.id}
+      summary={summaries.get(r.id)}
+      open={openReview === r.id}
+      onClick={() => setOpenReview((current) => (current === r.id ? null : r.id))}
     />
   )
 
@@ -504,7 +552,9 @@ function OrganizationContent() {
     </div>
   )
   const reviewPanel = (r: Assignment) =>
-    openReview === r.id ? <ReviewPanel id={r.id} summary={summaries.get(r.id)} onClose={() => setOpenReview(null)} /> : null
+    openReview === r.id ? (
+      <ReviewPanel id={r.id} summary={summaries.get(r.id)} onClose={() => setOpenReview(null)} />
+    ) : null
 
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6">

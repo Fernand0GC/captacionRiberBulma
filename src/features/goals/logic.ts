@@ -19,20 +19,29 @@ export function channelBreakdown(rows: ChannelGoal[]) {
 
   const withPct = (row: ChannelGoal): ChannelGoal & { pct: string } => ({
     ...row,
-    pct: row.goal === 0 ? '—' : `${Math.round(row.result / row.goal * 100)}%`,
+    pct: row.goal === 0 ? '—' : `${Math.round(((row.result_on_goal ?? row.result) / row.goal) * 100)}%`,
   })
-  const total = rows.reduce<ChannelGoal>((sum, row) => ({
-    channel: 'Total',
-    goal: sum.goal + row.goal,
-    result: sum.result + row.result,
-    share_goal: sum.share_goal + row.share_goal,
-    share_result: sum.share_result + row.share_result,
-  }), { channel: 'Total', goal: 0, result: 0, share_goal: 0, share_result: 0 })
+  const total = rows.reduce<ChannelGoal>(
+    (sum, row) => ({
+      channel: 'Total',
+      goal: sum.goal + row.goal,
+      result: sum.result + row.result,
+      share_goal: sum.share_goal + row.share_goal,
+      share_result: sum.share_result + row.share_result,
+    }),
+    { channel: 'Total', goal: 0, result: 0, share_goal: 0, share_result: 0 },
+  )
 
   return {
     rows: rows.map((row) => withPct(row)),
-    total: withPct(total),
-    showShares: rows.some((row) => row.share_goal > 0),
+    total: {
+      ...total,
+      pct:
+        total.goal === 0
+          ? '—'
+          : `${Math.round((rows.reduce((sum, row) => sum + (row.result_on_goal ?? row.result), 0) / total.goal) * 100)}%`,
+    },
+    showShares: rows.some((row) => row.share_goal > 0 || (row.share_goal_na ?? 0) > 0),
   }
 }
 
@@ -76,4 +85,9 @@ export type LineFilter = SalesLine | 'all'
 /** Filas de la tabla mensual para la línea elegida ('all' = todas). */
 export function filterByLine(rows: MonthlyRow[], line: LineFilter): MonthlyRow[] {
   return line === 'all' ? rows : rows.filter((row) => row.line === line)
+}
+
+export function channelGoalText(row: ChannelGoal | undefined): string {
+  if (!row) return '—'
+  return row.goal === 0 && (row.goal_na ?? 0) > 0 ? 'No corresponde' : String(row.goal)
 }

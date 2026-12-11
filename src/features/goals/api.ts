@@ -9,6 +9,10 @@ export type GoalKey = 'captures' | 'contacts' | 'potential' | 'sales'
 export type ShownGoalKey = GoalKey | 'shares'
 export type GoalSet = Record<GoalKey, number | null>
 export type ChannelGoal = {
+  goal_na?: number
+  share_goal_na?: number
+  result_on_goal?: number
+  share_result_on_goal?: number
   channel: string
   goal: number
   result: number

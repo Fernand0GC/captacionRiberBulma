@@ -183,7 +183,7 @@ select is(public.org_results_pending(5::smallint, (select today from k)), null,
 update public.org_assignments set result = 7 where id = pg_temp.id('na3');
 select is((select coalesce(e ->> 'goal', 'null') || '/' || coalesce(e ->> 'result', 'null')
   from jsonb_array_elements(public._channel_performance_rows((select today - 1 from k), (select today - 1 from k),
-    array[5]::smallint[])) e
+    array[5]::smallint[]) -> 'rows') e
   where (e ->> 'channel_id')::int = (select mensajeria from k) limit 1), 'null/null',
   'RF-6207: en Rendimiento, lo captado en una tarea N/C no suma al cumplimiento');
 

@@ -62,13 +62,16 @@ select is((public.goals_for_day(null, (select today from k)) #>> '{actuals,captu
 -- Criterio 2 ------------------------------------------------------------------------------------------------------
 select is(jsonb_array_length(pg_temp.g(5::smallint) -> 'by_channel'), 3, '2. tres canales con meta (sin Tareas administrativas)');
 select is(pg_temp.g(5::smallint) -> 'by_channel' -> 0,
-  jsonb_build_object('channel', 'RRSS-Mensajería', 'goal', 20, 'result', 6, 'share_goal', 10, 'share_result', 2),
+  jsonb_build_object('channel', 'RRSS-Mensajería', 'goal', 20, 'result', 6, 'share_goal', 10, 'share_result', 2,
+    'goal_na', 0, 'share_goal_na', 0, 'result_on_goal', 6, 'share_result_on_goal', 2),
   '2. primero el de mayor meta, con sus sumas');
 select is(pg_temp.g(5::smallint) -> 'by_channel' -> 1,
-  jsonb_build_object('channel', 'Llamadas', 'goal', 15, 'result', 4, 'share_goal', 0, 'share_result', 0),
+  jsonb_build_object('channel', 'Llamadas', 'goal', 15, 'result', 4, 'share_goal', 0, 'share_result', 0,
+    'goal_na', 0, 'share_goal_na', 0, 'result_on_goal', 4, 'share_result_on_goal', 0),
   '2. Llamadas suma sus dos asignaciones; sin resultado cuenta 0');
 select is(pg_temp.g(5::smallint) -> 'by_channel' -> 2,
-  jsonb_build_object('channel', 'Compartidas y estados', 'goal', 0, 'result', 0, 'share_goal', 15, 'share_result', 4),
+  jsonb_build_object('channel', 'Compartidas y estados', 'goal', 0, 'result', 0, 'share_goal', 15, 'share_result', 4,
+    'goal_na', 0, 'share_goal_na', 0, 'result_on_goal', 0, 'share_result_on_goal', 4),
   '2. un canal solo de compartidas aparece con meta 0');
 select is(pg_temp.g(7::smallint) -> 'by_channel', '[]'::jsonb, '2. sin Planificación, lista vacía');
 

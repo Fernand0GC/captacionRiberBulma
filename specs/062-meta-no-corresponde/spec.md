@@ -1,6 +1,6 @@
 # Especificación: Planificación · Meta «No corresponde»
 
-**Rama**: `feat/062-meta-no-corresponde` · **Creada**: 2026-12-11 · **Estado**: En curso.
+**Rama**: `feat/062-meta-no-corresponde` · **Creada**: 2026-12-11 · **Estado**: Implementada el 2026-12-11 (commit local, sin push). pgTAP 062 43/43 · Vitest 845/845 · tsc · lint · build · QA navegador 21/21.
 
 **Origen**: pedido de gerencia (11/12) al ver el formulario «Nueva asignación» (Calle › Negociación › Negociaciones
 convenio pide «Meta de captación (contactos)» obligatoria). Algunos subcanales que el catálogo marca con meta, en
@@ -136,6 +136,33 @@ Resultado, Calendario, Metas y el Excel.
 - D6: que una tarea con todas sus metas N/C pregunte «¿Se hizo?».
 - El texto «No corresponde» y su lugar bajo el campo.
 
+## Cambio de contrato en una prueba existente
+
+`supabase/tests/goals_plan_breakdown_test.sql` (spec 037) compara cada fila de `by_channel` completa: se le agregaron
+las cuatro claves nuevas de RF-6206 (`goal_na`, `share_goal_na`, `result_on_goal`, `share_result_on_goal`).
+
+## Evidencia (2026-12-11)
+
+- pgTAP `goal_not_applicable_062_test.sql` 43/43; `goals_plan_breakdown` 9/9; `call_list_056` 40/40;
+  `share_goal_required` 13/13; `strategy_day` 22/22. Las demás pgTAP con fallas (`acomodo_tienda_channel`,
+  `capture_high_interest`, `capture_task`, `day_close`, `followup`, `list_prospects`, `org_catalog`,
+  `panel_official_sales`, `referrals`, `volunteer_outings`) fallan por la base local (catálogo editado a mano, permisos
+  de la 053, hora del día), no por la 062.
+- Vitest 845/845 (16 nuevas), `tsc -b`, `eslint .`, `vite build`.
+- QA en el navegador (jefe.ventas, Verdolago) 21/21: botones por meta, deshabilitar y Deshacer, mensajes de
+  obligatoria, carga múltiple, sin botón en llamadas y sin metas, 360 px, editar, Planificación, Resultado con «¿Se
+  hizo?», Excel, Calendario y Metas › Por canal.
+- Detalle visual pendiente (menor): con N/C marcado, la etiqueta del campo dice «(opcional)».
+
 ## Nota para Fer
 
-(se completa al cerrar)
+- **Migración**: `supabase/migrations/20261211000100_goal_not_applicable.sql` (una sola, después de la 061). Agrega
+  `org_assignments.goal_na` y `share_goal_na` (default `false`, con `check`) y reemplaza `org_upsert`,
+  `org_save_many`, `org_copy_day_v2`, `org_list`, `goals_for_day` y `_calendar_rows` (conserva sus permisos).
+- **Antes de aplicar**: comprobar que esas 6 funciones en producción son iguales a las de
+  `20261208000200_call_list.sql`, `20261210000200_panel_official_sales.sql` y `20261202000300_calendar_done_rule.sql`.
+- **Compatibilidad**: la app publicada sigue funcionando (claves ausentes = como antes; D7 al editar).
+- **Archivos tocados**: `organization/{AssignmentDialog,OrganizationPage,ResultDialog,api,exportOrganization,logic,goalNa}`,
+  `calendar/{DayList,logic}`, `goals/{GoalsPage,api,logic}`. Sin variables de entorno nuevas.
+- **Verificar**: planificar una asignación con «No corresponde» y ver `goal_na = true` y `goal` vacío.
+- **Volver atrás**: bloque «Deshacer» al inicio de la migración (restaura las 6 funciones y borra las 2 columnas).

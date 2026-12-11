@@ -1,3 +1,4 @@
+import { goalCell } from './goalNa'
 import { SHIFT_LABEL, type Assignment } from './api'
 import { totals } from './logic'
 
@@ -23,7 +24,12 @@ const slug = (s: string) =>
     .replace(/^-|-$/g, '')
 
 /** Genera y descarga el Excel de las filas visibles. Devuelve cuántas filas exportó (0 = no generó archivo). */
-export async function exportOrganization(rows: Assignment[], scopeName: string, from: string, to: string): Promise<number> {
+export async function exportOrganization(
+  rows: Assignment[],
+  scopeName: string,
+  from: string,
+  to: string,
+): Promise<number> {
   if (rows.length === 0) return 0
   const { default: ExcelJS } = await import('exceljs')
   const wb = new ExcelJS.Workbook()
@@ -47,7 +53,12 @@ export async function exportOrganization(rows: Assignment[], scopeName: string, 
     ws.getCell(4, 1 + i * 2).font = { bold: true, size: 13 }
   })
 
-  const columns: { header: string; width: number; numFmt?: string; value: (r: Assignment) => string | number | Date | null }[] = [
+  const columns: {
+    header: string
+    width: number
+    numFmt?: string
+    value: (r: Assignment) => string | number | Date | null
+  }[] = [
     { header: 'Fecha', width: 12, numFmt: 'dd/mm/yyyy', value: (r) => excelDate(r.work_date) },
     { header: 'Gerente', width: 28, value: (r) => r.lead },
     { header: 'Sucursal', width: 16, value: (r) => r.branch },
@@ -59,16 +70,25 @@ export async function exportOrganization(rows: Assignment[], scopeName: string, 
     { header: 'Canal', width: 22, value: (r) => r.channel },
     { header: 'Subcanal', width: 36, value: (r) => r.subchannel },
     { header: 'Ubicación /Lugar', width: 24, value: (r) => r.place },
-    { header: 'Meta', width: 8, numFmt: '#,##0', value: (r) => r.goal },
+    { header: 'Meta', width: 8, numFmt: '#,##0', value: (r) => goalCell(r.goal, r.goal_na) },
     { header: 'Resul.', width: 8, numFmt: '#,##0', value: (r) => r.result },
     { header: 'Clientes en lista', width: 18, numFmt: '#,##0', value: (r) => r.call_list ?? null },
     { header: 'Llamadas hechas', width: 18, numFmt: '#,##0', value: (r) => r.calls_made ?? null },
-    { header: 'Meta compartidas', width: 11, numFmt: '#,##0', value: (r) => r.share_goal },
+    {
+      header: 'Meta compartidas',
+      width: 11,
+      numFmt: '#,##0',
+      value: (r) => goalCell(r.share_goal, r.share_goal_na),
+    },
     { header: 'Resul. compartidas', width: 11, numFmt: '#,##0', value: (r) => r.share_result },
-    { header: 'Hecho', width: 10, value: (r) => r.done === null ? null : r.done ? 'Sí' : 'No' },
+    { header: 'Hecho', width: 10, value: (r) => (r.done === null ? null : r.done ? 'Sí' : 'No') },
     { header: 'Compartidas verificadas', width: 12, numFmt: '#,##0', value: (r) => r.share_verified },
     { header: 'Volanteras', width: 30, value: (r) => r.flyers.map((f) => f.name).join(', ') || null },
-    { header: 'Freelancers', width: 30, value: (r) => (r.freelancers ?? []).map((f) => f.name).join(', ') || null },
+    {
+      header: 'Freelancers',
+      width: 30,
+      value: (r) => (r.freelancers ?? []).map((f) => f.name).join(', ') || null,
+    },
     { header: 'Indicaciones', width: 36, value: (r) => r.notes },
     { header: 'Comentario del resultado', width: 36, value: (r) => r.result_notes },
     { header: 'Registrado por', width: 28, value: (r) => r.result_by_name },
@@ -96,7 +116,9 @@ export async function exportOrganization(rows: Assignment[], scopeName: string, 
   ws.autoFilter = { from: { row: 6, column: 1 }, to: { row: 6 + rows.length, column: columns.length } }
 
   const buf = await wb.xlsx.writeBuffer()
-  const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+  const url = URL.createObjectURL(
+    new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+  )
   const a = document.createElement('a')
   a.href = url
   a.download = `organizacion_${slug(scopeName)}_${from}_${to}.xlsx`

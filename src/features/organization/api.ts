@@ -29,6 +29,8 @@ export type Assignment = {
   place: string | null
   /** Meta de captación (contactos). */
   call_list?: number | null
+  goal_na?: boolean
+  share_goal_na?: boolean
   goal: number | null
   /** Resultado de captación. null = sin resultado (distinto de 0). */
   calls_made?: number | null
@@ -139,6 +141,8 @@ export type AssignmentInput = {
   subchannel_id: number | null
   place: string
   call_list?: number | null
+  goal_na?: boolean
+  share_goal_na?: boolean
   goal: number | null
   share_goal: number | null
   /** Hasta 300 caracteres; vacío = sin observaciones. */
@@ -151,8 +155,17 @@ export type AssignmentInput = {
 /** Una carga con varios subcanales: datos comunes + metas de cada subcanal (org_save_many). */
 export type AssignmentBatchInput = Omit<AssignmentInput, 'id' | 'subchannel_id' | 'goal' | 'share_goal'> & {
   /** Vacío = una asignación solo con el canal, con las metas de goal/share_goal. */
-  items: { call_list?: number | null; subchannel_id: number; goal: number | null; share_goal: number | null }[]
+  items: {
+    goal_na?: boolean
+    share_goal_na?: boolean
+    call_list?: number | null
+    subchannel_id: number
+    goal: number | null
+    share_goal: number | null
+  }[]
   call_list?: number | null
+  goal_na?: boolean
+  share_goal_na?: boolean
   goal: number | null
   share_goal: number | null
 }

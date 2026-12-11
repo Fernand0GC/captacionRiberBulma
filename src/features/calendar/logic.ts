@@ -16,6 +16,8 @@ export type CalendarRow = {
   subchannel_id: number | null
   subchannel: string | null
   place: string | null
+  goal_na?: boolean
+  share_goal_na?: boolean
   goal: number | null
   result: number | null
   share_goal: number | null
@@ -25,8 +27,12 @@ export type CalendarRow = {
 }
 export type ActivityState = 'done' | 'scheduled' | 'soon' | 'in_progress' | 'overdue' | 'missed'
 export const STATE_LABEL: Record<ActivityState, string> = {
-  done: 'Hecha', scheduled: 'Programada', soon: 'Empieza pronto',
-  in_progress: 'En curso', overdue: 'Sin resultado', missed: 'No hecha',
+  done: 'Hecha',
+  scheduled: 'Programada',
+  soon: 'Empieza pronto',
+  in_progress: 'En curso',
+  overdue: 'Sin resultado',
+  missed: 'No hecha',
 }
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 export function laPazClock(now: Date): { date: string; minutes: number } {
@@ -54,7 +60,7 @@ export function shiftMonth(month: string, delta: number): string {
 }
 export function monthGrid(month: string): string[] {
   const date = new Date(`${month}-01T12:00:00Z`)
-  date.setUTCDate(1 - (date.getUTCDay() + 6) % 7)
+  date.setUTCDate(1 - ((date.getUTCDay() + 6) % 7))
   return Array.from({ length: 42 }, () => {
     const iso = date.toISOString().slice(0, 10)
     date.setUTCDate(date.getUTCDate() + 1)
@@ -63,12 +69,13 @@ export function monthGrid(month: string): string[] {
 }
 export function monthTitle(month: string): string {
   return new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-    .format(new Date(`${month}-01T12:00:00Z`)).replace(' de ', ' ')
+    .format(new Date(`${month}-01T12:00:00Z`))
+    .replace(' de ', ' ')
 }
 export function dayCounts(rows: CalendarRow[], now: Date) {
   const counts: Record<string, { total: number; done: number; overdue: number }> = {}
   for (const row of rows) {
-    const count = counts[row.work_date] ??= { total: 0, done: 0, overdue: 0 }
+    const count = (counts[row.work_date] ??= { total: 0, done: 0, overdue: 0 })
     count.total++
     const state = activityState(row, now)
     if (state === 'done') count.done++
@@ -77,13 +84,22 @@ export function dayCounts(rows: CalendarRow[], now: Date) {
   return counts
 }
 const byTime = (a: CalendarRow, b: CalendarRow) =>
-  (a.start_time ?? '99:99').localeCompare(b.start_time ?? '99:99') || a.person.localeCompare(b.person) || a.id.localeCompare(b.id)
+  (a.start_time ?? '99:99').localeCompare(b.start_time ?? '99:99') ||
+  a.person.localeCompare(b.person) ||
+  a.id.localeCompare(b.id)
 export function dayList(rows: CalendarRow[], date: string): CalendarRow[] {
   return rows.filter((a) => a.work_date === date).sort(byTime)
 }
-export function applyFilters(rows: CalendarRow[], filters: { person?: string; channel?: number; branch?: number }) {
-  return rows.filter((a) => (!filters.person || a.profile_id === filters.person)
-    && (!filters.channel || a.channel_id === filters.channel) && (!filters.branch || a.branch_id === filters.branch))
+export function applyFilters(
+  rows: CalendarRow[],
+  filters: { person?: string; channel?: number; branch?: number },
+) {
+  return rows.filter(
+    (a) =>
+      (!filters.person || a.profile_id === filters.person) &&
+      (!filters.channel || a.channel_id === filters.channel) &&
+      (!filters.branch || a.branch_id === filters.branch),
+  )
 }
 export function calendarAlerts(rows: CalendarRow[], now: Date): AppAlert[] {
   const clock = laPazClock(now)
@@ -91,14 +107,20 @@ export function calendarAlerts(rows: CalendarRow[], now: Date): AppAlert[] {
   for (const row of dayList(rows, clock.date)) {
     const state = activityState(row, now)
     if (state !== 'soon' && state !== 'in_progress' && state !== 'overdue') continue
-    const prefix = state === 'soon' ? `En ${minutes(row.start_time!) - clock.minutes} min: `
-      : state === 'overdue' ? 'Terminó sin resultado: ' : 'En curso: '
+    const prefix =
+      state === 'soon'
+        ? `En ${minutes(row.start_time!) - clock.minutes} min: `
+        : state === 'overdue'
+          ? 'Terminó sin resultado: '
+          : 'En curso: '
     const place = state !== 'overdue' && row.place ? ` en ${row.place}` : ''
     alerts.push({
-      key: `calendar:${row.id}:${state}`, kind: `calendar_${state}`,
+      key: `calendar:${row.id}:${state}`,
+      kind: `calendar_${state}`,
       severity: state === 'overdue' ? 'high' : state === 'soon' ? 'medium' : 'info',
       text: `${prefix}${row.channel}${row.subchannel ? ` · ${row.subchannel}` : ''} — ${row.person}${place} (${row.start_time}–${row.end_time ?? '…'})`,
-      url: '/calendario', branch: row.branch,
+      url: '/calendario',
+      branch: row.branch,
     })
   }
   const order = { high: 0, medium: 1, info: 2 }
