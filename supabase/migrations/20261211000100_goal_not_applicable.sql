@@ -49,10 +49,12 @@ begin
     if v_branch is null or not public.manages_org(v_branch) then raise exception 'forbidden'; end if;
     if v_day is null then raise exception 'invalid_input' using detail = 'day'; end if;
   else
+    select branch_id, work_date into v_branch, v_day from public.org_assignments where id = v_id;
+    if not found then raise exception 'not_found'; end if;
+    -- R2: leer el estado vigente bajo el candado antes de permisos, D7 y campos conservados.
+    perform pg_advisory_xact_lock(hashtext('org_copy_day'), hashtext(v_branch::text || '|' || v_day::text));
     select * into v_old from public.org_assignments where id = v_id;
     if not found then raise exception 'not_found'; end if;
-    v_branch := v_old.branch_id;
-    v_day := v_old.work_date;
     if not public.org_can_replan(v_branch, v_day) then raise exception 'forbidden'; end if;
     -- La app publicada no manda notes ni flyer_ids: al editar, ausente = se conserva.
     if not p ? 'notes' then v_notes := v_old.notes; end if;

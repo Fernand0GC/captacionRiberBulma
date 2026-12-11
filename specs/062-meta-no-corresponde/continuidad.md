@@ -1,6 +1,17 @@
 # Continuidad · Captación 062
 
-Actualizado: 2026-12-11, Codex. Etapa: R1 resuelto; otros pendientes antes de entrega.
+Actualizado: 2026-12-11, Codex. Etapa: R2 corregido en código; validación SQL bloqueada por sandbox.
+
+## Paso 3: corrección R2 · 2026-12-11
+
+- Base: `09c4f1f`, rama `feat/062-meta-no-corresponde`. Se preservaron los archivos sin seguimiento del encargo y la reproducción.
+- Solo se modificó `org_upsert` en la migración 062: al editar, la primera lectura obtiene sucursal/día; después toma el candado y relee la fila antes de permisos, D7, notas, volanteras y freelancers. Comentario R2 incluido. Se conserva la lectura posterior para movimiento/hermanas y el orden de creación (`org_check_results` antes del candado).
+- Verificación propia: `pnpm test` **852/852**, 71 archivos; `pnpm exec tsc -b`, `pnpm lint` y `git diff --check`: salida **0**.
+- **BLOQUEADA la validación SQL:** `docker ps --format '{{.Names}}'` salió **1**, `permission denied` sobre `/Users/daniel/.colima/default/docker.sock`. No se aplicó la función ni se ejecutaron las tres corridas concurrentes o las suites pgTAP; no se atribuyen resultados heredados a este cambio.
+- Desarrollo realizado por el coordinador; revisión estática independiente **aprobada** por `gpt-6.2-astra`, esfuerzo `xhigh`, sobre HEAD `09c4f1f` → blob `3f82373` (4 inserciones, 2 eliminaciones), sin hallazgos en el cambio. QA comprobó también `bash -n qa/r2-concurrencia.sh` y `git diff --check`, ambos aprobados. No se pudo ejecutar la regresión roja en este entorno; reproducción previa descrita en el encargo.
+- Limitación del reproductor existente detectada por QA: el criterio automático exige `invalid_input` y `5|false`, pero no `DETAIL: goal`; usa esperas temporizadas sin verificar solapamiento. Confirmar ambos puntos al ejecutar la QA SQL; no se modificó el script recibido.
+- Siguiente: Claude, en un entorno con acceso a Docker, debe aplicar únicamente `CREATE OR REPLACE FUNCTION public.org_upsert`, ejecutar `qa/r2-concurrencia.sh` tres veces (salida 0, error `invalid_input`/detalle `goal`, meta 5 conservada) y las suites pgTAP del encargo, comparando cualquier fallo con la función anterior sin stash. Sin reset ni reaplicar la migración completa.
+- Sin commit, push ni cambios en producción. La 062 sigue pendiente de los demás puntos del pase; esta corrección no declara lista la spec completa.
 
 **R1 TERMINADO en local.** Usuario autorizó «ok resuelvelo» después de la fase roja. Desarrollo Astra high y QA independiente Astra high.
 - `GoalProgress.tsx` y `goals/logic.ts` separan avance computable del total realizado: 2/10 + 8 N/C → 20 %, faltan 8, total 10 visible. Compatible con respuesta antigua; sin cambios SQL.
