@@ -9,6 +9,8 @@ import { STAGE_LABEL } from '@/features/prospects/format'
 import { periodRange, type Period } from '@/features/prospects/search'
 import { PageTitle } from '@/ui/PageTitle'
 import { useDataQuality, useMetrics } from './api'
+import { SalesByChannelCard } from './SalesByChannelCard'
+import { StrategyDayCard } from './StrategyDayCard'
 import { alertRanges, laPazDate } from '@/lib/dates'
 import { qualityAlerts } from './qualityAlerts'
 import { useDailyReport } from '@/features/monitoring/api'
@@ -41,7 +43,7 @@ export function DashboardPage() {
   const isGlobal = scope.canPick
   const [period, setPeriod] = useState<Period>('hoy')
   const [branchSel, setBranch] = useState<number | undefined>(undefined)
-  const branch = branchSel ?? scope.fallback
+  const branch = isGlobal ? branchSel : undefined
   const branches = useBranches()
   const channels = useChannels()
   // Rango propio (mismo patrón que Gestión): periodRange corrige «Hasta» si queda antes de «Desde».
@@ -66,7 +68,7 @@ export function DashboardPage() {
   const branchName = isGlobal
     ? branch
       ? branches.data?.find((b) => b.id === branch)?.name
-      : 'Todas las sucursales'
+      : scope.allLabel
     : branches.data?.find((b) => b.id === profile?.branch_id)?.name
 
   return (
@@ -83,7 +85,7 @@ export function DashboardPage() {
                 onChange={(e) => setBranch(e.target.value ? Number(e.target.value) : undefined)}
                 className="min-h-10 rounded-full border border-ink/15 bg-white px-3 text-sm"
               >
-                {scope.allowAll && <option value="">Todas las sucursales</option>}
+                {scope.salesAll && <option value="">{scope.allLabel}</option>}
                 {scope.options?.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
@@ -105,7 +107,7 @@ export function DashboardPage() {
               ))}
             </div>
             {period === 'rango' && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="date"
                   aria-label="Desde"
@@ -144,7 +146,7 @@ export function DashboardPage() {
         ) : <p className="text-ink/70">Datos al día ✓</p>}
       </Card>
 
-      <Card title="Rendimiento por canal" subtitle="Últimos 30 días">
+      <Card title="Rendimiento por canal" subtitle="Ventas de clientes marcados en fichas · últimos 30 días">
         {performance.isError ? <p role="alert" className="text-rb-red">No se pudo cargar el rendimiento.</p>
           : !performance.data ? <p className="text-ink/45">Cargando…</p>
           : !performance.data.mature ? <p className="text-gold-dark">En maduración hasta el {shortDate(performance.data.mature_from)}</p>
@@ -201,12 +203,15 @@ export function DashboardPage() {
               <StatTile label="Clientes con seguimiento" value={followed.data?.totals.followed ?? '…'} hint="clientes distintos" />
             )}
             <StatTile label="Clientes potenciales" value={k.potential} hint="pasaron a etapa 4" />
-            <StatTile label="Ventas" value={k.sales} hint="cerradas en el período" />
+            <StatTile label="Ventas" value={k.sales_loaded} hint={`cargadas · marcadas en fichas: ${k.sales}`} />
             <StatTile label="Visitas pactadas" value={k.visits} hint="para el período" />
             <Link to="/repartir" className="rounded-3xl focus-visible:outline-2 focus-visible:outline-gold">
               <StatTile label="Sin asignar" value={k.unassigned} hint={k.unassigned ? 'Repartir →' : 'todo repartido'} />
             </Link>
           </div>
+
+          <SalesByChannelCard from={from} to={to} branch={branch} />
+          <StrategyDayCard branch={branch} />
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <Card title="Captaciones por día" subtitle="Registradas en el período">
@@ -240,8 +245,8 @@ export function DashboardPage() {
               )}
             </Card>
             {m.data.by_branch && (
-              <Card title="Por sucursal" subtitle="Captaciones del período (ventas en el detalle)">
-                <HBars data={m.data.by_branch.map((b) => ({ label: b.name, value: b.captures, note: `${b.sales} ventas` }))} />
+              <Card title="Por sucursal" subtitle="Ventas cargadas del período · captaciones en el detalle">
+                <HBars data={m.data.by_branch.map((b) => ({ label: b.name, value: b.sales_loaded, note: `${b.captures} captaciones` }))} />
               </Card>
             )}
           </div>
@@ -249,7 +254,7 @@ export function DashboardPage() {
           <div className="grid grid-cols-1 gap-5 2xl:grid-cols-2">
             <Card title="Quién captó" subtitle="Captaciones por persona y cuánto avanzaron">
               <RankTable
-                head={['Captaciones', 'Contactadas', 'Ventas', 'Conversión']}
+                head={['Captaciones', 'Contactadas', 'Ventas marcadas', 'Conversión']}
                 rows={m.data.by_author.map((a) => ({
                   name: a.name,
                   role: a.role,
@@ -261,7 +266,7 @@ export function DashboardPage() {
             </Card>
             <Card title="Auxiliares" subtitle="Contactos hechos en el período">
               <RankTable
-                head={['Contactos', 'Efectivos', 'Visitas', 'Ventas']}
+                head={['Contactos', 'Efectivos', 'Visitas', 'Ventas marcadas']}
                 rows={m.data.by_agent.map((a) => ({
                   name: a.name,
                   role: a.role,

@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
+import type { SalesByChannel, StrategyDay } from './officialSales'
 import type { QualityRow } from './qualityAlerts'
 import type { AppRole } from '@/features/auth/types'
 
@@ -11,6 +12,7 @@ export type Metrics = {
     effective: number
     potential: number
     sales: number
+    sales_loaded: number
     visits: number
     captures_sold: number
     unassigned: number
@@ -20,7 +22,7 @@ export type Metrics = {
   by_channel: { name: string; n: number }[]
   by_author: { name: string; role: AppRole; captures: number; contacted: number; sales: number }[]
   by_agent: { name: string; role: AppRole; contacts: number; effective: number; visits: number; sales: number }[]
-  by_branch: { name: string; captures: number; sales: number }[] | null
+  by_branch: { name: string; captures: number; sales: number; sales_loaded: number }[] | null
 }
 
 export function useMetrics(f: { from: string; to: string; branch_id?: number }) {
@@ -42,6 +44,28 @@ export function useDataQuality(from: string, to: string, branch?: number) {
       const { data, error } = await supabase.rpc('data_quality_alerts', { p_from: from, p_to: to, p_branch: branch ?? null })
       if (error) throw toAppError(error)
       return data as QualityRow[]
+    },
+  })
+}
+
+export function useSalesByChannel(from: string, to: string, branch?: number) {
+  return useQuery({
+    queryKey: ['sales-by-channel', from, to, branch],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('daily_sales_by_channel', { p_from: from, p_to: to, p_branch: branch ?? null })
+      if (error) throw toAppError(error)
+      return data as SalesByChannel
+    },
+  })
+}
+
+export function useStrategyDay(day: string, branch?: number) {
+  return useQuery({
+    queryKey: ['strategy-day', day, branch],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('strategy_day', { p_day: day, p_branch: branch ?? null })
+      if (error) throw toAppError(error)
+      return data as StrategyDay
     },
   })
 }
