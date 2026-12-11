@@ -60,16 +60,16 @@ begin
     if not p ? 'notes' then v_notes := v_old.notes; end if;
     if v_flyers is null then v_flyers := v_old.flyer_ids; end if;
   end if;
-  -- 062: validar tipos; clave ausente conserva N/C solo si no llega una meta numérica.
+  -- 062: validar tipos; clave ausente o null conserva N/C solo si no llega una meta numérica.
   if jsonb_typeof(p -> 'goal_na') not in ('boolean', 'null') then
     raise exception 'invalid_input' using detail = 'goal_na';
   end if;
   if jsonb_typeof(p -> 'share_goal_na') not in ('boolean', 'null') then
     raise exception 'invalid_input' using detail = 'share_goal_na';
   end if;
-  v_goal_na := case when p ? 'goal_na' then coalesce((p ->> 'goal_na')::boolean, false)
+  v_goal_na := case when jsonb_typeof(p -> 'goal_na') = 'boolean' then (p ->> 'goal_na')::boolean
     else coalesce(v_old.goal_na, false) and v_goal is null end;
-  v_share_na := case when p ? 'share_goal_na' then coalesce((p ->> 'share_goal_na')::boolean, false)
+  v_share_na := case when jsonb_typeof(p -> 'share_goal_na') = 'boolean' then (p ->> 'share_goal_na')::boolean
     else coalesce(v_old.share_goal_na, false) and v_share is null end;
   v_flyers := coalesce(v_flyers, '{}');
   -- spec 035: ausente al editar conserva los ids; validar y normalizar la lista recibida.

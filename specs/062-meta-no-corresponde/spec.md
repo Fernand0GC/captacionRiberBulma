@@ -2,7 +2,9 @@
 
 **Rama**: `feat/062-meta-no-corresponde` · **Creada**: 2026-12-11 · **Estado**: Implementada el 2026-12-11 (commit local, sin push). pgTAP 062 43/43 · Vitest 845/845 · tsc · lint · build · QA navegador 21/21.
 
-> **Estado más reciente: R1 corregido en local, sin commit/push.** 852/852 Vitest, lint/build y QA independiente aprobados; componente verificado a 360/1280 px. Las compartidas N/C conservan su total, pero no inflan la tarjeta de cumplimiento en Metas ni Panel. [Informe final R1](qa/correccion-r1-2026-12-11.md). Siguen pendientes R2 y los demás puntos de pase; las notas siguientes conservan el historial de la revisión.
+> **Estado más reciente (2026-12-11): R1 (`09c4f1f`), R2 (`b1c6d30`) y null = ausente corregidos en local, sin push.** pgTAP `goal_na_null_062` 12/12, R2 reproducido y corregido, Vitest 852/852. Pendientes de pase: sesiones antiguas, D6 con ventas, guía de pase y reversión. [R2](qa/correccion-r2-2026-12-11.md).
+>
+> **Antes: R1 corregido en local, sin commit/push.** 852/852 Vitest, lint/build y QA independiente aprobados; componente verificado a 360/1280 px. Las compartidas N/C conservan su total, pero no inflan la tarjeta de cumplimiento en Metas ni Panel. [Informe final R1](qa/correccion-r1-2026-12-11.md). Siguen pendientes R2 y los demás puntos de pase; las notas siguientes conservan el historial de la revisión.
 
 > **Revisión posterior 2026-12-11: NO LISTA para producción.** Se reprodujo un error de cumplimiento de compartidas N/C en la tarjeta de Metas. [Informe, pruebas nuevas y pendientes](qa/revision-produccion-2026-12-11.md). Los 21/21 de navegador anteriores no cubren este caso; no se repitieron en la revisión.
 
@@ -30,8 +32,10 @@ Resultado, Calendario, Metas y el Excel.
   Resultado (`ResultDialog.tsx`), Calendario (`DayList.tsx`), Metas › Diario › «Por canal» (`GoalsPage.tsx`),
   Excel de Planificación (`exportOrganization.ts`).
 - **No se toca**: el Catálogo y sus marcas (D1); `org_results_pending` / cierre del día, `channel_performance`,
-  `data_quality_alerts` y la verificación de compartidas: ya solo miran tareas con meta numérica, así que una meta
-  «no corresponde» queda fuera sola (se prueba, no se cambia).
+  `data_quality_alerts`: ya solo miran tareas con meta numérica, así que una meta «no corresponde» queda fuera sola
+  (se prueba, no se cambia). La pantalla «Verificar compartidas» (`org_share_list`) tampoco cambia: muestra las
+  tareas con meta **o** resultado de compartidas, así que una tarea N/C con compartidas cargadas sí aparece para
+  verificarlas (corrección del 2026-12-11: el texto anterior decía que quedaba fuera).
 
 ## Decisiones (gerencia, 11/12)
 
@@ -90,8 +94,9 @@ Resultado, Calendario, Metas y el Excel.
 - **RF-6201**: Migración `20261211000100_goal_not_applicable.sql`: `org_assignments.goal_na boolean not null default
   false` y `share_goal_na boolean not null default false`, con `check (not goal_na or goal is null)` y
   `check (not share_goal_na or share_goal is null)`. Las filas existentes quedan en `false`.
-- **RF-6202**: `org_upsert(p jsonb, p_batch uuid) returns uuid` lee `p.goal_na` y `p.share_goal_na` (booleanos; otro
-  tipo → `invalid_input` con detalle `goal_na` / `share_goal_na`).
+- **RF-6202**: `org_upsert(p jsonb, p_batch uuid) returns uuid` lee `p.goal_na` y `p.share_goal_na` (booleanos; JSON
+  `null` vale lo mismo que la clave ausente —decisión del 2026-12-11—; otro tipo → `invalid_input` con detalle
+  `goal_na` / `share_goal_na`).
   - `goal_na` vale solo si la marca efectiva tiene captación y **no** es lista de llamadas; si no, se guarda `false`
     y rigen las reglas de antes (la lista de llamadas sigue exigiendo `goal`).
   - Con `goal_na = true` la meta se guarda vacía (aunque llegue un número) y no se exige.

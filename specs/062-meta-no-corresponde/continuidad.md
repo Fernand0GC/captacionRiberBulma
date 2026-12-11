@@ -1,6 +1,15 @@
 # Continuidad · Captación 062
 
-Actualizado: 2026-12-11, Codex. Etapa: R2 corregido en código; validación SQL bloqueada por sandbox.
+Actualizado: 2026-12-11, Codex. Etapa: paso 4 implementado; QA SQL y commit pendientes de Claude.
+
+## Paso 4: marcas null equivalen a clave ausente · 2026-12-11
+
+- **TERMINADO el alcance de implementación del encargo `codex/paso-4-null.md`.** Base comprobada: `b1c6d30`, rama `feat/062-meta-no-corresponde`, worktree `RB-union/worktrees/captacion-062`.
+- Solo se cambiaron el comentario y los cálculos de `v_goal_na` / `v_share_na` en `org_upsert`: usar el valor recibido únicamente si `jsonb_typeof(...) = 'boolean'`; ausente o null sigue la rama D7 existente. Al crear resulta false; al editar conserva la marca con meta vacía y la apaga con meta numérica. Validación de otros tipos intacta.
+- Verificación propia sobre el cambio local: `pnpm test` **852/852**, 71 archivos, salida **0**; `pnpm exec tsc -b` y `git diff --check`: salida **0**.
+- Prueba SQL recibida `supabase/tests/goal_na_null_062_test.sql` preservada sin cambios. El resultado rojo **10/12** (casos 3 y 7) es evidencia heredada del encargo, no una ejecución propia. No se tocó la base ni se ejecutó QA SQL, según el alcance indicado.
+- Se preservaron los dos archivos inicialmente sin seguimiento (encargo y prueba SQL). Sin commit ni push. Consumo: contador no disponible; no se estimaron tokens ni costos ni se añadieron archivos fuera del alcance.
+- Siguiente: Claude ejecuta la QA SQL de null y realiza el commit según el encargo. Este cierre corresponde únicamente al paso 4, no a la aceptación completa de la 062 ni a producción.
 
 ## Paso 3: corrección R2 · 2026-12-11
 
