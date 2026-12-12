@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import type { AppRole } from '@/features/auth/types'
 import type { DateBasis } from '@/features/prospects/search'
 import type { ContactMethod, ContactResult } from '@/features/followup/api'
+import type { ShiftFilter } from './shift'
 import type { DailyTotals } from './daily'
 import type { ContactMetric, FollowupTab } from './labels'
 
@@ -110,7 +111,7 @@ export function useLostReasons() {
 
 // --- Actividad ----------------------------------------------------------------------------------
 
-export type AgentActivityFilters = { from: string; to: string; branch_id?: number }
+export type AgentActivityFilters = { from: string; to: string; branch_id?: number; shift?: ShiftFilter }
 
 export type AgentActivityRow = {
   actor_id: string

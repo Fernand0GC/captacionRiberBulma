@@ -1,19 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { activityTotals, branchTotals, shiftCallsLabel } from '@/features/monitoring/activity'
-import type { AgentActivityFilters, AgentActivityRow, BranchActivityRow } from '@/features/monitoring/api'
-import { exportActivity, exportBranchActivity } from '@/features/monitoring/exportActivity'
+import { describe, expect, it } from 'vitest'
+import { activityTotals, branchTotals } from '@/features/monitoring/activity'
+import type { AgentActivityRow, BranchActivityRow } from '@/features/monitoring/api'
 
-// Spec 066: llamadas por turno. El Excel se prueba capturando lo que recibe downloadSheet (sin generar el archivo).
-vi.mock('@/lib/supabase', () => ({ supabase: {} }))
-const sheet = vi.hoisted(() => ({ calls: [] as unknown[] }))
-vi.mock('@/features/monitoring/xlsx', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/monitoring/xlsx')>()),
-  downloadSheet: async (opts: unknown) => {
-    sheet.calls.push(opts)
-  },
-}))
-
-type SheetOpts<T> = { columns: { header: string; value: (r: T) => unknown }[]; footer?: unknown[] }
+// Spec 066/069: totales por turno. Las líneas M·T y las columnas del Excel se retiraron en la spec 070 (filtro de turno).
 
 const base = {
   calls: 0,
@@ -53,13 +42,6 @@ const branch = (name: string, n: Partial<BranchActivityRow> = {}): BranchActivit
   ...n,
 })
 
-const filters: AgentActivityFilters = { from: '2026-12-10', to: '2026-12-10' }
-
-describe('shiftCallsLabel', () => {
-  it('muestra mañana y tarde', () => expect(shiftCallsLabel(25, 15)).toBe('M 25 · T 15'))
-  it('muestra el turno en cero si el otro tiene llamadas', () => expect(shiftCallsLabel(0, 3)).toBe('M 0 · T 3'))
-  it('sin llamadas: no hay línea', () => expect(shiftCallsLabel(0, 0)).toBeNull())
-})
 
 describe('totales por turno', () => {
   it('la fila Total suma mañana y tarde por persona', () => {
@@ -78,34 +60,5 @@ describe('totales por turno', () => {
     ])
     expect(t.calls_morning).toBe(3)
     expect(t.calls_afternoon).toBe(2)
-  })
-})
-
-describe('Excel con llamadas por turno', () => {
-  beforeEach(() => {
-    sheet.calls.length = 0
-  })
-
-  it('hoja por persona: «Llamadas mañana» y «Llamadas tarde» justo después de «Llamadas»', async () => {
-    const r = person('Ana', { calls: 5, calls_morning: 3, calls_afternoon: 2, total: 5 })
-    await exportActivity([r], filters, 'GUAYARAMERÍN')
-    const opts = sheet.calls[0] as SheetOpts<AgentActivityRow>
-    const headers = opts.columns.map((c) => c.header)
-    const i = headers.indexOf('Llamadas')
-    expect(headers.slice(i, i + 3)).toEqual(['Llamadas', 'Llamadas mañana', 'Llamadas tarde'])
-    expect(opts.columns[i + 1]!.value(r)).toBe(3)
-    expect(opts.columns[i + 2]!.value(r)).toBe(2)
-    expect(opts.footer?.slice(i, i + 3)).toEqual([5, 3, 2])
-  })
-
-  it('hoja por sucursal: las mismas dos columnas', async () => {
-    const r = branch('Verdolago', { calls: 4, calls_morning: 1, calls_afternoon: 3, total: 4 })
-    await exportBranchActivity([r], filters, 'Todas')
-    const opts = sheet.calls[0] as SheetOpts<BranchActivityRow>
-    const headers = opts.columns.map((c) => c.header)
-    const i = headers.indexOf('Llamadas')
-    expect(headers.slice(i, i + 3)).toEqual(['Llamadas', 'Llamadas mañana', 'Llamadas tarde'])
-    expect(opts.columns[i + 1]!.value(r)).toBe(1)
-    expect(opts.columns[i + 2]!.value(r)).toBe(3)
   })
 })
