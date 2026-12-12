@@ -11,7 +11,9 @@ import { dmy, downloadSheet, fileSafe, laPazWallClock, type Column } from './xls
 const EXPORT_METRICS = ACTIVITY_METRICS.flatMap<{ key: keyof ReturnType<typeof activityTotals>; label: string }>((m) =>
   m.key === 'calls'
     ? [m, { key: 'calls_morning', label: 'Llamadas mañana' }, { key: 'calls_afternoon', label: 'Llamadas tarde' }]
-    : [m],
+    : m.key === 'clients'
+      ? [m, { key: 'clients_morning', label: 'Clientes mañana' }, { key: 'clients_afternoon', label: 'Clientes tarde' }]
+      : [m],
 )
 
 /** Hoja ACTIVIDAD (contracts/excel-export.md): las filas en el orden de la pantalla y la fila TOTAL. */

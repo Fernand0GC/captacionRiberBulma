@@ -127,6 +127,8 @@ export type AgentActivityRow = {
   visits: number
   sales: number
   clients: number
+  clients_morning: number
+  clients_afternoon: number
   /** Clientes que se le asignaron en el período (spec 012). */
   assigned: number
   /** De esos, a cuántos contactó desde que se le asignaron. */

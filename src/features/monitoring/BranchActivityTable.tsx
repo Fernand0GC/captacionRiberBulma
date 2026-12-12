@@ -1,7 +1,7 @@
 import { branchTotals, perStaff, type ActivitySortKey } from './activity'
 import type { BranchActivityRow } from './api'
 import { ACTIVITY_METRICS } from './labels'
-import { ShiftCallsLine } from './ShiftCallsLine'
+import { ShiftLine } from './ShiftLine'
 
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '')
 const avg = (v: number | null) => (v === null ? '—' : v.toLocaleString('es-BO', { maximumFractionDigits: 1 }))
@@ -95,7 +95,8 @@ export function BranchActivityTable({
                     {r[m.key] > 0 ? (
                       <>
                         {r[m.key]}
-                        {m.key === 'calls' && <ShiftCallsLine morning={r.calls_morning} afternoon={r.calls_afternoon} />}
+                        {m.key === 'calls' && <ShiftLine morning={r.calls_morning} afternoon={r.calls_afternoon} />}
+                        {m.key === 'clients' && <ShiftLine morning={r.clients_morning} afternoon={r.clients_afternoon} />}
                         {m.key === 'effective' && <span className="ml-1 text-xs text-ink/45">{pct(r.effective, r.total)}</span>}
                       </>
                     ) : (
@@ -119,7 +120,8 @@ export function BranchActivityTable({
               {ACTIVITY_METRICS.map((m) => (
                 <td key={m.key} className="px-3 py-3 text-right tabular-nums">
                   {t[m.key]}
-                  {m.key === 'calls' && t.calls > 0 && <ShiftCallsLine morning={t.calls_morning} afternoon={t.calls_afternoon} />}
+                  {m.key === 'calls' && t.calls > 0 && <ShiftLine morning={t.calls_morning} afternoon={t.calls_afternoon} />}
+                  {m.key === 'clients' && t.clients > 0 && <ShiftLine morning={t.clients_morning} afternoon={t.clients_afternoon} />}
                   {m.key === 'effective' && <span className="ml-1 text-xs font-normal text-ink/45">{pct(t.effective, t.total)}</span>}
                 </td>
               ))}
@@ -127,6 +129,9 @@ export function BranchActivityTable({
           </tfoot>
         </table>
       </div>
+      <p className="px-1 text-xs text-ink/45">
+        Clientes M/T: un cliente atendido en la mañana y en la tarde cuenta en los dos turnos.
+      </p>
       <p className="px-1 text-xs text-ink/45">
         Cada contacto cuenta en la sucursal del cliente. «Personal»: quienes contactaron, de los auxiliares, supervisores y encargados
         activos. Toca una sucursal para ver a su personal.

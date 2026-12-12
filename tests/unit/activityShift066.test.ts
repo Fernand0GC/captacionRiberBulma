@@ -26,6 +26,8 @@ const base = {
   visits: 0,
   sales: 0,
   clients: 0,
+  clients_morning: 0,
+  clients_afternoon: 0,
   assigned: 0,
   assigned_contacted: 0,
   total: 0,
