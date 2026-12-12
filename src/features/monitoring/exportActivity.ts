@@ -7,13 +7,20 @@ import { OUTCOME_GROUPS } from './assigned'
 import { ACTIVITY_METRICS } from './labels'
 import { dmy, downloadSheet, fileSafe, laPazWallClock, type Column } from './xlsx'
 
+// El desglose solo agrega columnas al Excel; las métricas de pantalla y orden no cambian.
+const EXPORT_METRICS = ACTIVITY_METRICS.flatMap<{ key: keyof ReturnType<typeof activityTotals>; label: string }>((m) =>
+  m.key === 'calls'
+    ? [m, { key: 'calls_morning', label: 'Llamadas mañana' }, { key: 'calls_afternoon', label: 'Llamadas tarde' }]
+    : [m],
+)
+
 /** Hoja ACTIVIDAD (contracts/excel-export.md): las filas en el orden de la pantalla y la fila TOTAL. */
 export async function exportActivity(rows: AgentActivityRow[], filters: AgentActivityFilters, scopeName: string): Promise<void> {
   const columns: Column<AgentActivityRow>[] = [
     { header: 'Personal', width: 28, value: (r) => r.full_name },
     { header: 'Rol', width: 14, value: (r) => ROLE_LABEL[r.role] },
     { header: 'Activo', width: 8, value: (r) => (r.active ? 'Sí' : 'No') },
-    ...ACTIVITY_METRICS.map((m) => ({ header: m.label, width: 12, value: (r: AgentActivityRow) => r[m.key] })),
+    ...EXPORT_METRICS.map((m) => ({ header: m.label, width: 12, value: (r: AgentActivityRow) => r[m.key] })),
     { header: 'Asignados contactados', width: 13, value: (r) => r.assigned_contacted },
   ]
   const t = activityTotals(rows)
@@ -22,7 +29,7 @@ export async function exportActivity(rows: AgentActivityRow[], filters: AgentAct
     title: `Actividad · ${scopeName} · del ${dmy(filters.from)} al ${dmy(filters.to)}`,
     columns,
     rows,
-    footer: ['TOTAL', null, null, ...ACTIVITY_METRICS.map((m) => t[m.key]), rows.reduce((a, r) => a + r.assigned_contacted, 0)],
+    footer: ['TOTAL', null, null, ...EXPORT_METRICS.map((m) => t[m.key]), rows.reduce((a, r) => a + r.assigned_contacted, 0)],
     fileName: `Actividad_${fileSafe(scopeName)}_${filters.from}_${filters.to}.xlsx`,
   })
 }
@@ -35,7 +42,7 @@ export async function exportBranchActivity(rows: BranchActivityRow[], filters: A
     { header: 'Personal activo', width: 14, value: (r) => r.staff },
     { header: 'Contactaron', width: 12, value: (r) => r.actors },
     { header: 'Prom. por persona', width: 14, value: (r) => round1(perStaff(r.total, r.staff)) },
-    ...ACTIVITY_METRICS.map((m) => ({ header: m.label, width: 12, value: (r: BranchActivityRow) => r[m.key] })),
+    ...EXPORT_METRICS.map((m) => ({ header: m.label, width: 12, value: (r: BranchActivityRow) => r[m.key] })),
   ]
   const t = branchTotals(rows)
   await downloadSheet({
@@ -43,7 +50,7 @@ export async function exportBranchActivity(rows: BranchActivityRow[], filters: A
     title: `Actividad por sucursal · ${scopeName} · del ${dmy(filters.from)} al ${dmy(filters.to)}`,
     columns,
     rows,
-    footer: ['TOTAL', t.staff, t.actors, round1(perStaff(t.total, t.staff)), ...ACTIVITY_METRICS.map((m) => t[m.key])],
+    footer: ['TOTAL', t.staff, t.actors, round1(perStaff(t.total, t.staff)), ...EXPORT_METRICS.map((m) => t[m.key])],
     fileName: `Actividad_por_sucursal_${fileSafe(scopeName)}_${filters.from}_${filters.to}.xlsx`,
   })
 }

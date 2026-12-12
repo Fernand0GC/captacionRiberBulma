@@ -15,6 +15,7 @@ import { BranchDrillBar } from './BranchDrillBar'
 import { useAgentActivity, type AgentActivityFilters } from './api'
 import { ExportButton } from './ExportButton'
 import { ACTIVITY_METRICS, contactMetricOf, type ActivityMetric } from './labels'
+import { ShiftCallsLine } from './ShiftCallsLine'
 
 /** Vista Actividad de /gestion (FR-020…FR-026): cuántos contactos hizo cada persona en el período. */
 export function ActivityView({ scope }: { scope: ManageScope }) {
@@ -263,6 +264,7 @@ export function ActivityView({ scope }: { scope: ManageScope }) {
                       ) : (
                         <span className="text-ink/30">0</span>
                       )}
+                      {m.key === 'calls' && r.calls > 0 && <ShiftCallsLine morning={r.calls_morning} afternoon={r.calls_afternoon} />}
                     </td>
                   ))}
                 </tr>
@@ -276,6 +278,7 @@ export function ActivityView({ scope }: { scope: ManageScope }) {
                 {ACTIVITY_METRICS.map((m) => (
                   <td key={m.key} className="px-3 py-3 text-right tabular-nums">
                     {totals[m.key]}
+                    {m.key === 'calls' && totals.calls > 0 && <ShiftCallsLine morning={totals.calls_morning} afternoon={totals.calls_afternoon} />}
                     {m.key === 'assigned' && totals.assigned > 0 && <AssignedPct n={totals.assigned} done={assignedContacted} />}
                   </td>
                 ))}

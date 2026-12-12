@@ -118,6 +118,8 @@ export type AgentActivityRow = {
   role: AppRole
   active: boolean
   calls: number
+  calls_morning: number
+  calls_afternoon: number
   messages: number
   store: number
   effective: number
