@@ -177,14 +177,14 @@ select lives_ok(format($$ select public.org_save(%L) $$,
   pg_temp.c('creacion', jsonb_build_object('work_date', (select d3 from k), 'start_time', '10:00', 'end_time', '11:00'))),
   'destino d3: tarea 10–11');
 select is(public.org_copy_day_v2(5::smallint, (select d2 from k), (select d3 from k)),
-  '{"copied": 2, "skipped": 0, "overlap": 2}'::jsonb,
+  '{"copied": 2, "skipped": 0, "overlap": 2, "notes_filled": 0}'::jsonb,
   'H6.1: T1 se cruza (2 no se copian), T2 se suma a 10–11, T3 se copia');
 select is(pg_temp.n((select d3 from k), 'morning', '09:00', '12:00'), 0, 'H6.1: no se copió ningún subcanal de T1');
 select is(public.org_copy_day_v2(5::smallint, (select d2 from k), (select d4 from k)),
-  '{"copied": 3, "skipped": 0, "overlap": 1}'::jsonb,
+  '{"copied": 3, "skipped": 0, "overlap": 1, "notes_filled": 0}'::jsonb,
   'H6.3: con el destino vacío se copia la que empieza primero y la otra cuenta como cruce');
 select is(public.org_copy_day_v2(5::smallint, (select d2 from k), (select d4 from k)),
-  '{"copied": 0, "skipped": 3, "overlap": 1}'::jsonb, 'H6.2: copiar de nuevo salta las iguales');
+  '{"copied": 0, "skipped": 3, "overlap": 1, "notes_filled": 0}'::jsonb, 'H6.2: copiar de nuevo salta las iguales');
 
 select * from finish();
 rollback;

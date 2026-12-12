@@ -21,6 +21,7 @@ import {
 import { ReviewAll, ReviewPanel, ReviewButtons } from './ReviewPanel'
 import { matchesReview, type ReviewFilter } from './review'
 import { useReviewSummary } from './reviewApi'
+import { copyDayMessage } from './copyDay'
 import { callScore, callText, isCallTask } from './callList'
 import { ResultDialog } from './ResultDialog'
 import { StrategySummary, EXECUTION_LABEL, type SummarySelection } from './StrategySummary'
@@ -423,29 +424,19 @@ function OrganizationContent() {
     const name = scopeBranches.find((b) => b.id === targetBranch)?.name ?? 'la sucursal'
     if (
       !window.confirm(
-        `¿Copiar las asignaciones de ${name} del ${weekdayDm(fromDay)} al ${weekdayDm(toDay)}?\nLas que ya estén cargadas no se repiten.`,
+        `¿Copiar las asignaciones de ${name} del ${weekdayDm(fromDay)} al ${weekdayDm(toDay)}?\nLas que ya estén cargadas no se repiten.\nSe copian con sus indicaciones.`,
       )
     )
       return
     try {
-      const { copied, skipped, overlap } = await copy.mutateAsync({
+      const result = await copy.mutateAsync({
         branch: targetBranch,
         from: fromDay,
         to: toDay,
       })
-      const text =
-        copied + skipped + overlap === 0
-          ? 'No había asignaciones para copiar'
-          : copied === 0 && overlap === 0
-            ? `Ya estaban todas: no se copió nada (${skipped})`
-            : `✓ ${copied} ${msg}${skipped ? ` · ${skipped} ya estaban` : ''}`
-      toast(
-        text +
-          (overlap
-            ? ` · ${overlap} ${overlap === 1 ? 'no se copió' : 'no se copiaron'} porque se cruzan de horario`
-            : ''),
-        copied ? 'success' : 'info',
-      )
+      const { copied, skipped, overlap } = result
+      const { text, tone } = copyDayMessage(result, msg)
+      toast(text, tone)
       if (copied + skipped + overlap > 0) setDay(toDay)
     } catch (e) {
       toast((e as Error).message, 'error')

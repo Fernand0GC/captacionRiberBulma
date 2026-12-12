@@ -52,15 +52,15 @@ select tests.login_as('00000000-0000-4000-8000-000000000003');
 
 -- Copia sin duplicar (FR-001, FR-002) -------------------------------------------------------------------------------
 select is(public.org_copy_day_v2(5::smallint, (select d1 from k), (select d1 + 1 from k)),
-  '{"copied": 2, "skipped": 1, "overlap": 0}'::jsonb, 'copia las distintas y salta la repetida del origen');
+  '{"copied": 2, "skipped": 1, "overlap": 0, "notes_filled": 0}'::jsonb, 'copia las distintas y salta la repetida del origen');
 select is(public.org_copy_day_v2(5::smallint, (select d1 from k), (select d1 + 1 from k)),
-  '{"copied": 0, "skipped": 3, "overlap": 0}'::jsonb, 'copiar otra vez no agrega nada');
+  '{"copied": 0, "skipped": 3, "overlap": 0, "notes_filled": 0}'::jsonb, 'copiar otra vez no agrega nada');
 select is(pg_temp.n_on((select d1 + 1 from k)), 2, 'el destino queda con 2, sin repetidas');
 
 -- Destino con una cargada a mano: solo agrega la que falta y no toca la manual.
 insert into ids select 'manual', public.org_save(pg_temp.call((select d1 + 2 from k), '10:00', '11:00'));
 select is(public.org_copy_day_v2(5::smallint, (select d1 from k), (select d1 + 2 from k)),
-  '{"copied": 1, "skipped": 2, "overlap": 0}'::jsonb, 'con una cargada a mano, copia solo la que falta');
+  '{"copied": 1, "skipped": 2, "overlap": 0, "notes_filled": 0}'::jsonb, 'con una cargada a mano, copia solo la que falta');
 select is(pg_temp.n_on((select d1 + 2 from k)), 2, 'la cargada a mano sigue y no se duplica');
 
 -- La función vieja mantiene firma y retorno (entero) para la app publicada (research R1).
