@@ -1,7 +1,7 @@
 # Especificación: Monitoreo · Llamadas por turno en Actividad
 
-**Rama**: `feat/066-llamadas-por-turno` (worktree `worktrees/captacion-066`) · **Creada**: 2026-12-12 · **Estado**: Implementada 2026-12-12 (local, sin commit ni
-producción). Evidencia: pgTAP 066 14/14 (+ agent_activity 32/32, recontacto 32/32), Vitest 878/878, tsc y eslint OK, QA
+**Rama**: `feat/066-llamadas-por-turno` (worktree `worktrees/captacion-066`) · **Creada**: 2026-12-12 · **Estado**: En producción 2026-12-12 (precheck 6/6, poscheck 3/3,
+migración registrada, merge `3c6687b`, Vercel Ready). Evidencia: pgTAP 066 14/14 (+ agent_activity 32/32, recontacto 32/32), Vitest 878/878, tsc y eslint OK, QA
 navegador 10/10 (`qa/qa066.js`).
 
 **Origen**: pedido del gerente (2026-12-12, captura de `/gestion` → Actividad, Guayaramerín): «separar las llamadas
