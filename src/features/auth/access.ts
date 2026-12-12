@@ -1,4 +1,4 @@
-import { GLOBAL_ROLES, REFERRAL_ROLES, type AppRole, type Permission, type Profile } from './types'
+import { GLOBAL_ROLES, MANAGER_ROLES, REFERRAL_ROLES, type AppRole, type Permission, type Profile } from './types'
 
 // Reglas de acceso de la app (spec 029). Deciden qué se muestra; la barrera real es la base (constitución IV):
 // has_permission, manages_org, can_see_referrals, org_can_replan y permission_set dicen lo mismo en el servidor.
@@ -28,6 +28,10 @@ export function hasPermission(p: Who, permission: Permission): boolean {
 /** Referidos: por el rol (jefe, gerencia, Sistemas) o por el permiso de la encargada o el supervisor. */
 export function canSeeReferrals(p: Who): boolean {
   return REFERRAL_ROLES.includes(p.role) || hasPermission(p, 'referrals')
+}
+
+export function canManageVolunteerAccounts(role: AppRole): boolean {
+  return MANAGER_ROLES.includes(role)
 }
 
 /** Pantalla «Permisos». Sistemas actuando como otra persona la conserva (criterio 8). */

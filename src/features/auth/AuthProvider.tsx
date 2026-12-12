@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/auth-js'
+import { clearSessionQueries } from '@/app/sessionQueryClient'
 import {
   clearImpersonation,
   IMPERSONATION_KEY,
@@ -86,11 +87,13 @@ export function toProfile({
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
+  const currentUserId = useRef<string | undefined>(undefined)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [impersonation, setImpersonation] = useState<Impersonation | null>(null)
 
   const loadProfile = useCallback(async (s: Session | null) => {
+    if (currentUserId.current !== s?.user.id) return
     if (!s) {
       setProfile(null)
       setStatus('anonymous')
@@ -101,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // (la base ya no la acepta, y la próxima que se empiece la cierra como vencida).
     if (staleImpersonationId(s.user.id)) {
       if (navigator.onLine) await supabase.rpc('impersonation_end') // sin red no se espera: arranque offline al instante
+      if (currentUserId.current !== s.user.id) return
       clearImpersonation()
     }
     // Actuando como otro, la app entera usa el perfil de esa persona (la base ya la ve como ella por la cabecera).
@@ -108,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setImpersonation(acting)
     const uid = acting?.target.id ?? s.user.id
     const apply = (p: Profile | null) => {
+      if (currentUserId.current !== s.user.id) return
       setProfile(p)
       setStatus(!p ? 'anonymous' : p.active ? 'ready' : 'inactive')
     }
@@ -128,15 +133,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    const loadSession = async () => {
-      const { data } = await supabase.auth.getSession()
-      setSession(data.session)
-      await loadProfile(data.session)
-    }
-    void loadSession()
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      const changed = currentUserId.current !== s?.user.id
+      currentUserId.current = s?.user.id
+      if (changed) {
+        clearSessionQueries()
+        setProfile(null)
+        setStatus('loading')
+      }
       setSession(s)
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') void loadProfile(s)
+      if (changed || event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT') void loadProfile(s)
     })
     // Otra pestaña empezó o terminó de actuar como alguien: esta se recarga para no mezclar identidades.
     const onStorage = (e: StorageEvent) => {
@@ -179,6 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabase.rpc('impersonation_end')
       clearImpersonation()
     }
+    clearSessionQueries()
     await supabase.auth.signOut({ scope: 'local' })
   }, [impersonation])
 

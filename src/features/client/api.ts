@@ -55,7 +55,7 @@ export type TimelineItem =
   | { type: 'edit'; at: string; actor: string | null; data: { old: Record<string, unknown>; new: Record<string, unknown> } }
   | { type: 'duplicate'; at: string; actor: string; data: { name: string; branch: string } }
 
-export type ClientDetail = { prospect: Client; can_edit: boolean; can_void: boolean; can_contact: boolean; timeline: TimelineItem[] }
+export type ClientDetail = { prospect: Client; can_edit: boolean; can_assign: boolean; can_void: boolean; can_contact: boolean; timeline: TimelineItem[] }
 
 export const clientKey = (id: string) => ['prospects', 'detail', id]
 

@@ -152,7 +152,7 @@ export function ClientPage() {
   const assign = useAssign()
   const toast = useToast()
   const c = q.data?.prospect
-  const assignees = useAssignees(q.data?.can_edit ? c?.branch_id : undefined)
+  const assignees = useAssignees(q.data?.can_assign ? c?.branch_id : undefined)
 
 
   if (q.isError) {
@@ -236,7 +236,7 @@ export function ClientPage() {
           </dl>
           <div className="border-t border-ink/5 pt-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink/45">Responsable</p>
-            {q.data.can_edit ? (
+            {q.data.can_assign ? (
               <select
                 aria-label="Responsable"
                 value={c.assigned_to ?? ''}

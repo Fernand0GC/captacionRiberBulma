@@ -1,6 +1,18 @@
 begin;
 select plan(12);
 
+-- Spec 065: corre q como el usuario actual y lo deshace; devuelve 'ok' o el error.
+create function pg_temp.r065(q text) returns text language plpgsql as $r065$
+begin
+  begin
+    execute 'select (' || q || ')::text';
+    raise exception 'r065_rollback';
+  exception when others then
+    return case when sqlerrm = 'r065_rollback' then 'ok' else sqlerrm end;
+  end;
+end $r065$;
+grant execute on function pg_temp.r065(text) to authenticated;
+
 -- Spec 025 · Fase de caracterización: qué hace HOY assign_prospects con los atrasados de la agenda de recontacto
 -- (recontact_agenda). Fija permisos por rol y cómo queda la fila después de reasignar, antes de sumar la UI.
 -- Usuarios propios: a1 y a2 auxiliares de Verdolago (5). Encargado Verdolago (…03), Auxiliar (…04),
@@ -43,8 +55,8 @@ select tests.login_as('00000000-0000-4000-8000-000000000004');
 select throws_ok($$ select public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2') $$,
   'P0001', 'forbidden', 'auxiliar no reasigna');
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select throws_ok($$ select public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2') $$,
-  'P0001', 'forbidden', 'supervisor no reasigna');
+select is(pg_temp.r065($q$public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2')$q$),
+  'ok', 'spec 065: el supervisor reasigna en su sucursal');
 select tests.login_as('00000000-0000-4000-8000-000000000007');
 select throws_ok($$ select public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2') $$,
   'P0001', 'forbidden', 'encargado de otra sucursal no reasigna');

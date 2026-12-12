@@ -42,6 +42,7 @@ export const ROLE_LABEL: Record<AppRole, string> = {
 
 export const FIELD_ROLES: AppRole[] = ['field_volunteer', 'field_assistant', 'field_supervisor']
 export const MANAGER_ROLES: AppRole[] = ['branch_manager', 'sales_lead', 'general_manager', 'admin']
+export const BRANCH_LEAD_ROLES: AppRole[] = ['field_supervisor', ...MANAGER_ROLES]
 /** Ven todas las sucursales (sin sucursal propia). */
 export const GLOBAL_ROLES: AppRole[] = ['general_manager', 'admin']
 /** Todos registran clientes; quien no tiene sucursal propia (jefe, gerencia, Sistemas) elige en cuál. */

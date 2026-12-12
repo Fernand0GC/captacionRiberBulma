@@ -1,6 +1,18 @@
 begin;
 select plan(20);
 
+-- Spec 065: corre q como el usuario actual y lo deshace; devuelve 'ok' o el error.
+create function pg_temp.r065(q text) returns text language plpgsql as $r065$
+begin
+  begin
+    execute 'select (' || q || ')::text';
+    raise exception 'r065_rollback';
+  exception when others then
+    return case when sqlerrm = 'r065_rollback' then 'ok' else sqlerrm end;
+  end;
+end $r065$;
+grant execute on function pg_temp.r065(text) to authenticated;
+
 -- Spec 026 · «Poner para hoy»: la jefa marca clientes como prioridad de hoy para su responsable, sin reasignarlos.
 -- Tabla contact_priorities (cliente + persona + día) solo por RPC; my_contacts, recontact_agenda y list_agent_assigned
 -- devuelven priority_today. Usuarios: a1 y a2 auxiliares de Verdolago (5). Encargado Verdolago (…03), Auxiliar (…04),
@@ -45,8 +57,8 @@ select tests.login_as('00000000-0000-4000-8000-000000000004');
 select throws_ok($$ select public.set_contact_priority('00000000-0000-4000-8000-0000000026a1', array[pg_temp.pid('01')], true) $$,
   'P0001', 'forbidden', 'P1 · la auxiliar no marca prioridades');
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select throws_ok($$ select public.set_contact_priority('00000000-0000-4000-8000-0000000026a1', array[pg_temp.pid('01')], true) $$,
-  'P0001', 'forbidden', 'P1 · el supervisor no marca prioridades');
+select is(pg_temp.r065($q$public.set_contact_priority('00000000-0000-4000-8000-0000000026a1', array[pg_temp.pid('01')], true)$q$),
+  'ok', 'spec 065: el supervisor marca prioridades en su sucursal');
 select tests.login_as('00000000-0000-4000-8000-000000000007');
 select throws_ok($$ select public.set_contact_priority('00000000-0000-4000-8000-0000000026a1', array[pg_temp.pid('01')], true) $$,
   'P0001', 'forbidden', 'P2 · la encargada de otra sucursal no marca prioridades');
