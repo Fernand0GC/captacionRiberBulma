@@ -58,3 +58,8 @@ y queda como su responsable. Reproducido en local. Propuesta: tarea aparte (`coa
 
 ## Pendiente
 - QA de aceptación del PO; commit (propuesto) y pase a producción por Fer.
+
+## Pase a producción · 2026-12-12 (autorizado por el PO)
+- Archivos en `RB-union/`: `precheck-063-produccion.sql`, `pase-063-1-enum.sql`, `pase-063-2-migracion.sql`, `poscheck-063-produccion.sql`, `reversion-063-produccion.sql` (ensayada en local con ROLLBACK).
+- Precheck prod 9/9 OK → enum → migración (una transacción) → poscheck 8/8 OK → `migration repair --remote` de las 2 versiones.
+- `main` avanzó a `c0dfa91` (ff) y se hizo push. Deploy de Vercel no verificado desde la terminal (gh sin sesión).
