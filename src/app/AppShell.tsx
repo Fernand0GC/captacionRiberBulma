@@ -24,10 +24,10 @@ import { LogoutButton } from '@/features/auth/LogoutButton'
 import { InstallCard } from '@/features/install/InstallCard'
 import { usePortalMode } from '@/features/portal/portalMode'
 import {
+  BRANCH_LEAD_ROLES,
   CAPTURE_ROLES,
   FOLLOWUP_ROLES,
   GLOBAL_ROLES,
-  MANAGER_ROLES,
   ORG_VIEW_ROLES,
   ROLE_LABEL,
   type AppRole,
@@ -55,14 +55,14 @@ const PERMISSIONS_NAV: NavItem = {
 // Una sola app para todos los roles: cada uno ve solo sus secciones. Gestión primero para quien gestiona;
 // para el personal de campo, Mis contactos primero (si hace seguimiento) y luego Registrar.
 const MANAGE_NAV: NavItem[] = [
-  { to: '/panel', label: 'Panel', icon: <MdDashboard />, roles: MANAGER_ROLES },
-  { to: '/gestion', label: 'Captaciones', icon: <MdPeopleAlt />, roles: MANAGER_ROLES },
-  { to: '/repartir', label: 'Repartir', icon: <MdSwapHoriz />, roles: MANAGER_ROLES },
-  { to: '/planificacion', label: 'Planificación', icon: <MdEventNote />, roles: MANAGER_ROLES },
-  { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: MANAGER_ROLES },
-  { to: '/metas', label: 'Metas', icon: <MdFlag />, roles: MANAGER_ROLES },
-  { to: '/rendimiento', label: 'Rendimiento', icon: <MdInsights />, roles: MANAGER_ROLES },
-  { to: '/equipo', label: 'Mi equipo', icon: <MdGroups />, roles: MANAGER_ROLES },
+  { to: '/panel', label: 'Panel', icon: <MdDashboard />, roles: BRANCH_LEAD_ROLES },
+  { to: '/gestion', label: 'Captaciones', icon: <MdPeopleAlt />, roles: BRANCH_LEAD_ROLES },
+  { to: '/repartir', label: 'Repartir', icon: <MdSwapHoriz />, roles: BRANCH_LEAD_ROLES },
+  { to: '/planificacion', label: 'Planificación', icon: <MdEventNote />, roles: BRANCH_LEAD_ROLES },
+  { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: BRANCH_LEAD_ROLES },
+  { to: '/metas', label: 'Metas', icon: <MdFlag />, roles: BRANCH_LEAD_ROLES },
+  { to: '/rendimiento', label: 'Rendimiento', icon: <MdInsights />, roles: BRANCH_LEAD_ROLES },
+  { to: '/equipo', label: 'Mi equipo', icon: <MdGroups />, roles: BRANCH_LEAD_ROLES },
   { to: '/referidos', label: 'Referidos', icon: <MdShare />, allow: canSeeReferrals },
   {
     to: '/verificar-compartidas',
@@ -80,13 +80,6 @@ const FIELD_NAV: NavItem[] = [
   { to: '/seguimiento', label: 'Mis contactos', icon: <MdPhone />, roles: FOLLOWUP_ROLES },
   { to: '/registrar', label: 'Registrar', icon: <MdPersonAdd />, roles: CAPTURE_ROLES },
   { to: '/mis-registros', label: 'Mis registros', icon: <MdListAlt />, roles: ['field_assistant'] },
-  // Organización (spec 003): el supervisor la gestiona; el auxiliar ve solo lo suyo; la volantera no la ve.
-  { to: '/planificacion', label: 'Planificación', icon: <MdEventNote />, roles: ['field_supervisor'] },
-  { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: ['field_supervisor'] },
-  { to: '/metas', label: 'Metas', icon: <MdFlag />, roles: ['field_supervisor'] },
-  { to: '/rendimiento', label: 'Rendimiento', icon: <MdInsights />, roles: ['field_supervisor'] },
-  // Spec 048: el supervisor con el permiso «Referidos».
-  { to: '/referidos', label: 'Referidos', icon: <MdShare />, allow: canSeeReferrals },
   { to: '/planificacion', label: 'Mi plan', icon: <MdEventNote />, roles: ['field_assistant'] },
   { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: ['field_assistant'] },
   // Cobros (spec 006): solo esta pantalla.
@@ -121,7 +114,7 @@ function ContactsBadge({ className }: { className: string }) {
 function useNav(): NavItem[] {
   const { profile, impersonation } = useAuth()
   if (!profile) return []
-  const base = MANAGER_ROLES.includes(profile.role) ? MANAGE_NAV : FIELD_NAV
+  const base = BRANCH_LEAD_ROLES.includes(profile.role) ? MANAGE_NAV : FIELD_NAV
   const acting = impersonation !== null
   return base.filter((n) => (n.allow ? n.allow(profile, acting) : (n.roles ?? []).includes(profile.role)))
 }

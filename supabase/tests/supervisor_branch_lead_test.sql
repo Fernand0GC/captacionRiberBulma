@@ -13,6 +13,8 @@ select (now() at time zone 'America/La_Paz')::date as today,
           and assigned_to = '00000000-0000-4000-8000-000000000004' order by received_at desc, id limit 1) as p5,
        (select id from public.prospects where branch_id = 7 and status = 'active' and stage not in ('sale', 'lost')
           and assigned_to is not null order by received_at desc, id limit 1) as p7,
+       (select id from public.prospects where branch_id = 7 and status = 'active' and assigned_to is null
+          order by received_at desc, id limit 1) as p7null,
        (select s.id from public.org_subchannels s join public.org_channels c on c.id = s.channel_id
         where c.volunteer_outings and c.active and s.active order by s.sort, s.name limit 1) as strat;
 grant select on k to authenticated;
@@ -56,7 +58,7 @@ select name, pg_temp.q(q), kind from (values
   ('list_followup_status A',  $$public.list_followup_status('{"branch_id":5}', 50, 0)$$, 'read'),
   ('list_followup_status B',  $$public.list_followup_status('{"branch_id":7}', 50, 0)$$, 'read'),
   ('list_followup_status ss', $$public.list_followup_status('{}', 50, 0)$$, 'read'),
-  ('staff_options',           $$public.staff_options()$$, 'read'),
+  ('staff_options A',           $$public.staff_options()$$, 'read'),
   ('assignee_options A',      $$public.assignee_options(5::smallint)$$, 'read'),
   ('assignee_options B',      $$public.assignee_options(7::smallint)$$, 'read'),
   ('agent_activity A',        $$public.agent_activity(jsonb_build_object('branch_id', 5, 'from', {D}, 'to', {D}))$$, 'read'),
@@ -77,6 +79,7 @@ select name, pg_temp.q(q), kind from (values
   -- reasignar, ocultar, poner para hoy, gestiones
   ('assign A a A',            $$public.assign_prospects(array[{P5}::uuid], '00000000-0000-4000-8000-000000000004')$$, 'write'),
   ('assign B a B',            $$public.assign_prospects(array[{P7}::uuid], '00000000-0000-4000-8000-000000000007')$$, 'write'),
+  ('assign A a otra persona de A', $$public.assign_prospects(array[{P5}::uuid], '00000000-0000-4000-8000-000000000003')$$, 'write'),
   ('assign A a B',            $$public.assign_prospects(array[{P5}::uuid], '00000000-0000-4000-8000-000000000007')$$, 'write'),
   ('set_assigned_hidden A',   $$public.set_assigned_hidden('00000000-0000-4000-8000-000000000004', array[{P5}::uuid], true)$$, 'write'),
   ('set_assigned_hidden B',   $$public.set_assigned_hidden('00000000-0000-4000-8000-000000000007', array[{P7}::uuid], true)$$, 'write'),
@@ -91,7 +94,7 @@ select name, pg_temp.q(q), kind from (values
   ('distribution_preview B',  $$public.distribution_preview(7::smallint, {D}, {D}, false)$$, 'read'),
   ('distribution_dates A',    $$public.distribution_dates_summary(5::smallint, extract(year from {D}::date)::int, extract(month from {D}::date)::int)$$, 'read'),
   ('distribution_dates B',    $$public.distribution_dates_summary(7::smallint, extract(year from {D}::date)::int, extract(month from {D}::date)::int)$$, 'read'),
-  ('distribute A',            $$public.distribute_prospects(5::smallint, {D}, {D}, true, '{}'::jsonb)$$, 'write'),
+  ('distribute A',            $$public.distribute_prospects(5::smallint, {D}, {D}, true, '{"00000000-0000-4000-8000-000000000004": 1}'::jsonb)$$, 'write'),
   ('distribute B',            $$public.distribute_prospects(7::smallint, {D}, {D}, true, '{}'::jsonb)$$, 'write'),
   -- /panel
   ('dashboard_metrics A',     $$public.dashboard_metrics(jsonb_build_object('branch_id', 5, 'from', {D}, 'to', {D}))$$, 'read'),
@@ -134,7 +137,14 @@ grant all on ids to authenticated;
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 insert into ids select 'outing', public.volunteer_outing_save(jsonb_build_object('volunteer_id', '00000000-0000-4000-8000-000000000006',
   'work_date', (select today from k), 'start_time', '14:00', 'end_time', '16:00', 'paid', 55, 'zone', 'Mercado', 'subchannel_id', (select strat from k)));
+select tests.login_as('00000000-0000-4000-8000-000000000007');
+insert into ids select 'outing_b', public.volunteer_outing_save(jsonb_build_object('volunteer_id', '00000000-0000-4000-8000-000000000008',
+  'work_date', (select today from k), 'start_time', '14:00', 'end_time', '16:00', 'paid', 55, 'zone', 'Mercado', 'subchannel_id', (select strat from k)));
 select tests.logout();
+insert into qs values ('outing_delete B', format('public.volunteer_outing_delete(%L)', (select id from ids where name = 'outing_b')), 'write');
+insert into qs values ('outing_edit A', format('public.volunteer_outing_save(%L::jsonb)', jsonb_build_object('id', (select id from ids where name = 'outing'),
+  'volunteer_id', '00000000-0000-4000-8000-000000000006', 'work_date', (select today from k), 'start_time', '14:00', 'end_time', '17:00',
+  'paid', 60, 'zone', 'Mercado', 'subchannel_id', (select strat from k))), 'write');
 insert into qs values ('outing_delete A', format('public.volunteer_outing_delete(%L)', (select id from ids where name = 'outing')), 'write');
 
 create temp table res (name text, who text, r jsonb, primary key (name, who));
@@ -153,14 +163,17 @@ select is((select r from res where name = qs.name and who = 'sup'),
 from qs order by qs.name;
 
 -- La encargada no recibe forbidden en lo suyo (si no, la paridad no probaría nada).
+select is((select r from res where name = n and who = 'enc'), '"ok"'::jsonb, 'control · encargada hace ' || n)
+from unnest(array['outing_edit A', 'outing_delete A', 'outing_save A hoy', 'assign A a otra persona de A', 'distribute A']) n;
 select isnt((select r ->> 'error' from res where name = n and who = 'enc'), 'forbidden', 'control · encargada pasa en ' || n)
 from unnest(array['list_prospects A', 'agent_activity A', 'recontact_agenda A', 'assign A a A', 'distribution_preview A',
                   'dashboard_metrics A', 'strategy_day A', 'team_members A', 'volunteer_outings A', 'outing_save A hoy',
-                  'outing_delete A', 'set_contact_priority A', 'set_assigned_hidden A', 'add_followup A ajeno']) n;
+                  'outing_delete A', 'outing_edit A', 'set_contact_priority A', 'set_assigned_hidden A', 'add_followup A ajeno',
+                  'distribute A', 'assign A a otra persona de A']) n;
 -- …y sí recibe forbidden en B (lo que el supervisor debe heredar).
 select is((select r ->> 'error' from res where name = n and who = 'enc'), 'forbidden', 'control · encargada rechazada en ' || n)
 from unnest(array['assign B a B', 'distribution_preview B', 'team_members B', 'volunteer_outings B',
-                  'outing_save B', 'strategy_day B', 'scoped_branch B', 'add_followup B']) n;
+                  'outing_save B', 'outing_delete B', 'strategy_day B', 'scoped_branch B', 'add_followup B']) n;
 select isnt((select r from res where name = 'assign A a B' and who = 'enc'), '"ok"'::jsonb, 'control · encargada no asigna a una persona de B');
 
 -- D5: el supervisor sin sucursal pedida recibe solo la suya, nunca todas (scoped_branches es interna: se llama
@@ -190,19 +203,68 @@ select is((select (r #>> '{}')::jsonb -> 'outings' -> 0 ->> 'paid' from res wher
 -- El supervisor tampoco gana lo que no está en la spec.
 select is(pg_temp.run($$public.permissions_list()$$, 'read') ->> 'error', 'forbidden', 'RF-04: sin /permisos');
 
--- H1.5: auxiliar sigue sin acceso.
+-- H1.5: auxiliar y volantera siguen sin acceso (todo lo de A salvo su propia ficha/gestión y Metas/Rendimiento).
+create temp table deny as select name, q, kind from qs where name like '% A%'
+  and name not in ('get_prospect A sin can_edit', 'add_followup A ajeno', 'goals_for_day A', 'monthly_goals A', 'channel_performance A');
+grant select on deny to authenticated;
 select tests.login_as('00000000-0000-4000-8000-000000000004');
-select is(pg_temp.run(q, kind) ->> 'error', 'forbidden', 'H1.5: auxiliar → forbidden · ' || name)
-from qs where name in ('list_prospects A', 'agent_activity A', 'assign A a A', 'distribution_preview A', 'dashboard_metrics A',
-                       'team_members A', 'volunteer_outings A', 'set_contact_priority A');
+select is(pg_temp.run(q, kind) ->> 'error', 'forbidden', 'H1.5: auxiliar → forbidden · ' || name) from deny order by name;
+select tests.login_as('00000000-0000-4000-8000-000000000006');
+select is(pg_temp.run(q, kind) ->> 'error', 'forbidden', 'H1.5: volantera → forbidden · ' || name) from deny order by name;
+
+-- Hallazgo previo corregido: una ficha sin responsable de otra sucursal no se abre.
+select tests.login_as('00000000-0000-4000-8000-000000000004');
+select is(pg_temp.run(format('public.get_prospect(%L)', (select p7null from k)), 'read') ->> 'error', 'forbidden',
+  'can_work_prospect: auxiliar no abre una ficha sin responsable de otra sucursal');
+select tests.login_as('00000000-0000-4000-8000-000000000005');
+select is(pg_temp.run(format('public.get_prospect(%L)', (select p7null from k)), 'read') ->> 'error', 'forbidden',
+  'can_work_prospect: supervisor no abre una ficha sin responsable de otra sucursal');
+
+-- D8: reasignar desde la ficha.
+select is(((pg_temp.run(format('public.get_prospect(%L)', (select p5 from k)), 'read') #>> '{}')::jsonb ->> 'can_assign'), 'true',
+  'D8: supervisor · can_assign = true en su sucursal');
+select tests.login_as('00000000-0000-4000-8000-000000000003');
+select is(((pg_temp.run(format('public.get_prospect(%L)', (select p5 from k)), 'read') #>> '{}')::jsonb ->> 'can_assign'), 'true',
+  'D8: encargada · can_assign = true');
+select tests.login_as('00000000-0000-4000-8000-000000000004');
+select is(((pg_temp.run(format('public.get_prospect(%L)', (select p5 from k)), 'read') #>> '{}')::jsonb ->> 'can_assign'), 'false',
+  'D8: auxiliar responsable · can_assign = false');
+
+-- H2.2 / H4.2: lo que hace el supervisor queda a su nombre (escrituras reales, sin deshacer).
+select tests.logout();
+create function pg_temp.event_actor(p_prospect uuid) returns uuid language sql security definer as $f$
+  select actor_id from public.assignment_events where prospect_id = p_prospect order by created_at desc, id desc limit 1;
+$f$;
+create function pg_temp.audit_actor(p_id uuid) returns uuid language sql security definer as $f$
+  select actor_id from public.audit_log where table_name = 'volunteer_outings' and row_id = p_id order by at desc limit 1;
+$f$;
+grant execute on function pg_temp.event_actor(uuid), pg_temp.audit_actor(uuid) to authenticated;
+select tests.login_as('00000000-0000-4000-8000-000000000005');
+select is(public.assign_prospects(array[(select p5 from k)], '00000000-0000-4000-8000-000000000003'), 1,
+  'H2.2: el supervisor reasigna a otra persona de su sucursal');
+select is(pg_temp.event_actor((select p5 from k)), '00000000-0000-4000-8000-000000000005'::uuid,
+  'H2.2: assignment_events a nombre del supervisor');
+insert into ids select 'outing_sup', public.volunteer_outing_save(jsonb_build_object('volunteer_id', '00000000-0000-4000-8000-000000000006',
+  'work_date', (select today from k), 'start_time', '18:00', 'end_time', '19:00', 'paid', 30, 'zone', 'Plaza', 'subchannel_id', (select strat from k)));
+select is(pg_temp.audit_actor((select id from ids where name = 'outing_sup')), '00000000-0000-4000-8000-000000000005'::uuid,
+  'H4.2: la salida queda en audit_log a nombre del supervisor');
+select is((public.distribute_prospects(5::smallint, (select today from k), (select today from k), true,
+  '{"00000000-0000-4000-8000-000000000004": 1}'::jsonb) ->> 'assigned')::int, 1, 'H2.1: el supervisor reparte en su sucursal (1 cliente)');
+select lives_ok(format($f$ select public.volunteer_outing_save(%L::jsonb) $f$, jsonb_build_object('id', (select id from ids where name = 'outing_sup'),
+  'volunteer_id', '00000000-0000-4000-8000-000000000006', 'work_date', (select today from k), 'start_time', '18:00', 'end_time', '20:00',
+  'paid', 45, 'zone', 'Plaza', 'subchannel_id', (select strat from k))), 'H4.2: el supervisor edita su salida de hoy');
+select lives_ok(format($f$ select public.volunteer_outing_delete(%L) $f$, (select id from ids where name = 'outing_sup')),
+  'H4.2: el supervisor elimina la salida');
+select tests.logout();
+select is((select count(*)::int from public.audit_log where table_name = 'volunteer_outings' and row_id = (select id from ids where name = 'outing_sup')
+  and actor_id = '00000000-0000-4000-8000-000000000005'), 3, 'H4.2: alta, edición y baja en audit_log a nombre del supervisor');
 
 -- H1.5: supervisor inactivo sin acceso.
 select tests.logout();
 update public.profiles set active = false, deactivated_at = now() where id = '00000000-0000-4000-8000-000000000005';
 select tests.login_as('00000000-0000-4000-8000-000000000005');
 select is(pg_temp.run(q, kind) ->> 'error', 'forbidden', 'H1.5: supervisor inactivo → forbidden · ' || name)
-from qs where name in ('list_prospects A', 'agent_activity A', 'assign A a A', 'distribution_preview A', 'dashboard_metrics A',
-                       'team_members A', 'volunteer_outings A', 'set_contact_priority A');
+from qs where name like '% A%' and name not in ('goals_for_day A', 'monthly_goals A', 'channel_performance A') order by name;
 
 select * from finish();
 rollback;

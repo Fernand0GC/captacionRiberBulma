@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Navigate } from '@tanstack/react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { InactivePage } from '@/features/auth/InactivePage'
@@ -22,13 +22,13 @@ export function RequireRole({
   allow?: (p: Profile, acting: boolean) => boolean
   children: ReactNode
 }) {
-  const { status, profile, impersonation } = useAuth()
+  const { status, session, profile, impersonation } = useAuth()
   if (status === 'loading') return <FullScreenMessage text="Cargando…" />
   if (status === 'anonymous' || !profile) return <Navigate to="/login" replace />
   if (status === 'inactive') return <InactivePage pendingSlot={<InactiveFlush />} />
   const ok = allow ? allow(profile, impersonation !== null) : (roles ?? []).includes(profile.role)
   if (!ok) return <Navigate to={homePath(profile.role)} replace />
-  return <>{children}</>
+  return <Fragment key={session?.user.id}>{children}</Fragment>
 }
 
 export function HomeRedirect() {

@@ -10,6 +10,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { SsoLanding } from '@/features/auth/SsoLanding'
 import { canGrantPermissions, canSeeReferrals } from '@/features/auth/access'
 import {
+  BRANCH_LEAD_ROLES,
   CAPTURE_ROLES,
   FOLLOWUP_ROLES,
   MANAGER_ROLES,
@@ -196,7 +197,7 @@ const manageLayout = createRoute({
   getParentRoute: () => shellLayout,
   id: 'manage',
   component: () => (
-    <RequireRole roles={MANAGER_ROLES}>
+    <RequireRole roles={BRANCH_LEAD_ROLES}>
       <ManagedOutlet />
     </RequireRole>
   ),
@@ -268,7 +269,7 @@ const teamRoute = createRoute({
 })
 
 // Referidos (spec 005): jefe de ventas, gerencia y Sistemas; la encargada (spec 029) y el supervisor (spec 048) con
-// el permiso «Referidos», solo su sucursal. Fuera de manageLayout porque el supervisor no es de gestión.
+// el permiso «Referidos», solo su sucursal.
 // El servidor lo exige (can_see_referrals).
 const referralsLayout = createRoute({
   getParentRoute: () => shellLayout,

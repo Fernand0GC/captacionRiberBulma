@@ -1,6 +1,9 @@
 # Especificación: Supervisor gestiona el seguimiento y el reparto de su sucursal
 
-**Rama**: `feat/065-supervisor-gestiona` · **Creada**: 2026-12-12 · **Estado**: En curso.
+**Rama**: `feat/065-supervisor-gestiona` · **Creada**: 2026-12-12 · **Estado**: Implementada en local (2026-12-12), sin push ni producción. Evidencia: pgTAP
+`supervisor_branch_lead_test.sql` 216/216 y 85 archivos sin regresiones frente a `linea-base-pgtap.txt` (los fallos
+restantes son previos y ajenos); ciclo `reverso.sql` → migración OK; Vitest 871; `tsc`, lint y build OK; navegador
+36/36 (`qa/qa-navegador.mjs`); QA independiente en dos rondas (`qa/qa-independiente-1.md`, `-2.md`).
 
 **Origen**: pedido de Ventas (2026-12-12), caso Yasser Rodriguez (supervisor, una sucursal): «El perfil de supervisor
 no puede ver el seguimiento del personal, tampoco puede repartir clientes». No es un error: el supervisor es rol de
@@ -45,6 +48,12 @@ su sucursal. No edita los datos de una captación ni administra cuentas.
   Rendimiento, que el supervisor ya usa): deben seguir funcionando para su sucursal.
 - **D6 · Gestiones del cliente.** `can_work_prospect` suma `supervises_branch(p_branch)`: el supervisor puede registrar
   gestiones en clientes de su sucursal aunque no los tenga asignados, como la encargada.
+- **D8 · Reasignar desde la ficha.** `get_prospect` suma `can_assign` (`leads_branch` de la sucursal y cliente
+  activo); la ficha usa `can_assign` para el selector de responsable y `can_edit` solo para editar datos. Así el
+  supervisor reasigna también desde la ficha (hallazgo 9 de la QA independiente).
+- **D9 · La caché se vacía al cambiar de usuario.** Hallazgo previo (QA independiente, 1): al cerrar sesión la caché
+  de React Query sobrevive y quien entra después en el mismo navegador puede ver por unos segundos datos de la
+  sesión anterior. Se corrige aquí porque es de seguridad, es mínimo y la 065 amplía quién gestiona.
 - **D7 · Cambio por fragmentos.** Las funciones se cambian reemplazando solo la línea de la guarda (patrón
   `pg_temp.patch_function` de la 017/048) para no pisar parches que tenga producción.
 
@@ -71,7 +80,10 @@ su sucursal. No edita los datos de una captación ni administra cuentas.
    **entonces** `assign_prospects` lo hace y queda en `assignment_events` a su nombre.
 3. **Dado** el supervisor de A, **cuando** usa «Poner para hoy» u «Ocultar» en Clientes asignados, **entonces** se
    guarda igual que para la encargada (`set_contact_priority`, `set_assigned_hidden`, `hide_assigned_contacted`).
-4. **Permisos**: reasignar un cliente de B o a una persona de B → `forbidden`.
+4. **Permisos**: reasignar un cliente de B → `forbidden`; a una persona de B → `invalid_input` (igual que la
+   encargada, validación de destinatario que ya existía).
+5. **Dado** el supervisor de A, **cuando** abre la ficha de un cliente activo de A, **entonces** puede cambiar el
+   responsable (D8) pero no editar datos.
 
 ### H3 · No edita captaciones (P1)
 
@@ -138,6 +150,16 @@ su sucursal. No edita los datos de una captación ni administra cuentas.
 - Preguntar a Ventas al cabo de la semana si les sirvió y si apareció algo que el supervisor no debería poder hacer.
 - Señales de alerta: reasignaciones masivas de un supervisor, salidas editadas fuera de su horario.
 
+## Hallazgos previos (QA independiente, 2026-12-12) que no corrige esta spec
+
+Valen igual para la encargada; el supervisor los hereda por D2. Quedan para una tarea aparte:
+- La ficha muestra datos de duplicados registrados en otra sucursal (`get_prospect`, historial de duplicados).
+- Personal trasladado: «Mi equipo», «Repartir» y salidas cuentan captaciones o pendientes de su sucursal anterior.
+- `add_followup` devuelve el estado del cliente en un reintento antes de comprobar actividad/alcance.
+- `set_assigned_hidden` / `set_contact_priority` aceptan «cliente de A, persona de B».
+- Corregido aquí: con responsable nulo `get_prospect` no rechazaba (`p_assigned is not null` en `can_work_prospect`).
+  El `reverso.sql` lo reabre: si se revierte, reponer esa línea.
+
 ## Fuera de alcance (después)
 
 - Que el supervisor cree o administre cuentas de volanteras.
@@ -146,3 +168,16 @@ su sucursal. No edita los datos de una captación ni administra cuentas.
 ## Por validar con Ventas
 
 - Que el supervisor pueda registrar gestiones en clientes de otros (D6).
+
+## Nota para Fer (despliegue)
+
+- Migración única: `supabase/migrations/20261214000100_supervisor_branch_lead.sql`. Cambia 31 funciones **por
+  fragmentos** (`pg_temp.patch_function`); si producción tiene una función con texto distinto, la migración falla
+  entera y no aplica nada (correr con `-1`). En ese caso, avisar: no forzar.
+- Sin variables de entorno nuevas. Sin cambios en funciones edge.
+- Verificar después: entrar como un supervisor → menú con Panel, Captaciones, Repartir y Mi equipo, solo su sucursal;
+  una encargada ve lo mismo que antes.
+- Volver atrás: `specs/065-supervisor-gestiona/reverso.sql` con `-1` y luego redeploy del front anterior. Ojo: el
+  reverso reabre el hueco de la ficha sin responsable (ver «Hallazgos previos»).
+- Front: además del menú y las rutas, la caché de React Query se vacía al cambiar de usuario (`AuthProvider.tsx`,
+  `sessionQueryClient.ts`, `guards.tsx`).

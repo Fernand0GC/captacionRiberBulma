@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MdMoreVert, MdWhatsapp } from 'react-icons/md'
+import { canManageVolunteerAccounts } from '@/features/auth/access'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useBranchScope } from '@/features/auth/useBranchScope'
 import { laPazDate } from '@/lib/dates'
@@ -91,6 +92,8 @@ function MemberCard({
   now,
   fresh,
   busy,
+  canManageAccounts,
+  onHistory,
   onToggle,
   onMenu,
   outing,
@@ -100,6 +103,8 @@ function MemberCard({
   now: Date
   fresh: boolean
   busy: boolean
+  canManageAccounts: boolean
+  onHistory: () => void
   onToggle: () => void
   onMenu: () => void
   outing?: Outing
@@ -154,15 +159,23 @@ function MemberCard({
           </Button>
         )}
       </div>
-      <ActiveSwitch member={member} disabled={busy} onChange={onToggle} />
-      <button
-        type="button"
-        aria-label={`Opciones de ${member.full_name}`}
-        onClick={onMenu}
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl text-ink/60 active:bg-sand"
-      >
-        <MdMoreVert aria-hidden />
-      </button>
+      {canManageAccounts ? (
+        <>
+          <ActiveSwitch member={member} disabled={busy} onChange={onToggle} />
+          <button
+            type="button"
+            aria-label={`Opciones de ${member.full_name}`}
+            onClick={onMenu}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl text-ink/60 active:bg-sand"
+          >
+            <MdMoreVert aria-hidden />
+          </button>
+        </>
+      ) : (
+        <Button variant="secondary" className="min-h-10 px-3 text-sm" onClick={onHistory}>
+          Ver salidas
+        </Button>
+      )}
     </li>
   )
 }
@@ -170,6 +183,7 @@ function MemberCard({
 /** Mi equipo: el encargado (o el jefe de ventas) crea, edita, activa/desactiva y elimina a sus volanteras. */
 export function TeamPage() {
   const { profile } = useAuth()
+  const canManageAccounts = !!profile && canManageVolunteerAccounts(profile.role)
   const scope = useBranchScope()
   const toast = useToast()
   const online = useOnline()
@@ -289,10 +303,12 @@ export function TeamPage() {
             {idle.length === 1 ? '1 volantera' : `${idle.length} volanteras`} sin captar hace más de{' '}
             {IDLE_DAYS} días
           </p>
-          <p className="text-sm text-ink/70">
-            Si ya no trabajan, desactívalas con el interruptor: dejan de poder entrar y lo que registraron se
-            conserva.
-          </p>
+          {canManageAccounts && (
+            <p className="text-sm text-ink/70">
+              Si ya no trabajan, desactívalas con el interruptor: dejan de poder entrar y lo que registraron se
+              conserva.
+            </p>
+          )}
         </div>
       )}
 
@@ -351,7 +367,7 @@ export function TeamPage() {
                 ? 'Aún no tienes volanteras activas'
                 : 'No hay volanteras inactivas'}
           </p>
-          {!q && tab === 'active' && (
+          {canManageAccounts && !q && tab === 'active' && (
             <p className="mt-1 text-ink/55">Crea la primera con el botón de abajo.</p>
           )}
         </div>
@@ -364,6 +380,8 @@ export function TeamPage() {
               now={now}
               fresh={fresh === m.id}
               busy={action.isPending || !online}
+              canManageAccounts={canManageAccounts}
+              onHistory={() => setModal({ kind: 'history', member: m })}
               onToggle={() => void setActive(m, !m.active)}
               onMenu={() => setModal({ kind: 'menu', member: m })}
               outing={lastOuting(outings.data?.outings ?? [], m.id)}
@@ -373,28 +391,30 @@ export function TeamPage() {
         </ul>
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-cream via-cream/90 to-transparent px-4 pt-6 pb-4 lg:left-64">
-        <div className="pointer-events-auto mx-auto flex max-w-3xl flex-col items-stretch gap-1">
-          <Button
-            className="min-h-14 text-lg"
-            disabled={!online || branch === undefined}
-            onClick={() => {
-              setName('')
-              setModal({ kind: 'create' })
-            }}
-          >
-            ＋ Nueva volantera
-          </Button>
-          {!online && (
-            <p className="text-center text-sm text-ink/60">
-              Necesitas internet para crear o cambiar cuentas.
-            </p>
-          )}
+      {canManageAccounts && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-cream via-cream/90 to-transparent px-4 pt-6 pb-4 lg:left-64">
+          <div className="pointer-events-auto mx-auto flex max-w-3xl flex-col items-stretch gap-1">
+            <Button
+              className="min-h-14 text-lg"
+              disabled={!online || branch === undefined}
+              onClick={() => {
+                setName('')
+                setModal({ kind: 'create' })
+              }}
+            >
+              ＋ Nueva volantera
+            </Button>
+            {!online && (
+              <p className="text-center text-sm text-ink/60">
+                Necesitas internet para crear o cambiar cuentas.
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <Dialog
-        open={modal?.kind === 'create'}
+        open={canManageAccounts && modal?.kind === 'create'}
         onOpenChange={(o) => !o && close()}
         title="Nueva volantera"
         description={branchName ? `Entra a ${branchName}. El usuario y la clave los arma la app.` : undefined}
@@ -455,7 +475,7 @@ export function TeamPage() {
         </form>
       </Dialog>
 
-      {modal?.kind === 'menu' && (
+      {canManageAccounts && modal?.kind === 'menu' && (
         <Dialog
           open
           onOpenChange={(o) => !o && close()}
@@ -495,7 +515,7 @@ export function TeamPage() {
         </Dialog>
       )}
 
-      {modal?.kind === 'rename' && (
+      {canManageAccounts && modal?.kind === 'rename' && (
         <Dialog
           open
           onOpenChange={(o) => !o && close()}
@@ -512,7 +532,7 @@ export function TeamPage() {
         </Dialog>
       )}
 
-      {modal?.kind === 'delete' && (
+      {canManageAccounts && modal?.kind === 'delete' && (
         <Dialog
           open
           onOpenChange={(o) => !o && close()}
@@ -544,7 +564,7 @@ export function TeamPage() {
         </Dialog>
       )}
 
-      {modal?.kind === 'credentials' && (
+      {canManageAccounts && modal?.kind === 'credentials' && (
         <Dialog
           open
           onOpenChange={(o) => !o && close()}
