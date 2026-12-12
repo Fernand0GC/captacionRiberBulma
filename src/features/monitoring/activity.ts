@@ -3,12 +3,12 @@ import type { ActivityMetric } from './labels'
 
 // Cálculos puros de la vista Actividad (probados en tests/unit/activity.test.ts).
 
-type ActivityTotalKey = ActivityMetric | 'calls_morning' | 'calls_afternoon'
+type ActivityTotalKey = ActivityMetric | 'calls_morning' | 'calls_afternoon' | 'clients_morning' | 'clients_afternoon'
 export type ActivityTotals = Record<ActivityTotalKey, number>
 
 const KEYS: ActivityMetric[] = ['calls', 'messages', 'store', 'effective', 'no_answer', 'visits', 'sales', 'clients', 'assigned', 'total', 'first_contacts', 'recontacts']
 
-const TOTAL_KEYS: ActivityTotalKey[] = [...KEYS, 'calls_morning', 'calls_afternoon']
+const TOTAL_KEYS: ActivityTotalKey[] = [...KEYS, 'calls_morning', 'calls_afternoon', 'clients_morning', 'clients_afternoon']
 
 export function shiftCallsLabel(morning: number, afternoon: number): string | null {
   return morning === 0 && afternoon === 0 ? null : `M ${morning} · T ${afternoon}`
