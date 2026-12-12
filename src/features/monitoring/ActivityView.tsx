@@ -14,13 +14,14 @@ import { BranchActivityTable } from './BranchActivityTable'
 import { BranchDrillBar } from './BranchDrillBar'
 import { useAgentActivity, type AgentActivityFilters } from './api'
 import { ExportButton } from './ExportButton'
+import { SHIFT_FILTER_OPTIONS, shiftFilterLabel, shiftFromParam, shiftParam } from './shift'
 import { ACTIVITY_METRICS, contactMetricOf, type ActivityMetric } from './labels'
-import { ShiftLine } from './ShiftLine'
 
 /** Vista Actividad de /gestion (FR-020…FR-026): cuántos contactos hizo cada persona en el período. */
 export function ActivityView({ scope }: { scope: ManageScope }) {
   const { search, setSearch, from, to, isGlobal, sucursal, scopeName, branchScope } = scope
-  const filters: AgentActivityFilters = { from, to, branch_id: isGlobal ? sucursal : undefined }
+  const shift = shiftFromParam(search.turno)
+  const filters: AgentActivityFilters = { from, to, shift, branch_id: isGlobal ? sucursal : undefined }
   const activity = useAgentActivity(filters)
   const sort = parseActivitySort(search.orden)
   const rows = sortActivity(activity.data?.rows ?? [], sort)
@@ -36,7 +37,7 @@ export function ActivityView({ scope }: { scope: ManageScope }) {
   // Dentro de una sucursal (Gerencia/Sistemas): el resumen de todas da el orden para Anterior/Siguiente y los
   // datos clave. Es la misma consulta que la pestaña «Por sucursal», así que si se viene de ahí sale del caché.
   const inBranch = isGlobal && branchScope.allowAll && search.sucursal !== undefined
-  const overview = useAgentActivity({ from, to }, inBranch)
+  const overview = useAgentActivity({ from, to, shift }, inBranch)
   const order = inBranch ? (overview.data?.by_branch ?? null) : null
   const current = order?.find((b) => b.branch_id === search.sucursal)
   const tabsVisible = showTabs || (inBranch && Array.isArray(order))
@@ -73,7 +74,7 @@ export function ActivityView({ scope }: { scope: ManageScope }) {
   const assignedContacted = rows.reduce((a, r) => a + r.assigned_contacted, 0)
 
   return (
-    <main className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6">
+    <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6">
       <PageTitle
         title="Actividad"
         subtitle={scopeName}
@@ -98,7 +99,23 @@ export function ActivityView({ scope }: { scope: ManageScope }) {
         }
       />
 
-      <ManageFilterBar scope={scope} />
+      <ManageFilterBar scope={scope}>
+        <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="Turno">
+          {SHIFT_FILTER_OPTIONS.map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              aria-pressed={shift === o.value}
+              onClick={() => setSearch({ turno: shiftParam(o.value) })}
+              className={`min-h-10 rounded-full px-4 text-sm font-semibold transition ${
+                shift === o.value ? 'bg-ink text-gold-light' : 'bg-sand text-ink/70 active:bg-ink/10'
+              }`}
+            >
+              {o.label}{o.hint && ` · ${o.hint}`}
+            </button>
+          ))}
+        </div>
+      </ManageFilterBar>
 
       {inBranch && search.sucursal !== undefined && (
         <BranchDrillBar
@@ -115,7 +132,7 @@ export function ActivityView({ scope }: { scope: ManageScope }) {
           <span className="font-display text-3xl font-bold text-ink" data-testid="total">
             {totals.total}
           </span>{' '}
-          {totals.total === 1 ? 'contacto' : 'contactos'} · {periodLabel}
+          {totals.total === 1 ? 'contacto' : 'contactos'} · {periodLabel}{shift && ` · ${shiftFilterLabel(shift)}`}
         </p>
         {current && (
           <div className="flex flex-wrap gap-1.5 text-sm text-ink/55" data-testid="branch-kpis">
@@ -186,6 +203,7 @@ export function ActivityView({ scope }: { scope: ManageScope }) {
 
       {tab === 'sucursal' && (
         <BranchActivityTable
+          shift={shift}
           rows={branchRows}
           onSort={onSort}
           ariaSort={ariaSort}
@@ -210,6 +228,7 @@ export function ActivityView({ scope }: { scope: ManageScope }) {
                     <th key={m.key} scope="col" aria-sort={ariaSort(m.key)} className="px-3 py-3 text-right">
                       <button type="button" onClick={() => onSort(m.key)} className="font-semibold" title={m.label}>
                         {m.short}
+                        {m.key === 'assigned' && shift && <span className="block text-xs font-normal">día completo</span>}
                         {arrow(m.key)}
                       </button>
                     </th>
@@ -265,8 +284,6 @@ export function ActivityView({ scope }: { scope: ManageScope }) {
                         ) : (
                           <span className="text-ink/30">0</span>
                         )}
-                        {m.key === 'calls' && r.calls > 0 && <ShiftLine morning={r.calls_morning} afternoon={r.calls_afternoon} />}
-                        {m.key === 'clients' && r.clients > 0 && <ShiftLine morning={r.clients_morning} afternoon={r.clients_afternoon} />}
                       </td>
                     ))}
                   </tr>
@@ -280,8 +297,6 @@ export function ActivityView({ scope }: { scope: ManageScope }) {
                   {ACTIVITY_METRICS.map((m) => (
                     <td key={m.key} className="px-3 py-3 text-right tabular-nums">
                       {totals[m.key]}
-                      {m.key === 'calls' && totals.calls > 0 && <ShiftLine morning={totals.calls_morning} afternoon={totals.calls_afternoon} />}
-                      {m.key === 'clients' && totals.clients > 0 && <ShiftLine morning={totals.clients_morning} afternoon={totals.clients_afternoon} />}
                       {m.key === 'assigned' && totals.assigned > 0 && <AssignedPct n={totals.assigned} done={assignedContacted} />}
                     </td>
                   ))}
@@ -289,9 +304,6 @@ export function ActivityView({ scope }: { scope: ManageScope }) {
               </tfoot>
             </table>
           </div>
-          <p className="px-1 text-xs text-ink/45">
-            Clientes M/T: un cliente atendido en la mañana y en la tarde cuenta en los dos turnos.
-          </p>
         </div>
       )}
 

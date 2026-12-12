@@ -10,10 +10,6 @@ const KEYS: ActivityMetric[] = ['calls', 'messages', 'store', 'effective', 'no_a
 
 const TOTAL_KEYS: ActivityTotalKey[] = [...KEYS, 'calls_morning', 'calls_afternoon', 'clients_morning', 'clients_afternoon']
 
-export function shiftCallsLabel(morning: number, afternoon: number): string | null {
-  return morning === 0 && afternoon === 0 ? null : `M ${morning} · T ${afternoon}`
-}
-
 /** Fila Total: suma de cada columna (Clientes contactados suma por persona; un cliente tocado por dos cuenta dos veces). */
 export function activityTotals(rows: Pick<AgentActivityRow, ActivityTotalKey>[]): ActivityTotals {
   const t = Object.fromEntries(TOTAL_KEYS.map((k) => [k, 0])) as ActivityTotals

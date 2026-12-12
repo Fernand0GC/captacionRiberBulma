@@ -93,7 +93,7 @@ export function ViewSwitch({ search, setSearch }: { search: ManageSearch; setSea
   const change = (v: ManageView | undefined) => {
     const cleared = Object.fromEntries(MONITORING_KEYS.map((k) => [k, undefined])) as Partial<ManageSearch>
     // La etapa de Captaciones no aplica en Seguimientos (la reemplazan las pestañas) ni en Actividad.
-    setSearch({ ...cleared, etapa: undefined, producto: undefined, ver: v })
+    setSearch({ ...cleared, etapa: undefined, producto: undefined, ver: v, turno: v === 'actividad' ? search.turno : undefined })
   }
   return (
     <div className="-mx-1 max-w-[calc(100vw-2rem)] overflow-x-auto px-1 sm:max-w-full">
@@ -173,7 +173,7 @@ export function ManageFilterBar({
           )
         })}
         {search.periodo === 'rango' && (
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <input
               type="date"
               aria-label="Desde"
@@ -194,7 +194,7 @@ export function ManageFilterBar({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className={`grid grid-cols-1 gap-3 ${search.ver === 'actividad' ? 'sm:grid-cols-[minmax(0,1fr)_2fr]' : 'sm:grid-cols-2 xl:grid-cols-4'}`}>
         {show.search && setQ && (
           <input
             type="search"
