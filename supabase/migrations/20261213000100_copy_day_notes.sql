@@ -1,0 +1,2 @@
+-- Spec 064: «Copiar del día» lleva las Indicaciones (notes) y completa las vacías del destino.
+-- Pendiente: org_copy_day_v2 (lo escribe Codex según specs/064-copiar-indicaciones/codex/paso-1.md).
