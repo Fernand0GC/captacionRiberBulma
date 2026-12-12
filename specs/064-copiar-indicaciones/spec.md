@@ -1,6 +1,6 @@
 # Especificación: Planificación · Copiar el día con sus indicaciones
 
-**Rama**: `feat/064-copiar-indicaciones` · **Creada**: 2026-12-12 · **Estado**: Implementada en local (2026-12-12): pgTAP 064 23/23, Vitest 858/858, tsc y lint OK, navegador 8/8 (1280/360). Sin push ni producción.
+**Rama**: `feat/064-copiar-indicaciones` · **Creada**: 2026-12-12 · **Estado**: En producción (2026-12-12): pgTAP 064 23/23, Vitest 866/866, navegador 8/8; poscheck producción 4/4.
 
 **Origen**: pedido de gerencia del 2026-12-12 con captura de Planificación de San José (jue 10/12): «Al copiar la
 organización anterior, se cruza sin las indicaciones. Que se pueda pasar con todas las indicaciones anteriores.»

@@ -1,6 +1,6 @@
 # Relevo · 064 Copiar el día con sus Indicaciones
 
-**Estado: TERMINADO en local** (2026-12-12) · falta push, merge y pase a producción (los aprueba el usuario).
+**Estado: EN PRODUCCIÓN** (2026-12-12) · base aplicada y verificada; front en `main` (Vercel sin verificar desde la terminal).
 
 - Worktree `worktrees/captacion-064`, rama `feat/064-copiar-indicaciones` desde `main` `82d6884`. Commit `c8b6b54`.
 - 063 está tomado por otra sesión (`worktrees/captacion-063`, «rechazado», migraciones 20261212000100/200 sin commit):
@@ -23,3 +23,10 @@
 - Falta: (1) `supabase db query --remote --yes -f ../pase-064-migracion.sql`, (2) `supabase migration repair --status applied 20261213000100`,
   (3) poscheck: md5 de `org_copy_day_v2` en producción = `262a9ee1ab9a0c35eaea08d27705831b`, (4) `git merge --no-ff feat/064-copiar-indicaciones` en `main` + push (Vercel).
   El front va después de la base: con la base vieja, el aviso «Se copian con sus indicaciones» sería falso.
+
+## Pase completado · 2026-12-12 (autorizado por el usuario)
+- `pase-064-migracion.sql` aplicada en producción (una transacción) → `migration repair --remote` 20261213000100 → poscheck
+  `poscheck-064-produccion.sql` 4/4 OK (md5 `org_copy_day_v2` = `262a9ee1…`).
+- `main`: merge `24eafad` (no-ff sobre `4488167`), Vitest 866/866 y build OK, push hecho. Deploy de Vercel no verificado
+  desde la terminal (gh sin sesión): verificar en el navegador.
+- Volver atrás: `RB-union/reversion-064-produccion.sql` + `git revert -m 1 24eafad` y push.
