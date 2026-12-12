@@ -1,6 +1,6 @@
 # Especificación: Planificación · Copiar el día con sus indicaciones
 
-**Rama**: `feat/064-copiar-indicaciones` · **Creada**: 2026-12-12 · **Estado**: En curso (spec y pruebas en rojo).
+**Rama**: `feat/064-copiar-indicaciones` · **Creada**: 2026-12-12 · **Estado**: Implementada en local (2026-12-12): pgTAP 064 23/23, Vitest 858/858, tsc y lint OK, navegador 8/8 (1280/360). Sin push ni producción.
 
 **Origen**: pedido de gerencia del 2026-12-12 con captura de Planificación de San José (jue 10/12): «Al copiar la
 organización anterior, se cruza sin las indicaciones. Que se pueda pasar con todas las indicaciones anteriores.»
@@ -82,7 +82,8 @@ las tareas que ya estaban en el día destino sin Indicaciones se completan con l
   del destino con la misma clave (D2) cuyo `nullif(btrim(notes), '')` es nulo, con las Indicaciones del origen según
   D4, solo si estas tienen texto. Pone `updated_by = auth.uid()` y `updated_at = now()`.
 - **RF-6403**: La respuesta es `{copied, skipped, overlap, notes_filled}`. `copied`, `skipped` y `overlap` no cambian
-  de significado.
+  de significado. Cambio de contrato: `ajustes_ventas_3_test.sql` (3) y `one_task_per_slot_test.sql` (3) comparaban
+  la respuesta completa y ahora esperan también `"notes_filled": 0`.
 - **RF-6404**: Se conservan permisos (`manages_org`), validación del día, `org_check_results`, el candado por sucursal
   y día y todas las reglas de copia de las specs 007, 032, 035, 054, 056 y 062.
 - **RF-6405**: `copyDayMessage(r: {copied, skipped, overlap, notes_filled?}, msg: string): {text, tone}` en
@@ -107,3 +108,17 @@ las tareas que ya estaban en el día destino sin Indicaciones se completan con l
 ## Por validar con gerencia
 
 - Que completar tareas ya cargadas (D2) le pida «Visto» otra vez a quien revisa es lo esperado.
+
+## Nota para Fer
+
+- Archivos: `supabase/migrations/20261213000100_copy_day_notes.sql` (nueva), `src/features/organization/copyDay.ts`
+  (nuevo), `OrganizationPage.tsx` y `api.ts` de `src/features/organization/`. Pruebas: `copy_day_notes_064_test.sql`
+  y `tests/unit/copyDay064.test.ts` nuevas; `ajustes_ventas_3_test.sql` y `one_task_per_slot_test.sql` ajustadas
+  por la clave nueva `notes_filled`.
+- Una sola migración, después de `20261211000100` (062, ya en producción). Si la 063 «rechazado» sale antes, sus
+  migraciones son `20261212000100/200` y no chocan. Sin variables de entorno.
+- Solo hace `create or replace` de `org_copy_day_v2` (misma firma y permisos). Compatible con la app publicada: la
+  app vieja ignora `notes_filled`.
+- Verificar: copiar un día con Indicaciones y ver que llegan; la respuesta trae `notes_filled`.
+- Volver atrás: ejecutar otra vez la definición de `org_copy_day_v2` de `20261211000100_goal_not_applicable.sql`.
+- Riesgo: completar Indicaciones en tareas ya cargadas sube `review_version` (vuelve a pedir «Visto»).

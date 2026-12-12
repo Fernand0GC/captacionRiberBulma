@@ -306,7 +306,7 @@ export const addSubchannel = (v: { branch: number; channel: number; name: string
 export const deleteAssignment = (id: string) => rpc<null>('org_delete', { p_id: id })
 /** Copia un día sin duplicar: salta las asignaciones iguales que ya están en el destino (spec 007, FR-001/FR-002). */
 export const copyDay = (v: { branch: number; from: string; to: string }) =>
-  rpc<{ copied: number; skipped: number; overlap: number }>('org_copy_day_v2', {
+  rpc<{ copied: number; skipped: number; overlap: number; notes_filled?: number }>('org_copy_day_v2', {
     p_branch: v.branch,
     p_from: v.from,
     p_to: v.to,
