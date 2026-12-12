@@ -38,3 +38,11 @@ Consumo registrado con `herramientas/sdd_consumo.py` en `consumo.jsonl`; contado
 ## Pase a producción
 
 `pase/precheck-067.sql` → migración `20261216000100_branch_lead_live.sql` → `pase/poscheck-067.sql`. Volver atrás: `pase/reversion-067.sql`.
+
+## En producción (2026-12-12)
+
+- Precheck: anclas 1/1, función nueva inexistente. Fabricio Vaca Claure = `sales_lead` dado de baja (venía del `lead_id` congelado).
+- Migración aplicada con `supabase db query --linked --yes`; poscheck OK (función creada, `org_list` parcheada, join quitado, definer postgres).
+- `main`: commit `15b8f54`, merge `161a0c5`, push; `migration repair 20261216000100 applied`. Sin deploy de app (solo base).
+- Datos a revisar con ventas: Verdolago tiene a Isabel Vega y Jessica (se muestran ambas; el Excel dice solo Jessica); Santa Rosa sin nacional («Sin gerente»).
+- Volver atrás: `pase/reversion-067.sql` + `git revert -m 1 161a0c5`.
