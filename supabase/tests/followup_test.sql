@@ -1,6 +1,18 @@
 begin;
 select plan(48);
 
+-- Spec 065: corre q como el usuario actual y lo deshace; devuelve 'ok' o el error.
+create function pg_temp.r065(q text) returns text language plpgsql as $r065$
+begin
+  begin
+    execute 'select (' || q || ')::text';
+    raise exception 'r065_rollback';
+  exception when others then
+    return case when sqlerrm = 'r065_rollback' then 'ok' else sqlerrm end;
+  end;
+end $r065$;
+grant execute on function pg_temp.r065(text) to authenticated;
+
 -- Datos: 3 captaciones de la volantera Verdolago, 1 de Trinidad
 select tests.login_as('00000000-0000-4000-8000-000000000006');
 select public.submit_capture('{"id":"01900000-0000-7000-8000-0000000000f1","full_name":"Cliente Uno","phone":"77000001"}');
@@ -71,8 +83,8 @@ select is(public.add_followup('{"id":"01900000-0000-7000-8000-0000000000c1","pro
 
 -- Otro usuario no puede registrar sobre algo que no tiene asignado
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select throws_ok($$ select public.add_followup('{"id":"01900000-0000-7000-8000-0000000000d1","prospect_id":"01900000-0000-7000-8000-0000000000f1","result":"looking_product"}') $$,
-  'P0001', 'forbidden', 'supervisor sin asignación: prohibido');
+select is(pg_temp.r065($q$public.add_followup('{"id":"01900000-0000-7000-8000-0000000000d1","prospect_id":"01900000-0000-7000-8000-0000000000f1","result":"looking_product"}')$q$),
+  'ok', 'spec 065 D6: el supervisor registra gestiones en clientes de su sucursal');
 select tests.login_as('00000000-0000-4000-8000-000000000006');
 select throws_ok($$ select public.list_my_followups() $$, 'P0001', 'forbidden', 'volantero no tiene bandeja');
 

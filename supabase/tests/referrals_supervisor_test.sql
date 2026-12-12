@@ -1,6 +1,18 @@
 begin;
 select plan(24);
 
+-- Spec 065: corre q como el usuario actual y lo deshace; devuelve 'ok' o el error.
+create function pg_temp.r065(q text) returns text language plpgsql as $r065$
+begin
+  begin
+    execute 'select (' || q || ')::text';
+    raise exception 'r065_rollback';
+  exception when others then
+    return case when sqlerrm = 'r065_rollback' then 'ok' else sqlerrm end;
+  end;
+end $r065$;
+grant execute on function pg_temp.r065(text) to authenticated;
+
 -- Spec 048 · El permiso «Referidos» también para el supervisor, en su sucursal.
 -- Usuarios del seed: 1 admin, 2 gerente, 3 enc.verdolago (5), 4 aux.verdolago (5), 5 sup.verdolago (5),
 -- 7 enc.trinidad (7), 9 jefe.ventas (5 y 7).
@@ -70,8 +82,8 @@ select is((select v #>> '{items,0,full_name}' from res where k = 'dup'), 'Sup Cl
 select throws_ok($$ select public.referral_batch_save(jsonb_build_object('branch_id', 7,
   'referrer_new', '{"name":"Sup Ajeno","kind":"staff"}'::jsonb,
   'items', jsonb_build_array(pg_temp.item('03', '76548003', null)))) $$, 'P0001', 'forbidden', 'no carga en otra sucursal');
-select throws_ok($$ select public.assign_prospects(array['01900000-0000-7000-8000-000000048001'::uuid],
-  '00000000-0000-4000-8000-000000000005') $$, 'P0001', 'forbidden', 'sigue sin poder reasignar fuera de Referidos');
+select is(pg_temp.r065($q$public.assign_prospects(array['01900000-0000-7000-8000-000000048001'::uuid],
+  '00000000-0000-4000-8000-000000000005')$q$), 'ok', 'spec 065 (reemplaza 048 D4): el supervisor reasigna en su sucursal');
 
 -- Cambio de rol: el permiso se borra (trigger de la 029) -----------------------------------------------------
 select tests.logout();

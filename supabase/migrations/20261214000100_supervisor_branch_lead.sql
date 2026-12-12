@@ -1,0 +1,2 @@
+-- Spec 065: el supervisor gestiona el seguimiento, el reparto y las salidas de su sucursal.
+-- (Vacía hasta la implementación: ver specs/065-supervisor-gestiona/spec.md, RF-01 a RF-04.)

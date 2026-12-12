@@ -1,6 +1,18 @@
 begin;
 select plan(30);
 
+-- Spec 065: corre q como el usuario actual y lo deshace; devuelve 'ok' o el error.
+create function pg_temp.r065(q text) returns text language plpgsql as $r065$
+begin
+  begin
+    execute 'select (' || q || ')::text';
+    raise exception 'r065_rollback';
+  exception when others then
+    return case when sqlerrm = 'r065_rollback' then 'ok' else sqlerrm end;
+  end;
+end $r065$;
+grant execute on function pg_temp.r065(text) to authenticated;
+
 -- Spec 021: ocultar asignados en «Clientes asignados» (20261123002100).
 -- Personas del seed: 02 gerente, 03 encargado Verdolago (5), 04 auxiliar Verdolago, 05 supervisor Verdolago,
 -- 07 encargado Trinidad (7), 09 jefe de ventas (5 y 7), 10 Cobros. Fecha 2025-06-10 para no chocar con otros datos.
@@ -71,8 +83,8 @@ select tests.login_as('00000000-0000-4000-8000-000000000004');
 select throws_ok($$ select public.set_assigned_hidden('00000000-0000-4000-8000-000000000004', array['01900000-0000-7000-8000-0000000021a2']::uuid[], true) $$,
   'P0001', 'forbidden', 'la auxiliar no puede ocultar');
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select throws_ok($$ select public.hide_assigned_contacted('{"from":"2025-06-10","actor_id":"00000000-0000-4000-8000-000000000004"}') $$,
-  'P0001', 'forbidden', 'el supervisor no puede ocultar');
+select is(pg_temp.r065($q$public.hide_assigned_contacted('{"from":"2025-06-10","actor_id":"00000000-0000-4000-8000-000000000004"}')$q$),
+  'ok', 'spec 065: el supervisor oculta en su sucursal');
 select tests.login_as('00000000-0000-4000-8000-000000000010');
 select throws_ok($$ select public.set_assigned_hidden('00000000-0000-4000-8000-000000000004', array['01900000-0000-7000-8000-0000000021a2']::uuid[], true) $$,
   'P0001', 'forbidden', 'Cobros no puede ocultar');

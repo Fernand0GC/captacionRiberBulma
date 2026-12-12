@@ -26,7 +26,7 @@ select throws_ok($$ select public.update_prospect('01900000-0000-7000-8000-00000
 
 -- Otro supervisor sin asignación no ve la ficha; encargado de otra sucursal tampoco
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select throws_ok($$ select public.get_prospect('01900000-0000-7000-8000-000000000601') $$, 'P0001', 'forbidden', 'sin asignación: no ve la ficha');
+select is((public.get_prospect('01900000-0000-7000-8000-000000000601') ->> 'can_edit')::boolean, false, 'spec 065: el supervisor ve la ficha de su sucursal sin editar');
 select tests.login_as('00000000-0000-4000-8000-000000000007');
 select throws_ok($$ select public.get_prospect('01900000-0000-7000-8000-000000000601') $$, 'P0001', 'forbidden', 'encargado de otra sucursal: no ve');
 

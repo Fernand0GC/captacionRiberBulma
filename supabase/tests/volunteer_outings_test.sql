@@ -109,7 +109,7 @@ select throws_ok($$ select public.volunteer_outing_save(pg_temp.outing('06', (se
 
 -- Supervisor, auxiliar y volantera no registran ni leen.
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select throws_ok($$ select public.volunteer_outings(5::smallint, (select today from k), (select today from k)) $$, 'P0001', 'forbidden', 'D3: supervisor no ve salidas');
+select lives_ok($$ select public.volunteer_outings(5::smallint, (select today from k), (select today from k)) $$, 'spec 065 D4: el supervisor ve las salidas');
 select tests.login_as('00000000-0000-4000-8000-000000000004');
 select throws_ok($$ select public.volunteer_outing_save(pg_temp.outing('06', (select today from k), '16:00', '17:00', 10, 'Centro', (select strat from k))) $$,
   'P0001', 'forbidden', 'D3: auxiliar no registra');

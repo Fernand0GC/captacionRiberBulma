@@ -124,7 +124,7 @@ select is((pg_temp.sd(null, null) ->> 'sales_total')::int, 10, 'RF-6102: encarga
 select tests.login_as('00000000-0000-4000-8000-000000000004');
 select throws_ok($$ select pg_temp.sd(null, null) $$, 'P0001', 'forbidden', 'RF-6102: auxiliar no');
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select throws_ok($$ select pg_temp.sd(null, null) $$, 'P0001', 'forbidden', 'RF-6102: supervisor no');
+select is((pg_temp.sd(null, null) ->> 'sales_total')::int, 10, 'spec 065: supervisor, su sucursal');
 select tests.login_as('00000000-0000-4000-8000-000000000006');
 select throws_ok($$ select pg_temp.sd(null, null) $$, 'P0001', 'forbidden', 'RF-6102: volantera no');
 
