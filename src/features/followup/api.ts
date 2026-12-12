@@ -2,17 +2,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
 import { uuidv7 } from '@/lib/uuidv7'
+import type { ContactMethod, ContactResult, RejectReason } from './followupRules'
 
-export type ContactResult =
-  | 'no_answer'
-  | 'looking_product'
-  | 'visit_store'
-  | 'call_later'
-  | 'very_interested'
-  | 'sold'
-  | 'not_interested'
-  | 'wrong_number'
-export type ContactMethod = 'call' | 'whatsapp_call' | 'message' | 'store'
+export { METHOD_LABEL, RESULT_LABEL } from './followupRules'
+export type { ContactMethod, ContactResult, RejectReason } from './followupRules'
 
 export type FollowupRow = {
   id: string
@@ -55,25 +48,6 @@ export type ClosedRow = Omit<FollowupRow, 'stage'> & {
   lost_reason: string | null
 }
 
-
-export const RESULT_LABEL: Record<ContactResult, string> = {
-  no_answer: 'No contestó',
-  looking_product: 'Busca un producto',
-  visit_store: 'Visitará la tienda',
-  call_later: 'Volver a contactar',
-  very_interested: 'Muy interesado',
-  sold: 'Compró',
-  not_interested: 'No le interesa',
-  wrong_number: 'Número equivocado',
-}
-
-export const METHOD_LABEL: Record<ContactMethod, string> = {
-  call: 'Llamada',
-  whatsapp_call: 'Llamada WhatsApp',
-  message: 'Mensaje',
-  store: 'En tienda',
-}
-
 export function useAddFollowup() {
   const qc = useQueryClient()
   return useMutation({
@@ -81,6 +55,7 @@ export function useAddFollowup() {
       prospect_id: string
       result: ContactResult
       method: ContactMethod
+      reject_reason?: RejectReason
       note?: string
       visit_at?: string
       callback_at?: string

@@ -5,6 +5,7 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { useToast } from '@/ui/Toast'
 import { fmtDate, fmtTime } from '@/features/prospects/format'
+import { followupMissing, REJECT_REASON_LABEL, type RejectReason } from './followupRules'
 import { suggestedMethod } from './lastAction'
 import { METHOD_LABEL, RESULT_LABEL, useAddFollowup, type ContactMethod, type ClosedRow, type ContactResult, type FollowupRow } from './api'
 
@@ -13,7 +14,7 @@ const GROUPS: { title: string; tone: 'neutral' | 'good' | 'bad'; results: Contac
   { title: 'Sin contacto', tone: 'neutral', results: ['no_answer'] },
   { title: 'Seguimiento', tone: 'good', results: ['looking_product', 'visit_store', 'call_later'] },
   { title: 'Cliente potencial y venta', tone: 'good', results: ['very_interested', 'sold'] },
-  { title: 'Sin interés', tone: 'bad', results: ['not_interested', 'wrong_number'] },
+  { title: 'Sin interés', tone: 'bad', results: ['not_interested', 'wrong_number', 'rejected'] },
 ]
 // Sin llamada telefónica: no se usa (2026-10-29). 'call' queda solo para mostrar contactos viejos.
 const METHODS: ContactMethod[] = ['whatsapp_call', 'message', 'store']
@@ -25,6 +26,7 @@ const STAGE_AFTER: Partial<Record<ContactResult, string>> = {
   sold: 'Venta',
   not_interested: 'Sin interés',
   wrong_number: 'Sin interés',
+  rejected: 'Sin interés',
 }
 
 function localInput(daysAhead: number, hour: number): string {
@@ -39,6 +41,7 @@ function localInput(daysAhead: number, hour: number): string {
 export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow | ClosedRow; visitAnswer?: 'came' | 'missed'; onClose: () => void }) {
   const [method, setMethod] = useState<ContactMethod>(() => (visitAnswer === 'came' ? 'store' : suggestedMethod(row.id)))
   const [result, setResult] = useState<ContactResult | null>(null)
+  const [rejectReason, setRejectReason] = useState<RejectReason | null>(null)
   const [visit, setVisit] = useState(() => localInput(1, 10))
   const [callback, setCallback] = useState(() => localInput(1, 9))
   const [productId, setProductId] = useState<number | null>(row.product_id)
@@ -49,11 +52,7 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
   const toast = useToast()
   const attemptsLeft = 3 - row.contact_attempts
 
-  const missing =
-    !result ||
-    (result === 'visit_store' && !visit) ||
-    (result === 'call_later' && !callback) ||
-    (result === 'sold' && productId === null)
+  const missing = followupMissing({ result, rejectReason, note, visit, callback, productId })
 
   async function save() {
     if (!result || missing) return
@@ -62,6 +61,7 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
         prospect_id: row.id,
         result,
         method,
+        reject_reason: result === 'rejected' && rejectReason ? rejectReason : undefined,
         note: note.trim() || undefined,
         visit_at: result === 'visit_store' ? new Date(visit).toISOString() : undefined,
         callback_at: result === 'call_later' ? new Date(callback).toISOString() : undefined,
@@ -120,7 +120,10 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      onClick={() => setResult(r)}
+                      onClick={() => {
+                        setResult(r)
+                        if (r !== 'rejected') setRejectReason(null)
+                      }}
                       className={`min-h-12 rounded-2xl border px-2 text-sm font-semibold leading-tight transition ${
                         active
                           ? g.tone === 'bad'
@@ -138,6 +141,30 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
             </div>
           ))}
         </div>
+
+        {result === 'rejected' && (
+          <div role="radiogroup" aria-label="Motivo del rechazo" aria-required="true" className="flex min-w-0 flex-col gap-1.5">
+            <p className="text-sm font-semibold text-ink/80">Motivo del rechazo *</p>
+            <div className="grid grid-cols-2 gap-2">
+              {(['debtor', 'other'] as const).map((reason) => (
+                <button
+                  key={reason}
+                  type="button"
+                  role="radio"
+                  aria-checked={rejectReason === reason}
+                  onClick={() => setRejectReason(reason)}
+                  className={`min-h-12 min-w-0 rounded-2xl border px-2 text-sm font-semibold leading-tight transition ${
+                    rejectReason === reason
+                      ? 'border-rb-red bg-rb-red text-white'
+                      : 'border-ink/15 bg-white text-ink active:bg-sand'
+                  }`}
+                >
+                  {REJECT_REASON_LABEL[reason]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {result === 'visit_store' && (
           <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink/80">
@@ -159,7 +186,7 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
         )}
 
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink/80">
-          Observación <span className="font-normal text-ink/40">(opcional)</span>
+          Observación <span className="font-normal text-ink/40">{result === 'rejected' && rejectReason === 'other' ? '(obligatoria: explica el motivo)' : '(opcional)'}</span>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} className="rounded-xl border border-ink/15 bg-white px-3 py-2 text-base font-normal" />
         </label>
 

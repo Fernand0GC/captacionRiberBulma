@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import { ROLE_LABEL } from '@/features/auth/types'
-import { METHOD_LABEL, RESULT_LABEL } from '@/features/followup/api'
+import { contactResultLabel } from '@/features/followup/followupRules'
+import { METHOD_LABEL } from '@/features/followup/api'
 import { rememberMethod } from '@/features/followup/lastAction'
 import { ResultDialog } from '@/features/followup/ResultDialog'
 import { useAssign, useAssignees } from '@/features/prospects/api'
@@ -76,7 +77,7 @@ function TimelineEntry({ t }: { t: TimelineItem }) {
       icon = t.data.result === 'no_answer' ? '✕' : '☎'
       title = (
         <>
-          {RESULT_LABEL[t.data.result]} <span className="font-normal text-ink/50">({METHOD_LABEL[t.data.method].toLowerCase()})</span>
+          {contactResultLabel(t.data.result, t.data.reject_reason)} <span className="font-normal text-ink/50">({METHOD_LABEL[t.data.method].toLowerCase()})</span>
         </>
       )
       body = (

@@ -54,6 +54,7 @@ export type ResultParam =
   | 'sold'
   | 'not_interested'
   | 'wrong_number'
+  | 'rejected'
 /** Registrado el día elegido o antes. */
 export type KindParam = 'nuevos' | 'antes'
 
@@ -76,7 +77,7 @@ const TABS: FollowupTabParam[] = ['sin_contactar', 'seguimiento', 'potencial', '
 const INTERESTS: InterestParam[] = ['alto', 'medio', 'bajo', 'sin']
 const ATTEMPTS: AttemptsParam[] = ['ninguno', '1-2', '3+']
 const STALE: StaleDays[] = [3, 7, 15, 30]
-const RESULTS: ResultParam[] = ['efectivos', 'no_efectivos', 'no_answer', 'looking_product', 'visit_store', 'call_later', 'very_interested', 'sold', 'not_interested', 'wrong_number']
+const RESULTS: ResultParam[] = ['efectivos', 'no_efectivos', 'no_answer', 'looking_product', 'visit_store', 'call_later', 'very_interested', 'sold', 'not_interested', 'wrong_number', 'rejected']
 const KINDS: KindParam[] = ['nuevos', 'antes']
 const DATE_BASES: DateBasisParam[] = ['asignacion', 'ultimo', 'proximo']
 const DATE_BASIS: Record<DateBasisParam, DateBasis> = { asignacion: 'assigned', ultimo: 'last_contact', proximo: 'next_contact' }

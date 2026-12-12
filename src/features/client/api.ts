@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppError, toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
 import type { AppRole } from '@/features/auth/types'
-import type { ContactMethod, ContactResult, FollowupRow } from '@/features/followup/api'
+import type { ContactMethod, ContactResult, FollowupRow, RejectReason } from '@/features/followup/api'
 import type { ProductGroup } from '@/features/capture/useCatalogs'
 
 export type Client = {
@@ -49,7 +49,7 @@ export type TimelineItem =
       type: 'contact'
       at: string
       actor: string
-      data: { result: ContactResult; method: ContactMethod; note: string | null; visit_at: string | null; callback_at: string | null }
+      data: { result: ContactResult; reject_reason?: RejectReason | null; method: ContactMethod; note: string | null; visit_at: string | null; callback_at: string | null }
     }
   | { type: 'stage'; at: string; actor: string; data: { from: string; to: string; reason: string | null; note: string | null } }
   | { type: 'edit'; at: string; actor: string | null; data: { old: Record<string, unknown>; new: Record<string, unknown> } }
