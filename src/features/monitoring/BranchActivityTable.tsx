@@ -1,6 +1,7 @@
 import { branchTotals, perStaff, type ActivitySortKey } from './activity'
 import type { BranchActivityRow } from './api'
 import { ACTIVITY_METRICS } from './labels'
+import { ShiftCallsLine } from './ShiftCallsLine'
 
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '')
 const avg = (v: number | null) => (v === null ? '—' : v.toLocaleString('es-BO', { maximumFractionDigits: 1 }))
@@ -94,6 +95,7 @@ export function BranchActivityTable({
                     {r[m.key] > 0 ? (
                       <>
                         {r[m.key]}
+                        {m.key === 'calls' && <ShiftCallsLine morning={r.calls_morning} afternoon={r.calls_afternoon} />}
                         {m.key === 'effective' && <span className="ml-1 text-xs text-ink/45">{pct(r.effective, r.total)}</span>}
                       </>
                     ) : (
@@ -117,6 +119,7 @@ export function BranchActivityTable({
               {ACTIVITY_METRICS.map((m) => (
                 <td key={m.key} className="px-3 py-3 text-right tabular-nums">
                   {t[m.key]}
+                  {m.key === 'calls' && t.calls > 0 && <ShiftCallsLine morning={t.calls_morning} afternoon={t.calls_afternoon} />}
                   {m.key === 'effective' && <span className="ml-1 text-xs font-normal text-ink/45">{pct(t.effective, t.total)}</span>}
                 </td>
               ))}

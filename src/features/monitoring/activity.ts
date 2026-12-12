@@ -3,14 +3,21 @@ import type { ActivityMetric } from './labels'
 
 // Cálculos puros de la vista Actividad (probados en tests/unit/activity.test.ts).
 
-export type ActivityTotals = Record<ActivityMetric, number>
+type ActivityTotalKey = ActivityMetric | 'calls_morning' | 'calls_afternoon'
+export type ActivityTotals = Record<ActivityTotalKey, number>
 
 const KEYS: ActivityMetric[] = ['calls', 'messages', 'store', 'effective', 'no_answer', 'visits', 'sales', 'clients', 'assigned', 'total', 'first_contacts', 'recontacts']
 
+const TOTAL_KEYS: ActivityTotalKey[] = [...KEYS, 'calls_morning', 'calls_afternoon']
+
+export function shiftCallsLabel(morning: number, afternoon: number): string | null {
+  return morning === 0 && afternoon === 0 ? null : `M ${morning} · T ${afternoon}`
+}
+
 /** Fila Total: suma de cada columna (Clientes contactados suma por persona; un cliente tocado por dos cuenta dos veces). */
-export function activityTotals(rows: Pick<AgentActivityRow, ActivityMetric>[]): ActivityTotals {
-  const t = Object.fromEntries(KEYS.map((k) => [k, 0])) as ActivityTotals
-  for (const r of rows) for (const k of KEYS) t[k] += r[k]
+export function activityTotals(rows: Pick<AgentActivityRow, ActivityTotalKey>[]): ActivityTotals {
+  const t = Object.fromEntries(TOTAL_KEYS.map((k) => [k, 0])) as ActivityTotals
+  for (const r of rows) for (const k of TOTAL_KEYS) t[k] += r[k]
   return t
 }
 
