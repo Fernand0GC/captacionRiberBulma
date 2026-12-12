@@ -1,7 +1,7 @@
 # Especificación: Monitoreo · Filtro de turno en Actividad
 
-**Rama**: `feat/070-filtro-turno` (worktree `worktrees/captacion-070`) · **Creada**: 2026-12-12 · **Estado**: Implementada 2026-12-12 (local, sin commit ni
-producción). Evidencia: pgTAP 070 27/27 (+ 069 14/14, 066 14/14, agent_activity 32/32, recontacto 32/32), Vitest
+**Rama**: `feat/070-filtro-turno` (worktree `worktrees/captacion-070`) · **Creada**: 2026-12-12 · **Estado**: En producción 2026-12-12 (precheck 6/6, poscheck 7/7,
+migración registrada, merge `966f9b1`, Vercel Ready). Evidencia: pgTAP 070 27/27 (+ 069 14/14, 066 14/14, agent_activity 32/32, recontacto 32/32), Vitest
 884/884, tsc y eslint OK, QA navegador 20/20, recorrido guiado `qa/tour070.js`.
 
 **Origen**: pedido del gerente (2026-12-12, captura de Actividad · San José con el espacio junto a la sucursal
