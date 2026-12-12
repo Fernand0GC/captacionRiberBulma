@@ -1,7 +1,7 @@
 # Especificación: Monitoreo · Clientes por turno en Actividad
 
-**Rama**: `feat/069-clientes-por-turno` (worktree `worktrees/captacion-069`) · **Creada**: 2026-12-12 · **Estado**: Implementada
-2026-12-12 (local, sin commit ni producción). Evidencia: pgTAP 069 14/14 (+ 066 14/14, agent_activity 32/32,
+**Rama**: `feat/069-clientes-por-turno` (worktree `worktrees/captacion-069`) · **Creada**: 2026-12-12 · **Estado**: En producción
+2026-12-12 (precheck 5/5, poscheck 4/4, migración registrada, merge `e80e5bf`, Vercel Ready). Evidencia: pgTAP 069 14/14 (+ 066 14/14, agent_activity 32/32,
 recontacto 32/32), Vitest 883/883, tsc y eslint OK, QA navegador 11/11, recorrido guiado `qa/tour069.js`.
 
 **Origen**: pedido del gerente (2026-12-12, captura de Actividad · San José con «Clientes» y la fila Total marcadas):
