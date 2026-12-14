@@ -142,6 +142,31 @@ sucursales y **solo Sistemas** lo administra, con historial de quién hizo qué 
    se ofrece a quien no es Sistemas.
 3. Los demás tipos siguen exactamente como hoy.
 
+### H6 · Barra de filtros visible en «Freelancers» (P1) · ajuste 2026-12-14
+
+Origen: el usuario revisó la pantalla en producción: «esos filtros no cumplen la experiencia de usuario». Decisión
+(D14): **barra visible arriba** en vez de filtros en los títulos de columna (excepción a la regla de tablas para esta
+pantalla: pocas columnas y tareas fijas; se entiende sin explicar y funciona igual en celular).
+
+1. **Bandejas** como pestañas con contador y la activa resaltada (`aria-selected`): «Todos (N) · Falta CI (N) · Altas
+   sin revisar (N) · Bloqueados (N)».
+2. **Buscador** siempre visible, «Buscar por nombre, CI o celular»: sin tildes ni mayúsculas; el CI se encuentra con
+   puntos, espacios o extensión (7.300.869, 7300869 LP) y por parte (7300); el celular con espacios.
+3. **Sucursal** (lista con la cantidad de freelancers que pasaron por cada una) y **En la sucursal** (Todos · Activo ·
+   Dado de baja). El selector de sucursal de arriba de Referidos no se muestra en esta pestaña (había dos que se pisaban).
+4. **Línea de resumen**: «Mostrando N de M» y una etiqueta por filtro con ✕ («Falta CI ✕ · Búsqueda: 7300 ✕ ·
+   Sucursal: TRINIDAD ✕ · En la sucursal: Dado de baja ✕») y «Limpiar todo».
+5. **Orden** tocando el título de Nombre, CI o Ingreso, con flecha y `aria-sort`; los sin CI o sin fecha van al final.
+6. Bandeja, sucursal, estado y orden quedan en la URL; **el texto buscado no** (el CI es dato personal).
+7. **Sucursales** como etiquetas: activa en verde, dada de baja en gris tachado con su motivo al pasar o tocar.
+   Ingreso como dd/mm/aaaa. Sin columna «Alta nueva»: se ve como etiqueta «Nueva» junto al nombre.
+8. **Celular (≤ 640 px)**: tarjetas en vez de tabla (nombre, CI, etiquetas de sucursal, estado); la barra se apila.
+9. Sin resultados: «No hay freelancers con estos filtros.» con «Limpiar todo».
+10. Permisos sin cambios: solo Sistemas ve la pestaña.
+
+Lógica pura en `freelancerPeople.ts`: `trayCounts`, `applyFreelancerView`, `branchOptions`, `viewChips`,
+`formatJoined` (prueba `tests/unit/freelancerView073.test.ts`).
+
 ## Requisitos
 
 ### Base

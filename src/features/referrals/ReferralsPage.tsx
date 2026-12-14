@@ -39,7 +39,7 @@ export function ReferralsPage() {
         subtitle={s.branchName}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {(s.options.length > 1 || s.allowAll) && (
+            {section !== 'freelancers' && (s.options.length > 1 || s.allowAll) && (
               <select
                 aria-label="Sucursal"
                 value={s.branch ?? ''}

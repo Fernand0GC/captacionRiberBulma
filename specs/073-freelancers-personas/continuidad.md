@@ -58,3 +58,12 @@
   rollback; exportar antes `freelancers` y `freelancer_events`).
 - Siguiente: confirmar Vercel Ready; Sistemas completa el CI de los 28 freelancers «Falta CI»; validar formato de CI y
   motivos con Sistemas y ventas; borrar datos QA073 locales (con permiso) y el worktree.
+
+## Paso 2 · barra de filtros (H6) · 2026-12-14
+
+- Origen: el usuario revisó en producción y los filtros por columna no servían (foco, CI con puntos, Estado por texto,
+  atajos sin estado activo, dos filtros de sucursal, celular). Decisión D14: barra visible arriba.
+- Rama `fix/073-filtros-freelancers` (desde `main` 86e849c), sin commit. Sin cambios de base.
+- Vitest 971/971 (nueva `freelancerView073.test.ts`), tsc, lint, build; navegador `qa/qa073-filtros.cjs` 33/33;
+  recorrido `qa/tour073-filtros.cjs` corrido a la vista.
+- Siguiente: aprobación del usuario para subir (commit + merge a main + push; sin migración).
