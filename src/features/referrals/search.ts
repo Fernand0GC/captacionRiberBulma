@@ -23,6 +23,9 @@ export type ReferralSearch = {
   /** Orden de la tabla: columna y sentido («arrived», «conversion»…). */
   orden?: string
   dir?: SortDir
+  // Freelancers: el texto buscado permanece en memoria.
+  bandeja?: 'all' | 'missing_ci' | 'review' | 'blocked'
+  en_sucursal?: 'active' | 'removed'
   // Contactos
   referidor?: number
   etapa?: string
@@ -64,6 +67,8 @@ export function validateReferralSearch(raw: Record<string, unknown>): ReferralSe
     tipo: KINDS.includes(raw.tipo as ReferrerKind) ? (raw.tipo as ReferrerKind) : undefined,
     orden: typeof raw.orden === 'string' && /^[a-z_]{1,20}$/.test(raw.orden) ? raw.orden : undefined,
     dir: raw.dir === 'asc' || raw.dir === 'desc' ? raw.dir : undefined,
+    bandeja: raw.bandeja === 'all' || raw.bandeja === 'missing_ci' || raw.bandeja === 'review' || raw.bandeja === 'blocked' ? raw.bandeja : undefined,
+    en_sucursal: raw.en_sucursal === 'active' || raw.en_sucursal === 'removed' ? raw.en_sucursal : undefined,
     referidor: toInt(raw.referidor),
     etapa: STAGES.includes(raw.etapa as string) ? (raw.etapa as string) : undefined,
     responsable: shortText(raw.responsable),

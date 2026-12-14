@@ -70,3 +70,67 @@ export function filterFreelancerRows(rows: FreelancerRow[], f: { shortcut?: stri
     && (!f.status || r.status === f.status)
     && (!q || normalizeText(`${r.name} ${r.ci ?? ''}`).includes(q)))
 }
+
+export type FreelancerView = {
+  tray: 'all' | 'missing_ci' | 'review' | 'blocked'
+  q: string
+  branch: number | null
+  branchState: 'active' | 'removed' | null
+  sort: 'name' | 'ci' | 'joined_on'
+  dir: 'asc' | 'desc'
+}
+export const TRAY_LABELS = { all: 'Todos', missing_ci: 'Falta CI', review: 'Altas sin revisar', blocked: 'Bloqueados' }
+export function trayCounts(rows: FreelancerRow[]) {
+  return {
+    all: rows.length,
+    missing_ci: rows.filter((r) => r.status === 'missing_ci').length,
+    review: rows.filter((r) => r.needs_review).length,
+    blocked: rows.filter((r) => r.status === 'blocked').length,
+  }
+}
+export function branchOptions(rows: FreelancerRow[]): { id: number; name: string; count: number }[] {
+  const options = new Map<number, { id: number; name: string; count: number }>()
+  for (const row of rows) {
+    const seen = new Set<number>()
+    for (const b of row.branches) {
+      if (seen.has(b.branch_id)) continue
+      seen.add(b.branch_id)
+      const option = options.get(b.branch_id) ?? { id: b.branch_id, name: b.branch_name, count: 0 }
+      option.count++
+      options.set(b.branch_id, option)
+    }
+  }
+  return [...options.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'))
+}
+export function applyFreelancerView(rows: FreelancerRow[], view: FreelancerView): FreelancerRow[] {
+  const q = normalizeText(view.q.trim())
+  const digits = q.replace(/\D/g, '')
+  const ci = q.toUpperCase().replace(/[\s.]/g, '').replace(/(LP|SC|CB|OR|PT|CH|TJ|BE|PD|EXT)$/, '')
+  return rows.filter((r) =>
+    (view.tray === 'all' || (view.tray === 'review' ? r.needs_review : r.status === view.tray))
+    && (!q || normalizeText(r.name).includes(q) || (!!digits && (
+      (ciKey(r.ci ?? '') ?? '').includes(ci) || (r.phone ?? '').replace(/\D/g, '').includes(digits))))
+    && ((view.branch === null && view.branchState === null) || r.branches.some((b) =>
+      (view.branch === null || b.branch_id === view.branch)
+      && (view.branchState === null || b.active === (view.branchState === 'active')))),
+  ).sort((a, b) => {
+    const av = a[view.sort]
+    const bv = b[view.sort]
+    // Ausentes al final, también en descendente.
+    if (!av || !bv) return av ? -1 : bv ? 1 : 0
+    return normalizeText(av).localeCompare(normalizeText(bv), 'es', { numeric: true }) * (view.dir === 'asc' ? 1 : -1)
+  })
+}
+export function viewChips(view: FreelancerView, names: Map<number, string>) {
+  const chips: { key: 'tray' | 'q' | 'branch' | 'branchState'; label: string }[] = []
+  if (view.tray !== 'all') chips.push({ key: 'tray', label: TRAY_LABELS[view.tray] })
+  if (view.q.trim()) chips.push({ key: 'q', label: `Búsqueda: ${view.q.trim()}` })
+  if (view.branch !== null) chips.push({ key: 'branch', label: `Sucursal: ${names.get(view.branch) ?? view.branch}` })
+  if (view.branchState !== null) chips.push({ key: 'branchState', label: `En la sucursal: ${view.branchState === 'active' ? 'Activo' : 'Dado de baja'}` })
+  return chips
+}
+export function formatJoined(value: string | null): string {
+  if (!value) return '—'
+  const [year, month, day] = value.split('-')
+  return `${day}/${month}/${year}`
+}
