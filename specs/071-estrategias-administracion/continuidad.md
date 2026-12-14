@@ -46,3 +46,15 @@ Actualizado: 2026-12-12 18:45 (America/La_Paz). Responsable: Claude (PM y QA); d
 - Datos QA071 recargados con fecha 14/12 (los del 11-12/12 borrados). Borrar con `qa/limpiar-qa071.sql` **el mismo día**.
 - Recorrido guiado `qa/tour071.cjs` (10 pasos; `QUEDAR=1` deja Chrome abierto).
 - Pendiente: validar con Maya (D1), pase a producción cuando el usuario lo pida (precheck/pase/poscheck como la 068).
+
+## Pase a producción · 2026-12-14
+- Estado: **TERMINADO · EN PRODUCCIÓN**.
+- Commit `ea58d22`; `main` (con la 068) traído a la rama, merge `87f9556`. Vitest 908/908, tsc y eslint 0, pgTAP 068 24/24,
+  followup_status 34, supervisor_branch_lead 216. strategy_report 27/27 y strategy_day 23/23 **sin los turnos de la 072**:
+  la sesión 072 aplicó `20261221000100_duty_shifts.sql` en la base local compartida y puso a jefe.ventas de turno hoy,
+  lo que le da todas las sucursales (3 fallos de jefa en cada prueba). No es de la 071; producción no tiene la 072.
+- Base: precheck 7/7 (`RB-union/precheck-071-produccion.sql`), pase (`pase-071-migracion.sql`, una transacción),
+  `migration repair` 20261220000100 applied, poscheck 4/4 (`poscheck-071-produccion.sql`). Ensayo local con rollback OK.
+- App: merge a `main` `735849d` + push; Vercel Production Ready; el sitio sirve la tarjeta nueva (`DashboardPage`).
+- Volver atrás: `RB-union/reversion-071-produccion.sql` + `git revert -m 1 735849d`.
+- Pendiente: validar D1 con Maya; borrar datos QA071 locales (hoy, con `qa/limpiar-qa071.sql`).
