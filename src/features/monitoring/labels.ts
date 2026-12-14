@@ -2,6 +2,8 @@
 // se reutilizan de prospects/format y followup/api.
 import type { DateBasis } from '@/features/prospects/search'
 
+export const ALL_TAB_NOTE = 'sin contar Sin interés'
+
 export type FollowupTab = 'sin_contactar' | 'seguimiento' | 'potencial' | 'venta' | 'sin_interes'
 
 /** Pestañas de Seguimientos y las etapas que agrupa cada una (contracts/rpc.md). */

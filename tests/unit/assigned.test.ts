@@ -34,6 +34,7 @@ const row = (full_name: string, n: Partial<AgentAssignedRow> = {}): AgentAssigne
   reassigned_to: null,
   reassigned_at: null,
   hidden: false,
+  auto_hidden: false,
   ...n,
 })
 
