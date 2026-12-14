@@ -1,6 +1,6 @@
 # Especificación: Organización · Turno de encargada
 
-**Rama**: `feat/072-turno-encargada` · **Creada**: 2026-12-14 · **Estado**: Implementada 2026-12-14 (local, sin push): pgTAP 45/45, Vitest 908/908, tsc y lint OK, QA navegador 35/35. Falta pase a producción y validar con ventas.
+**Rama**: `feat/072-turno-encargada` · **Creada**: 2026-12-14 · **Estado**: En producción 2026-12-14 (precheck 10/10, migración en una transacción, registrada, poscheck 12/12; merge `a45306b` a main y push). pgTAP 45/45, Vitest 923/923 en main, tsc, lint y build OK, QA navegador 35/35. Falta validar con ventas y cargar los domingos.
 
 **Origen**: pedido de gerencia del 2026-12-13/14. Para que Jessica Cortez cubriera un domingo la pasaron a
 `general_manager` y le borraron sus sucursales (San José, Verdolago); eso le dio más que ver (metas, permisos,

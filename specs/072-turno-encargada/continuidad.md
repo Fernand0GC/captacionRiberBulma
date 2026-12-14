@@ -13,4 +13,5 @@
 - **Estado**: TERMINADO en local (2026-12-14): pgTAP 45/45, Vitest 908, tsc/lint OK, QA 35/35 (`qa/qa072.js`), recorrido `qa/tour072.js`.
   Codex: paso 1 + 2 correcciones de diseño (sección al final, filas compactas, sin scroll a 1440).
 - **Datos QA locales**: perfil `jefe.qa072` «Katsuko QA» (…72b1) y filas en `duty_shifts`; borrar al cerrar con permiso.
-- **Siguiente**: el usuario decide pase a producción (archivos `RB-union/*-072-*.sql`, precheck 10/10 OK) y valida con ventas quién cubre cada domingo.
+- **Producción (2026-12-14)**: precheck 10/10 → migración `--linked --yes` en una transacción → `migration repair 20261221000100 applied` → poscheck 12/12 (0 turnos). main: merge `a45306b` (sobre la 071 `fcf26ae`), 923 tests, build OK, push. Vercel: no verificado (CLI pide elegir equipo).
+- **Siguiente**: confirmar Vercel Ready; gerencia carga los domingos en «Mi equipo»; validar con ventas.
