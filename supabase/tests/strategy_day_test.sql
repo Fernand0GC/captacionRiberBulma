@@ -1,5 +1,5 @@
 begin;
-select plan(22);
+select plan(23);
 
 -- Spec 061: estrategias del día (RF-6101, RF-6102).
 -- Usuarios del seed: 2 gerente, 3 enc.verdolago (5), 4 aux, 5 sup, 6 vol (5), 9 jefe.ventas (5 y 7).
@@ -70,8 +70,11 @@ select is(pg_temp.map_of('Tienda'), 'Tienda › Atención en tienda y venta', 'R
 select is((select array_agg(m order by m) from unnest(array['Facebook', 'Messenger', 'WhatsApp', 'TikTok', 'Marketplace']) m
            where pg_temp.map_of(m) = 'Tienda › RRSS-Mensajería'),
   array['Facebook', 'Marketplace', 'Messenger', 'TikTok', 'WhatsApp'], 'RF-6101: redes y mensajería');
-select is((select count(*)::int from unnest(array['Clientes del sistema', 'Convenio', 'Visita']) m
-           where pg_temp.map_of(m) is not null), 0, 'RF-6101: Clientes del sistema, Convenio y Visita sin canal');
+select is((select count(*)::int from unnest(array['Convenio', 'Visita']) m
+           where pg_temp.map_of(m) is not null), 0, 'RF-6101: Convenio y Visita sin canal');
+-- Spec 071 D1: «Clientes del sistema» pasa a Seguimiento de contactos de la app.
+select is(pg_temp.map_of('Clientes del sistema'), 'Tienda › Seguimiento de contactos de la app',
+  'spec 071 D1: Clientes del sistema con Seguimiento de contactos de la app');
 
 -- RF-6102: gerencia, hoy, todas las sucursales.
 select tests.login_as('00000000-0000-4000-8000-000000000002');
@@ -86,13 +89,15 @@ select is(pg_temp.sd(null, null) -> 'strategies', $j$[
       {"id":5,"name":"Facebook"},{"id":27,"name":"WhatsApp"}],"sales":1},
     {"id":4,"name":"Llamadas","tasks":1,"done":1,"captures":3,"media":[],"sales":null},
     {"id":14,"name":"Atención en tienda y venta","tasks":0,"done":0,"captures":null,
-     "media":[{"id":28,"name":"Tienda"}],"sales":8}]}]$j$::jsonb,
+     "media":[{"id":28,"name":"Tienda"}],"sales":8},
+    {"id":15,"name":"Seguimiento de contactos de la app","tasks":0,"done":0,"captures":null,
+     "media":[{"id":26,"name":"Clientes del sistema"}],"sales":6}]}]$j$::jsonb,
   'RF-6102: estrategias y canales con tareas, captados y ventas por medio');
 select is(pg_temp.sd(null, null) -> 'support', '{"channels":2,"tasks":2}'::jsonb,
   'RF-6102: Kardex y Tareas administrativas van a Tareas de apoyo');
 select is(pg_temp.sd(null, null) -> 'unmapped',
-  '[{"id":26,"name":"Clientes del sistema","units":6},{"id":11,"name":"Convenio","units":1}]'::jsonb,
-  'RF-6102: medios sin estrategia');
+  '[{"id":11,"name":"Convenio","units":1}]'::jsonb,
+  'RF-6102: medios sin estrategia (spec 071 D1: sin Clientes del sistema)');
 select is(pg_temp.sd(null, null) - 'strategies' - 'support' - 'unmapped',
   jsonb_build_object('day', (select today from k), 'sales_total', 20, 'with_channel', 18),
   'RF-6102: día, total cargado y con medio');

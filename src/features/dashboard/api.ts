@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
 import type { SalesByChannel, StrategyDay } from './officialSales'
+import type { Shift, StrategyPending, StrategyReport } from './strategyReport'
 import type { QualityRow } from './qualityAlerts'
 import type { AppRole } from '@/features/auth/types'
 
@@ -67,5 +68,34 @@ export function useStrategyDay(day: string, branch?: number) {
       if (error) throw toAppError(error)
       return data as StrategyDay
     },
+  })
+}
+
+export function useStrategyReport(from: string, to: string, branch?: number) {
+  return useQuery({
+    queryKey: ['strategy-report', from, to, branch],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('strategy_report', { p_from: from, p_to: to, p_branch: branch ?? null })
+      if (error) throw toAppError(error)
+      return data as StrategyReport
+    },
+  })
+}
+
+export type StrategyPendingFilter = { from: string; to: string; branch?: number; channel?: number; shift?: Shift }
+
+export async function fetchStrategyPending({ from, to, branch, channel, shift }: StrategyPendingFilter) {
+  const { data, error } = await supabase.rpc('strategy_pending_tasks', {
+    p_from: from, p_to: to, p_branch: branch ?? null, p_channel: channel ?? null, p_shift: shift ?? null,
+  })
+  if (error) throw toAppError(error)
+  return data as StrategyPending
+}
+
+export function useStrategyPending(filter: StrategyPendingFilter, enabled: boolean) {
+  return useQuery({
+    queryKey: ['strategy-pending', filter],
+    enabled,
+    queryFn: () => fetchStrategyPending(filter),
   })
 }
