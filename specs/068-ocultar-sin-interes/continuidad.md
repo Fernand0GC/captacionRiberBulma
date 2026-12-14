@@ -67,3 +67,14 @@ Pendiente de QA según el encargo: aplicar la migración, ejecutar pgTAP (inclui
 - Recorrido guiado `qa/tour068.cjs` (7 pasos) probado sin ventana; deja sembrados 3 clientes «QA068» en local (borrar con permiso).
 - App del worktree corriendo en :5186 (proceso de Claude).
 - Siguiente: recorrido a la vista con el usuario, borrar datos QA068, commit (propuesto), nota para Fer / pase a producción.
+
+## Pase a producción · 2026-12-14
+- Estado: **TERMINADO · EN PRODUCCIÓN**.
+- Commit `ed01f06`; `main` traído a la rama (merge `46d72c9`, sin conflictos) y vuelto a probar: Vitest 893/893,
+  tsc y eslint 0, pgTAP hide_lost_068 24, followup_status 34, assigned_hidden 30, agent_assigned 24, 069 14, 070 27.
+- Base: precheck 8/8 (`RB-union/precheck-068-produccion.sql`), pase (`pase-068-migracion.sql`, una transacción),
+  `migration repair` 20261217000100 applied, poscheck 5/5 (`poscheck-068-produccion.sql`). Ensayo local
+  reversión → precheck → pase → poscheck con rollback OK.
+- App: merge a `main` `4ccdf95` + push; Vercel Production Ready; el sitio sirve `all-tab-note` y «sin contar Sin interés».
+- Volver atrás: `RB-union/reversion-068-produccion.sql` + `git revert -m 1 4ccdf95`.
+- Pendiente: borrar los 3 clientes «QA068» de la base local (con permiso); avisar a Mayita.
