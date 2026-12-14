@@ -7,6 +7,14 @@ import type { AgentAssignedResult, AgentAssignedRow, OutcomeGroup, ProspectStage
 
 export type { OutcomeGroup }
 
+/** Spec 068: el ocultado automático prevalece sobre la marca manual. */
+export const hiddenBadge = (r: AgentAssignedRow): 'Sin interés' | 'Oculto' | null =>
+  r.auto_hidden ? 'Sin interés' : r.hidden ? 'Oculto' : null
+
+/** Los Sin interés reaparecen al reabrirse; no se muestran manualmente. */
+export const hideToggle = (r: AgentAssignedRow): 'Mostrar' | 'Ocultar' | null =>
+  r.auto_hidden ? null : r.hidden ? 'Mostrar' : 'Ocultar'
+
 /** Etapas de origen que se muestran («De dónde vienen»): las del filtro Etapa, sin «Sin interés». */
 export const ORIGIN_STAGES: ProspectStage[] = ['capture', 'recapture', 'followup', 'interested', 'sale']
 

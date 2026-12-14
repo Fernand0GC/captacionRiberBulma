@@ -46,13 +46,13 @@ grant all on r to authenticated;
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 insert into r values ('all', public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11"}'));
 
-select is((select v ->> 'total' from r where k = 'all')::int, 6, 'encargado: 6 de su sucursal (sin anulada ni Trinidad)');
+select is((select v ->> 'total' from r where k = 'all')::int, 5, 'encargado: 5 de su sucursal (sin anulada, Trinidad ni Sin interés: spec 068)');
 select is((select v -> 'by_tab' from r where k = 'all'),
-  '{"sin_contactar":1,"seguimiento":2,"potencial":1,"venta":1,"sin_interes":1,"todos":6}'::jsonb, 'conteo por pestaña; la suma da todos');
+  '{"sin_contactar":1,"seguimiento":2,"potencial":1,"venta":1,"sin_interes":1,"todos":5}'::jsonb, 'conteo por pestaña; todos sin Sin interés (spec 068)');
 select is((select v -> 'rows' -> 0 ->> 'full_name' from r where k = 'all'), 'Seg Recaptacion', 'orden: el vencido más atrasado primero');
 select is((select v -> 'rows' -> 1 ->> 'full_name' from r where k = 'all'), 'Seg Potencial', 'orden: luego el otro vencido');
 select is((select v -> 'rows' -> 2 ->> 'full_name' from r where k = 'all'), 'Seg Sin Contactar', 'orden: luego el de más días sin contacto');
-select is((select v -> 'rows' -> 5 ->> 'full_name' from r where k = 'all'), 'Seg Seguimiento', 'orden: el contactado ayer al final');
+select is((select v -> 'rows' -> 4 ->> 'full_name' from r where k = 'all'), 'Seg Seguimiento', 'orden: el contactado ayer al final');
 
 -- Valores por fila
 select is((select x ->> 'last_note' from r, jsonb_array_elements(v -> 'rows') x where k = 'all' and x ->> 'full_name' = 'Seg Seguimiento'),
@@ -75,21 +75,22 @@ select is((select (x ->> 'days_without_contact')::int from r, jsonb_array_elemen
   (now() at time zone 'America/La_Paz')::date - date '2025-03-10', 'sin contactos: días desde el registro');
 select is((select (x ->> 'overdue')::boolean from r, jsonb_array_elements(v -> 'rows') x where k = 'all' and x ->> 'full_name' = 'Seg Venta'),
   false, 'venta cerrada nunca está vencida');
-select is((select x ->> 'lost_reason' from r, jsonb_array_elements(v -> 'rows') x where k = 'all' and x ->> 'full_name' = 'Seg Sin Interes'),
+select is((select x ->> 'lost_reason' from jsonb_array_elements(public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","tab":"sin_interes"}') -> 'rows') x
+            where x ->> 'full_name' = 'Seg Sin Interes'),
   'No le interesa', 'motivo de sin interés');
 select is((select x ->> 'assigned_to_name' from r, jsonb_array_elements(v -> 'rows') x where k = 'all' and x ->> 'full_name' = 'Seg Sin Contactar'),
   null, 'sin responsable');
 
 -- Pestaña y filtros
 select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","tab":"seguimiento"}') ->> 'total')::int, 2, 'pestaña seguimiento = followup + recapture');
-select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","tab":"seguimiento"}') -> 'by_tab' ->> 'todos')::int, 6, 'by_tab no depende de la pestaña');
+select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","tab":"seguimiento"}') -> 'by_tab' ->> 'todos')::int, 5, 'by_tab no depende de la pestaña');
 select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","interest":"high"}') ->> 'total')::int, 2, 'interés alto');
-select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","interest":"none"}') ->> 'total')::int, 2, 'interés sin dato');
-select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","attempts":"0"}') ->> 'total')::int, 5, 'intentos 0');
+select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","interest":"none"}') ->> 'total')::int, 1, 'interés sin dato (Sin interés no entra en todos: 068)');
+select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","attempts":"0"}') ->> 'total')::int, 4, 'intentos 0 (sin Sin interés: 068)');
 select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","attempts":"1-2"}') ->> 'total')::int, 1, 'intentos 1-2');
 select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","overdue":true}') ->> 'total')::int, 2, 'solo vencidos');
-select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","stale_days":3}') ->> 'total')::int, 5, 'sin contacto hace más de 3 días');
-select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","lost_reason_id":2}') ->> 'total')::int, 1, 'motivo de pérdida');
+select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","stale_days":3}') ->> 'total')::int, 4, 'sin contacto hace más de 3 días (sin Sin interés: 068)');
+select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","tab":"sin_interes","lost_reason_id":2}') ->> 'total')::int, 1, 'motivo de pérdida');
 select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","assigned":"none"}') ->> 'total')::int, 1, 'sin asignar');
 select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","q":"potencial"}') ->> 'total')::int, 1, 'búsqueda por nombre');
 select throws_ok($$ select public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","branch_id":7}') $$,
@@ -103,7 +104,7 @@ select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11","
 
 -- Gerente: todas (sin la anulada)
 select tests.login_as('00000000-0000-4000-8000-000000000002');
-select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11"}') ->> 'total')::int, 7, 'gerente: todas las sucursales');
+select is((public.list_followup_status('{"from":"2025-03-10","to":"2025-03-11"}') ->> 'total')::int, 6, 'gerente: todas las sucursales (sin Sin interés: 068)');
 
 -- Auxiliar: no es una pantalla suya
 select tests.login_as('00000000-0000-4000-8000-000000000004');

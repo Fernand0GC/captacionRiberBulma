@@ -21,6 +21,8 @@ import {
 } from './api'
 import {
   filterAssigned,
+  hiddenBadge,
+  hideToggle,
   keepKey,
   laPazDay,
   ORIGIN_STAGES,
@@ -591,12 +593,12 @@ function AssignedRowItem({
           >
             {r.full_name}
           </Link>
-          {r.hidden && (
+          {hiddenBadge(r) && (
             <span
               className="ml-1.5 rounded-full bg-ink/10 px-2 py-0.5 text-xs font-semibold text-ink/60"
               data-testid="hidden-badge"
             >
-              Oculto
+              {hiddenBadge(r)}
             </span>
           )}
           <span className="block text-xs tabular-nums text-ink/50" data-testid="assigned-phone">
@@ -657,15 +659,15 @@ function AssignedRowItem({
             hoy: {STAGE_LABEL[r.stage_now]}
           </span>
         )}
-        {onHidden && (
+        {onHidden && hideToggle(r) && (
           <button
             type="button"
             disabled={busy}
-            aria-label={`${r.hidden ? 'Mostrar' : 'Ocultar'} ${r.full_name}`}
+            aria-label={`${hideToggle(r)} ${r.full_name}`}
             onClick={() => onHidden(!r.hidden)}
             className="ml-auto min-h-9 rounded-lg px-2.5 text-xs font-semibold text-ink/60 ring-1 ring-ink/15 hover:bg-sand disabled:opacity-50"
           >
-            {r.hidden ? 'Mostrar' : 'Ocultar'}
+            {hideToggle(r)}
           </button>
         )}
       </div>
