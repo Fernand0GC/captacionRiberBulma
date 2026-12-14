@@ -9,6 +9,8 @@
   Cuerpos vigentes de prod: `codex/vigentes-produccion.sql` (iguales a local al 2026-12-14).
 - **Contexto de producción**: Jessica (`jefe.jessica`) estuvo como general_manager sin sucursales el 13/12; el usuario
   la devolvió a sales_lead con San José y Verdolago el 14/12 (verificado).
-- **Git**: `11ec7c7` test en rojo.
-- **Estado**: PARCIAL · encargo `codex/paso-1.md` lanzado 2026-12-14.
-- **Siguiente**: QA del paso 1 (pgTAP 072 + suites existentes, vitest, tsc, lint, navegador, recorrido guiado).
+- **Git**: `11ec7c7` test en rojo · `079ee97` feat (sin push).
+- **Estado**: TERMINADO en local (2026-12-14): pgTAP 45/45, Vitest 908, tsc/lint OK, QA 35/35 (`qa/qa072.js`), recorrido `qa/tour072.js`.
+  Codex: paso 1 + 2 correcciones de diseño (sección al final, filas compactas, sin scroll a 1440).
+- **Datos QA locales**: perfil `jefe.qa072` «Katsuko QA» (…72b1) y filas en `duty_shifts`; borrar al cerrar con permiso.
+- **Siguiente**: el usuario decide pase a producción (archivos `RB-union/*-072-*.sql`, precheck 10/10 OK) y valida con ventas quién cubre cada domingo.

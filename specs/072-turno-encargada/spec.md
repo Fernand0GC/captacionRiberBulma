@@ -1,6 +1,6 @@
 # Especificación: Organización · Turno de encargada
 
-**Rama**: `feat/072-turno-encargada` · **Creada**: 2026-12-14 · **Estado**: En curso.
+**Rama**: `feat/072-turno-encargada` · **Creada**: 2026-12-14 · **Estado**: Implementada 2026-12-14 (local, sin push): pgTAP 45/45, Vitest 908/908, tsc y lint OK, QA navegador 35/35. Falta pase a producción y validar con ventas.
 
 **Origen**: pedido de gerencia del 2026-12-13/14. Para que Jessica Cortez cubriera un domingo la pasaron a
 `general_manager` y le borraron sus sucursales (San José, Verdolago); eso le dio más que ver (metas, permisos,
@@ -185,3 +185,18 @@ rol `sales_lead`. Al día siguiente vuelve sola a ver solo las suyas. Gerencia y
 - Quién cubre cada domingo de diciembre (cargarlo en producción tras el pase).
 - Si la franja también debe verse para auxiliares y volanteras (hoy: todos los que tienen sesión).
 - Verdolago sigue asignada a Isabel Vega y a Jessica (pendiente de la 067).
+
+## Nota de pase a producción
+
+- Archivos en `RB-union/`: `precheck-072-produccion.sql` (10 OK en prod el 14/12), `pase-072-migracion.sql`
+  (= migración `20261221000100_duty_shifts.sql`), `poscheck-072-produccion.sql` (todo OK; el punto 7 pide 0 turnos),
+  `reversion-072-produccion.sql` (devuelve las 6 funciones y quita tabla y RPC; borra turnos cargados).
+- Orden: precheck → migración (una transacción) → `migration repair 20261221000100 --status applied` → poscheck →
+  merge de `feat/072-turno-encargada` en `main` y push (Vercel despliega la app). Sin variables de entorno nuevas.
+- Archivos compartidos tocados: `src/ui/Select.tsx` (tamaño compacto y `aria-label`, compatible), `AuthProvider`,
+  `AppShell`, `router` (`/equipo` acepta `turno_*`), `errors.ts`.
+- Riesgo nuevo: una sales_lead de turno maneja todas las sucursales ese día (por diseño). Solo gerencia y Sistemas
+  asignan turnos; todo cambio queda en `audit_log`.
+- Pruebas pgTAP que ya fallaban en local antes de este cambio (13 archivos, mismos conteos con y sin la 072):
+  acomodo_tienda_channel, ajustes_ventas_2, capture_high_interest, capture_task, daily_sales_channels, day_close,
+  followup, list_prospects, org_catalog, panel_official_sales, referrals, strategy_day, volunteer_outings.
