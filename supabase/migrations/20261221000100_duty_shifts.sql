@@ -1,0 +1,1 @@
+-- Spec 072: turno de encargada (duty_shifts). La implementa Codex.
