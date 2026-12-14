@@ -127,8 +127,9 @@ export function MyCapturesPage() {
             <article key={p.id} className="rounded-3xl bg-gold/10 p-4 ring-1 ring-gold/30">
               <p className="font-semibold">{p.payload.full_name}</p>
               <p className="text-sm text-ink/60">
-                <span className="tabular-nums">{p.payload.phone}</span> · {fmtTime(p.payload.client_created_at)} · se sube solo al tener señal
+                <span className="tabular-nums">{p.payload.phone}</span> · {fmtTime(p.payload.client_created_at)} · {p.state === 'blocked' ? 'No se pudo enviar' : 'se sube solo al tener señal'}
               </p>
+              {p.state === 'blocked' && p.lastErrorMessage && <p role="alert" className="mt-2 text-sm text-rb-red">{p.lastErrorMessage}</p>}
             </article>
           ))}
         </section>

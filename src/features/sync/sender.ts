@@ -26,6 +26,7 @@ export async function enqueue(userId: string, payload: CapturePayload): Promise<
     createdAt: payload.client_created_at,
     attempts: 0,
     lastError: null,
+    lastErrorMessage: null,
     state: 'pending',
     nextAttemptAt: 0,
   })
@@ -97,7 +98,7 @@ async function doFlush({
         summary.retried++
         break // sin red o con límite: no tiene sentido seguir con las demás ahora
       }
-      await db.outbox.update(row.id, { state: 'blocked', lastError: e.code })
+      await db.outbox.update(row.id, { state: 'blocked', lastError: e.code, lastErrorMessage: e.message })
       summary.blocked++
       onEvent?.({ type: 'blocked', row, error: e })
     }

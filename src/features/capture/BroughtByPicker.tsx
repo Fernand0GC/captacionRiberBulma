@@ -1,3 +1,5 @@
+import { FreelancerCiField } from '@/features/referrals/FreelancerCiField'
+import { ciError } from '@/features/referrals/freelancerPeople'
 import { useId, useState } from 'react'
 import { KIND_LABEL } from '@/features/referrals/logic'
 import { Button } from '@/ui/Button'
@@ -33,6 +35,10 @@ export function BroughtByPicker({ options, value, onChange, recent, branchId, br
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<BroughtByFilter>('all')
+  const [ci, setCiValue] = useState('')
+  const [ciSubmitError, setCiSubmitError] = useState<string | null>(null)
+  function setCi(value: string) { setCiValue(value); setCiSubmitError(null) }
+  const [blocked, setBlocked] = useState(false)
   const [name, setName] = useState('')
   const [kind, setKind] = useState<BroughtByKind | ''>('')
   const matches = (o: ReferrerOption) => value !== null && (value.id !== null
@@ -46,6 +52,11 @@ export function BroughtByPicker({ options, value, onChange, recent, branchId, br
   const similar = similarPeople(choices, name)
 
   function choose(option: ReferrerOption) {
+    if (option.id === null && option.kind === 'freelance' && ciError(option.ci ?? '')) {
+      setName(option.name); setKind('freelance'); setCi(option.ci ?? ''); setBlocked(false)
+      setAdding(true); setOpen(true)
+      return
+    }
     onChange(optionToChoice(option))
     setOpen(false)
   }
@@ -96,6 +107,7 @@ export function BroughtByPicker({ options, value, onChange, recent, branchId, br
               {(inputId) => <TextInput id={inputId} autoFocus autoComplete="off" autoCapitalize="words"
                 maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />}
             </Field>
+            {kind === 'freelance' && <FreelancerCiField value={ci} submitError={ciSubmitError} onChange={setCi} branch={branchId} onBlocked={setBlocked} />}
             {exact && (
               <div className="flex flex-col gap-2 rounded-2xl bg-gold/10 p-3">
                 <p>Ya está en la lista</p>
@@ -125,8 +137,13 @@ export function BroughtByPicker({ options, value, onChange, recent, branchId, br
                 </label>
               ))}
             </fieldset>
-            <Button disabled={!validName(name) || !kind || !!exact} onClick={() => {
-              if (validName(name) && kind && !exact) choose({ id: null, name: cleanName(name), kind })
+            <Button disabled={!validName(name) || !kind || (kind === 'freelance' ? blocked : !!exact)} onClick={() => {
+              if (kind === 'freelance') {
+                const issue = ciError(ci)
+                setCiSubmitError(issue)
+                if (issue) return
+              }
+              if (validName(name) && kind && (kind === 'freelance' ? !ciError(ci) && !blocked : !exact)) choose({ id: null, name: cleanName(name), kind, ...(kind === 'freelance' ? { ci } : {}) })
             }}>Agregar y elegir</Button>
           </div>
         ) : (
@@ -148,6 +165,8 @@ export function BroughtByPicker({ options, value, onChange, recent, branchId, br
             {view.emptyText && <p className="text-sm text-ink/60">{view.emptyText}</p>}
             <Button variant="secondary" onClick={() => {
               setName('')
+              setCi('')
+              setBlocked(false)
               setKind('')
               setAdding(true)
             }}>Agregar nueva persona</Button>

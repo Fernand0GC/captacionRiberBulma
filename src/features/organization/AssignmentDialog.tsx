@@ -1,3 +1,5 @@
+import { FreelancerCiField } from '@/features/referrals/FreelancerCiField'
+import { ciError } from '@/features/referrals/freelancerPeople'
 import { naOptions, readGoals } from './goalNa'
 import { usesCallList } from './callList'
 import { useRef, useState } from 'react'
@@ -124,6 +126,10 @@ export function AssignmentDialog({
   const [freelancers, setFreelancers] = useState<number[]>(assignment?.freelancer_ids ?? [])
   const [freelancerQuery, setFreelancerQuery] = useState('')
   const [addingFreelancer, setAddingFreelancer] = useState<string | null>(null)
+  const [freelancerCi, setFreelancerCiValue] = useState('')
+  const [freelancerCiError, setFreelancerCiError] = useState<string | null>(null)
+  function setFreelancerCi(value: string) { setFreelancerCiValue(value); setFreelancerCiError(null) }
+  const [freelancerBlocked, setFreelancerBlocked] = useState(false)
   const [freelancerBusy, setFreelancerBusy] = useState(false)
   // Subcanales marcados al crear, en el orden en que se marcaron (el primero propone el horario).
   const [picked, setPicked] = useState<number[]>([])
@@ -174,10 +180,14 @@ export function AssignmentDialog({
     const name = newName.trim().replace(/\s+/g, ' ')
     if (name.length < 2 || name.length > 60)
       return fail('El nombre tiene que tener entre 2 y 60 caracteres.', 'freelancers')
+    const issue = ciError(freelancerCi)
+    setFreelancerCiError(issue)
+    if (issue) return
+    if (freelancerBlocked) return
     setFreelancerBusy(true)
     setErr(undefined)
     try {
-      const result = await addFreelancer({ branch, name })
+      const result = await addFreelancer({ branch, name, ci: freelancerCi })
       const refreshed = await freelancerList.refetch()
       if (refreshed.error) throw refreshed.error
       if (
@@ -190,6 +200,8 @@ export function AssignmentDialog({
         )
       setFreelancers((ids) => [...new Set([...ids, result.id])])
       setAddingFreelancer(null)
+      setFreelancerCi('')
+      setFreelancerBlocked(false)
       setFreelancerQuery('')
     } catch (e) {
       fail((e as Error).message, 'freelancers')
@@ -540,7 +552,7 @@ export function AssignmentDialog({
             {freelancerDisplay.addName !== null && (
               <Button
                 type="button"
-                onClick={() => void createFreelancer(freelancerDisplay.addName ?? '')}
+                onClick={() => setAddingFreelancer(freelancerDisplay.addName ?? '')}
                 disabled={freelancerBusy}
               >
                 Agregar «{freelancerDisplay.addName}»
@@ -558,7 +570,8 @@ export function AssignmentDialog({
                     />
                   )}
                 </Field>
-                <Button type="button" onClick={() => void createFreelancer()} disabled={freelancerBusy}>
+                <FreelancerCiField value={freelancerCi} submitError={freelancerCiError} onChange={setFreelancerCi} branch={branch} onBlocked={setFreelancerBlocked} />
+                <Button type="button" onClick={() => void createFreelancer()} disabled={freelancerBusy || freelancerBlocked}>
                   Agregar
                 </Button>
               </>

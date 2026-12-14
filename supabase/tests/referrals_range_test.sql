@@ -39,7 +39,7 @@ grant execute on function pg_temp.row_of(jsonb, text) to authenticated;
 -- Datos: referidores con metas y referidos en julio 2026 ------------------------------------------------
 select tests.login_as('00000000-0000-4000-8000-000000000001');
 insert into ref select 'A', public.referrer_save('{"branch_id":5,"name":"Rango Ana","kind":"staff"}');
-insert into ref select 'B', public.referrer_save('{"branch_id":5,"name":"Rango Beto","kind":"freelance"}');
+insert into ref select 'B', public.referrer_save('{"branch_id":5,"name":"Rango Beto","kind":"staff"}');
 insert into ref select 'T', public.referrer_save('{"branch_id":7,"name":"Rango Tere","kind":"client"}');
 select public.referral_goals_save(format('{"branch_id":5,"month":"2026-07-01","referrers":[{"id":%s,"goal":31},{"id":%s,"goal":10}]}',
   pg_temp.r('A'), pg_temp.r('B'))::jsonb);

@@ -1,3 +1,4 @@
+import { useAuth } from '@/features/auth/AuthProvider'
 import { useState } from 'react'
 import { Card } from '@/features/dashboard/charts'
 import { fmtDate } from '@/features/prospects/format'
@@ -52,6 +53,10 @@ function ReferrerRow({
   onMerge: (r: Referrer) => void
 }) {
   const toast = useToast()
+  const { profile } = useAuth()
+  const admin = profile?.role === 'admin'
+  const locked = r.kind === 'freelance' && !admin
+  const identityInputCls = `${inputCls} disabled:opacity-50 disabled:cursor-not-allowed`
   const ownGoal = row && row.goal_from === month ? row.goal : null
   const initial: Draft = { name: r.name, kind: r.kind, sort: String(r.sort), active: r.active, goal: ownGoal === null ? '' : String(ownGoal), phone }
   const [d, setD] = useState<Draft>(initial)
@@ -85,7 +90,7 @@ function ReferrerRow({
   return (
     <tr className={`border-b border-ink/5 ${d.active ? '' : 'text-ink/45'}`} data-testid={`referrer-edit-${r.name}`}>
       <td className="py-2 pr-2">
-        <input aria-label="Nombre" maxLength={60} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} className={`${inputCls} w-full min-w-40`} />
+        <input disabled={locked} aria-label="Nombre" maxLength={60} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} className={`${identityInputCls} w-full min-w-40`} />
         {r.source === 'capture' && (
           <p className="mt-1 text-xs text-gold-dark" data-testid={`referrer-source-${r.name}`}>
             Agregado en el registro{r.creator ? ` por ${r.creator.full_name}` : ''}
@@ -95,17 +100,18 @@ function ReferrerRow({
       </td>
       <td className="py-2 pr-2">
         <input
+          disabled={locked}
           aria-label={`Celular de ${r.name}`}
           {...PHONE_INPUT}
           placeholder="—"
           value={d.phone}
           onChange={(e) => setD({ ...d, phone: phoneDigits(e.target.value) })}
-          className={`${inputCls} w-28 tabular-nums`}
+          className={`${identityInputCls} w-28 tabular-nums`}
         />
       </td>
       <td className="py-2 pr-2">
-        <select aria-label="Tipo" value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value as ReferrerKind })} className={inputCls}>
-          {KINDS.map((k) => (
+        <select disabled={locked} aria-label="Tipo" value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value as ReferrerKind })} className={identityInputCls}>
+          {KINDS.filter((k) => admin || k !== 'freelance' || locked).map((k) => (
             <option key={k} value={k}>
               {KIND_LABEL[k]}
             </option>
@@ -113,7 +119,7 @@ function ReferrerRow({
         </select>
       </td>
       <td className="py-2 pr-2">
-        <input aria-label="Orden" {...NUMERIC_INPUT} value={d.sort} onChange={(e) => setD({ ...d, sort: digits(e.target.value) })} className={`${inputCls} w-16`} />
+        <input disabled={locked} aria-label="Orden" {...NUMERIC_INPUT} value={d.sort} onChange={(e) => setD({ ...d, sort: digits(e.target.value) })} className={`${identityInputCls} w-16`} />
       </td>
       <td className="py-2 pr-2">
         <input
@@ -127,16 +133,16 @@ function ReferrerRow({
         {inherited && d.goal === '' && <span className="block text-xs text-ink/45">de {monthLabel(row.goal_from ?? month)}</span>}
       </td>
       <td className="py-2 pr-2">
-        <input aria-label="Activo" type="checkbox" className="h-5 w-5 accent-gold-dark" checked={d.active} onChange={(e) => setD({ ...d, active: e.target.checked })} />
+        <input disabled={locked} aria-label="Activo" type="checkbox" className="h-5 w-5 accent-gold-dark" checked={d.active} onChange={(e) => setD({ ...d, active: e.target.checked })} />
       </td>
       <td className="py-2">
         <div className="flex gap-1.5">
           <Button variant="secondary" className="min-h-10 px-3 text-sm" disabled={!dirty || save.isPending} onClick={() => void onSave()}>
-            Guardar
+            {locked ? 'Guardar meta' : 'Guardar'}
           </Button>
-          <Button variant="secondary" className="min-h-10 px-3 text-sm" onClick={() => onMerge(r)}>
+          {locked ? <span className="text-xs text-ink/60">Lo gestiona Sistemas</span> : <Button variant="secondary" className="min-h-10 px-3 text-sm" onClick={() => onMerge(r)}>
             Unir con…
-          </Button>
+          </Button>}
         </div>
       </td>
     </tr>
@@ -171,7 +177,8 @@ function MergeDialog({
   const toast = useToast()
   const [into, setInto] = useState('')
   const merge = useReferralMutation(mergeReferrer)
-  const options = candidates.filter((c) => from && c.id !== from.id && c.merged_into == null)
+  const { profile } = useAuth()
+  const options = candidates.filter((c) => from && c.id !== from.id && c.merged_into == null && (profile?.role === 'admin' || c.kind !== 'freelance'))
   const target = options.find((c) => String(c.id) === into)
 
   const onConfirm = async () => {
@@ -232,6 +239,8 @@ function MergeDialog({
 }
 
 function NewReferrer({ branch, month }: { branch: number; month: string }) {
+  const { profile } = useAuth()
+  const admin = profile?.role === 'admin'
   const toast = useToast()
   const [d, setD] = useState({ name: '', kind: '' as ReferrerKind | '', goal: '', phone: '', askNow: false })
   // Spec 017: «Ya le pedí referidos hoy» abre la ventana del pedido con el referidor recién creado.
@@ -281,7 +290,7 @@ function NewReferrer({ branch, month }: { branch: number; month: string }) {
         Tipo
         <select value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value as ReferrerKind | '' })} className={inputCls}>
           <option value="">Elige el tipo</option>
-          {KINDS.map((k) => (
+          {KINDS.filter((k) => admin || k !== 'freelance').map((k) => (
             <option key={k} value={k}>
               {KIND_LABEL[k]}
             </option>

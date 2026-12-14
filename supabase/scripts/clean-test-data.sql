@@ -22,7 +22,14 @@ delete from public.referrer_goals where referrer_id in (select id from public.re
 -- Spec 017: pedidos y celulares de esos referidores.
 delete from public.referrer_asks where referrer_id in (select id from public.referrers where name like 'E2E %');
 delete from public.referrer_phones where referrer_id in (select id from public.referrers where name like 'E2E %');
+-- Spec 073: personas freelancer de esos referidores (y su historial). Las personas reales se conservan.
+create temp table e2e_freelancers as
+  select distinct freelancer_id as id from public.referrers where name like 'E2E %' and freelancer_id is not null;
+delete from public.freelancer_events where referrer_id in (select id from public.referrers where name like 'E2E %')
+  or freelancer_id in (select id from e2e_freelancers);
 delete from public.referrers where name like 'E2E %';
+delete from public.freelancers f where f.id in (select id from e2e_freelancers)
+  and not exists (select 1 from public.referrers r where r.freelancer_id = f.id);
 delete from public.rate_limits;
 delete from public.profiles where username like 'vol.e2e%';
 delete from auth.users where email like 'vol.e2e%@captacion.riberbulma.local';

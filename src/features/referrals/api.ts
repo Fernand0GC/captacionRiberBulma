@@ -1,3 +1,4 @@
+import { FREELANCER_ERRORS, type FreelancerLookup, type FreelancerRow, type FreelancerDetail } from './freelancerPeople'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
@@ -88,6 +89,7 @@ export function useReferrers(branch: number | undefined) {
 }
 
 const INVALID_DETAIL: Record<string, string> = {
+  ...FREELANCER_ERRORS,
   name: 'El nombre debe tener entre 2 y 60 caracteres.',
   name_taken: 'Ya hay un referidor con ese nombre en la sucursal.',
   kind: 'Elige el tipo de referidor.',
@@ -104,6 +106,8 @@ const INVALID_DETAIL: Record<string, string> = {
 /** Error de la RPC → mensaje en español (con el campo de invalid_input cuando lo hay). */
 function rpcError(error: { message: string; details?: string | null; hint?: string | null }): Error {
   const detail = error.details ?? ''
+  if (error.message === 'invalid_input' && detail === 'same_branch') return new Error(`Ya está en esta sucursal como ${error.hint ?? 'otra persona'}. Únelos.`)
+  if (error.message === 'invalid_input' && detail === 'name_taken' && error.hint) return new Error(`Ya hay alguien con ese nombre en ${error.hint}.`)
   if (error.message === 'invalid_input' && detail === 'phone_taken') return new Error(`Ese celular ya es de «${error.hint ?? 'otro referidor'}».`)
   if (error.message === 'invalid_input' && detail in INVALID_DETAIL) return new Error(INVALID_DETAIL[detail])
   return toAppError(error)
@@ -270,7 +274,7 @@ export function usePhoneCheck(branch: number | undefined, phones: string[]) {
 export type BatchInput = {
   branch_id: number
   referrer_id?: number
-  referrer_new?: { name: string; kind: string }
+  referrer_new?: { name: string; kind: string; ci?: string }
   items: BatchItem[]
 }
 
@@ -293,7 +297,7 @@ export async function saveReferralBatch(input: BatchInput): Promise<BatchResult>
   if (error) {
     const detail = error.details ?? ''
     if (error.message === 'invalid_input' && detail in BATCH_DETAIL) throw new Error(BATCH_DETAIL[detail])
-    throw toAppError(error)
+    throw rpcError(error)
   }
   return data as BatchResult
 }
@@ -374,3 +378,32 @@ export function useReferrerHistory(referrerId: number | undefined) {
     },
   })
 }
+
+// Spec 073: CI y ficha únicamente por RPC; nunca por lectura de tablas.
+export async function freelancerLookup(branch: number, ci: string): Promise<FreelancerLookup> {
+  const { data, error } = await supabase.rpc('freelancer_lookup', { p_branch: branch, p_ci: ci })
+  if (error) throw rpcError(error)
+  return data as FreelancerLookup
+}
+async function freelancerRpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await supabase.rpc(fn, args)
+  if (error?.message === 'invalid_input' && error.details === 'phone') throw new Error('El celular debe tener 8 dígitos.')
+  if (error) throw rpcError(error)
+  return data as T
+}
+export function useFreelancerPeople() {
+  return useQuery({ queryKey: ['referrals', 'freelancers'], queryFn: () => freelancerRpc<FreelancerRow[]>('freelancer_list') })
+}
+export const getFreelancer = (id: number) => freelancerRpc<FreelancerDetail>('freelancer_get', { p_id: id })
+export function useFreelancerDetail(id: number | null) {
+  return useQuery({ queryKey: ['referrals', 'freelancer', id], enabled: id !== null,
+    queryFn: () => freelancerRpc<FreelancerDetail>('freelancer_get', { p_id: id }) })
+}
+export type FreelancerInput = { id?: number; referrer_id?: number; full_name: string; ci: string; phone?: string; joined_on?: string }
+export const saveFreelancer = (p: FreelancerInput) => freelancerRpc<number>('freelancer_save', { p })
+export const addFreelancerBranch = (id: number, branch: number) => freelancerRpc<number>('freelancer_branch_add', { p_freelancer: id, p_branch: branch })
+export const removeFreelancerBranch = (id: number, reason: string, note: string) => freelancerRpc<void>('freelancer_branch_remove', { p_referrer: id, p_reason: reason, p_note: note })
+export const reactivateFreelancerBranch = (id: number) => freelancerRpc<void>('freelancer_branch_reactivate', { p_referrer: id })
+export const blockFreelancer = (id: number, reason: string, note: string) => freelancerRpc<void>('freelancer_block', { p_freelancer: id, p_reason: reason, p_note: note })
+export const unblockFreelancer = (id: number, note: string) => freelancerRpc<void>('freelancer_unblock', { p_freelancer: id, p_note: note })
+export const reviewFreelancer = (id: number) => freelancerRpc<void>('freelancer_mark_reviewed', { p_referrer: id })

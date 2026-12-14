@@ -36,7 +36,7 @@ grant execute on function pg_temp.fref(smallint, text) to authenticated;
 
 -- Celular del referidor ------------------------------------------------------------------------------------------
 select tests.login_as('00000000-0000-4000-8000-0000000000f5');
-insert into ids select 'ana', public.referrer_save('{"branch_id":5,"name":"Seg Ana","kind":"freelance","phone":"7651 7001"}');
+insert into ids select 'ana', public.referrer_save('{"branch_id":5,"name":"Seg Ana","kind":"staff","phone":"7651 7001"}');
 insert into ids select 'beto', public.referrer_save('{"branch_id":5,"name":"Seg Beto","kind":"staff"}');
 insert into ids select 'tere', public.referrer_save('{"branch_id":7,"name":"Seg Tere","kind":"client"}');
 select is(pg_temp.fref(5::smallint, 'ana') ->> 'phone', '7651 7001', 'celular guardado y visible en Seguimiento');
@@ -85,7 +85,7 @@ select is((select count(*)::int from jsonb_array_elements(pg_temp.fu(5::smallint
 
 -- Historial y unión ------------------------------------------------------------------------------------------------
 select is(jsonb_array_length(public.referrer_history(pg_temp.rid('ana'))), 2, 'historial: pedido y carga');
-insert into ids select 'ana2', public.referrer_save('{"branch_id":5,"name":"Seg Ana Dos","kind":"freelance"}');
+insert into ids select 'ana2', public.referrer_save('{"branch_id":5,"name":"Seg Ana Dos","kind":"staff"}');
 select pg_temp.ask('ana2', 'message', 'none_now');
 select public.referrer_merge(jsonb_build_object('from_id', pg_temp.rid('ana2'), 'into_id', pg_temp.rid('ana')));
 select is(jsonb_array_length(public.referrer_history(pg_temp.rid('ana'))), 3, 'al unir, los pedidos pasan al que queda');
