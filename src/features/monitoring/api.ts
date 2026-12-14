@@ -238,6 +238,8 @@ export type AgentAssignedRow = {
   reassigned_at: string | null
   /** Spec 021: oculto en la lista de esta persona (solo vista de gestión; no cambia nada más). */
   hidden: boolean
+  /** Spec 068: oculto por su etapa actual Sin interés, sin guardar una marca manual. */
+  auto_hidden: boolean
   /** Spec 026: la jefa lo marcó como prioridad de hoy para esta persona. Falta si la base no tiene la 026. */
   priority_today?: boolean
 }

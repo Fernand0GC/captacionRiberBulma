@@ -24,7 +24,7 @@ import {
   type StaleDays,
 } from '@/features/prospects/search'
 import { fetchAllFollowupStatus, MONITORING_PAGE, useFollowupStatus, useLostReasons, type FollowupStatusFilters, type FollowupStatusRow } from './api'
-import { DATE_BASIS_TEXT, FOLLOWUP_TABS, TAB_EMPTY } from './labels'
+import { ALL_TAB_NOTE, DATE_BASIS_TEXT, FOLLOWUP_TABS, TAB_EMPTY } from './labels'
 import { ExportButton } from './ExportButton'
 
 const INTEREST_PARAM: Record<InterestParam, NonNullable<FollowupStatusFilters['interest']>> = {
@@ -220,6 +220,7 @@ export function FollowupStatusView({ scope }: { scope: ManageScope }) {
             {total}
           </span>{' '}
           {total === 1 ? 'cliente' : 'clientes'} · {basis.verb} {from === to ? `el ${fmtDay(from)}` : `del ${fmtDay(from)} al ${fmtDay(to)}`}
+          {!search.estado && <span className="block text-xs text-ink/45" data-testid="all-tab-note">{ALL_TAB_NOTE}</span>}
           <span className="block text-xs text-ink/45">{basis.help}</span>
         </p>
         {status.isFetching && <span className="text-sm text-ink/40">Actualizando…</span>}
