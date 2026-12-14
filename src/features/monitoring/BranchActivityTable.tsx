@@ -1,7 +1,7 @@
 import { branchTotals, perStaff, type ActivitySortKey } from './activity'
 import type { BranchActivityRow } from './api'
+import type { ShiftFilter } from './shift'
 import { ACTIVITY_METRICS } from './labels'
-import { ShiftCallsLine } from './ShiftCallsLine'
 
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '')
 const avg = (v: number | null) => (v === null ? '—' : v.toLocaleString('es-BO', { maximumFractionDigits: 1 }))
@@ -17,6 +17,7 @@ export function BranchActivityTable({
   arrow,
   onPick,
   highlight,
+  shift,
 }: {
   rows: BranchActivityRow[]
   onSort: (key: ActivitySortKey) => void
@@ -25,6 +26,7 @@ export function BranchActivityTable({
   onPick: (branchId: number) => void
   /** Sucursal que se acaba de ver: se resalta un momento al volver. */
   highlight?: number
+  shift?: ShiftFilter
 }) {
   const t = branchTotals(rows)
   const max = Math.max(1, ...rows.map((r) => r.total))
@@ -50,6 +52,7 @@ export function BranchActivityTable({
                 <th key={m.key} scope="col" aria-sort={ariaSort(m.key)} className="px-3 py-3 text-right">
                   <button type="button" onClick={() => onSort(m.key)} className="font-semibold" title={m.label}>
                     {m.short}
+                    {m.key === 'assigned' && shift && <span className="block text-xs font-normal">día completo</span>}
                     {arrow(m.key)}
                   </button>
                 </th>
@@ -95,7 +98,6 @@ export function BranchActivityTable({
                     {r[m.key] > 0 ? (
                       <>
                         {r[m.key]}
-                        {m.key === 'calls' && <ShiftCallsLine morning={r.calls_morning} afternoon={r.calls_afternoon} />}
                         {m.key === 'effective' && <span className="ml-1 text-xs text-ink/45">{pct(r.effective, r.total)}</span>}
                       </>
                     ) : (
@@ -119,7 +121,6 @@ export function BranchActivityTable({
               {ACTIVITY_METRICS.map((m) => (
                 <td key={m.key} className="px-3 py-3 text-right tabular-nums">
                   {t[m.key]}
-                  {m.key === 'calls' && t.calls > 0 && <ShiftCallsLine morning={t.calls_morning} afternoon={t.calls_afternoon} />}
                   {m.key === 'effective' && <span className="ml-1 text-xs font-normal text-ink/45">{pct(t.effective, t.total)}</span>}
                 </td>
               ))}

@@ -26,6 +26,7 @@ export type ManageSearch = {
   /** Spec 023: qué fecha cuenta el período en Seguimientos (sin el parámetro = registro). */
   contar?: DateBasisParam
   // Actividad
+  turno?: 'manana' | 'tarde'
   orden?: string
   persona?: string
   metrica?: MetricParam
@@ -70,7 +71,7 @@ export type DateBasis = 'registered' | 'assigned' | 'last_contact' | 'next_conta
 export type MetricParam = 'all' | 'calls' | 'messages' | 'store' | 'effective' | 'no_answer' | 'visits' | 'sales' | 'assigned' | 'first' | 'recontact'
 
 /** Parámetros propios de Seguimientos y Actividad: se limpian al cambiar de vista. */
-export const MONITORING_KEYS = ['estado', 'interes', 'intentos', 'vencidos', 'sin_contacto', 'motivo', 'contar', 'orden', 'persona', 'metrica', 'agrupar', 'dia', 'origen', 'referidor', 'lista', 'resultado', 'tipo'] as const
+export const MONITORING_KEYS = ['estado', 'interes', 'intentos', 'vencidos', 'sin_contacto', 'motivo', 'contar', 'turno', 'orden', 'persona', 'metrica', 'agrupar', 'dia', 'origen', 'referidor', 'lista', 'resultado', 'tipo'] as const
 
 const VIEWS: ManageView[] = ['visitas', 'seguimiento', 'actividad', 'dia']
 const TABS: FollowupTabParam[] = ['sin_contactar', 'seguimiento', 'potencial', 'venta', 'sin_interes']
@@ -118,6 +119,7 @@ export function validateManageSearch(raw: Record<string, unknown>): ManageSearch
     orden: typeof raw.orden === 'string' && /^-?[a-z_]+$/.test(raw.orden) ? raw.orden : undefined,
     persona: isUuid(raw.persona) ? raw.persona : undefined,
     metrica: oneOf(METRICS, raw.metrica),
+    turno: oneOf(['manana', 'tarde'] as const, raw.turno),
     agrupar: raw.agrupar === 'persona' ? 'persona' : undefined,
     dia: isDate(raw.dia) ? raw.dia : undefined,
     origen: raw.origen === 'referidos' ? 'referidos' : undefined,
