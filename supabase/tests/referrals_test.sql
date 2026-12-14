@@ -35,9 +35,9 @@ select tests.login_as('00000000-0000-4000-8000-000000000001');
 insert into ref select 'F', public.referrer_save('{"branch_id":5,"name":"Contacto Fernanda","kind":"staff"}');
 select ok((select id from ref where name = 'F') is not null, 'admin crea un referidor');
 select tests.login_as('00000000-0000-4000-8000-0000000000a5');
-insert into ref select 'W', public.referrer_save('{"branch_id":5,"name":"  Freelance   Walker ","kind":"freelance","sort":2}');
+insert into ref select 'W', public.referrer_save('{"branch_id":5,"name":"  Freelance   Walker ","kind":"staff","sort":2}');
 select is((select name from public.referrers where id = (select id from ref where name = 'W')), 'Freelance Walker', 'jefe de su sucursal crea; nombre limpio');
-insert into ref select 'D', public.referrer_save('{"branch_id":5,"name":"Freelance Tamara","kind":"freelance","active":false}');
+insert into ref select 'D', public.referrer_save('{"branch_id":5,"name":"Freelance Tamara","kind":"staff","active":false}');
 select throws_ok($$ select public.referrer_save('{"branch_id":5,"name":"contacto fernanda","kind":"staff"}') $$,
   'P0001', 'invalid_input', 'nombre repetido en la sucursal (sin distinguir mayúsculas)');
 select throws_ok($$ select public.referrer_save('{"branch_id":5,"name":"X","kind":"staff"}') $$, 'P0001', 'invalid_input', 'nombre muy corto');

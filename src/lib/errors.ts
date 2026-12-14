@@ -1,3 +1,5 @@
+import { FREELANCER_ERRORS } from '@/features/referrals/freelancerPeople'
+
 // code estable de las RPC (contracts/rpc.md) → mensaje en español.
 export type RpcErrorCode =
   | 'past_date'
@@ -58,8 +60,9 @@ export class AppError extends Error {
 /** Las RPC lanzan `raise exception '<code>'` con errcode P0001; PostgREST lo devuelve en `message`. */
 export function toAppError(err: unknown): AppError {
   if (err instanceof AppError) return err
-  const e = err as { message?: string; code?: string; status?: number } | null
+  const e = err as { message?: string; code?: string; status?: number; details?: string } | null
   const msg = e?.message ?? ''
+  if (msg === 'invalid_input' && e?.details && FREELANCER_ERRORS[e.details]) return new AppError('invalid_input', FREELANCER_ERRORS[e.details])
   if (msg in MESSAGES) return new AppError(msg as RpcErrorCode)
   if (e?.code === '42501') return new AppError('forbidden')
   if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || e?.status === 0)

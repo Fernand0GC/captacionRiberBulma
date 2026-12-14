@@ -356,5 +356,5 @@ export function useFreelancerCount(branch: number | undefined, enabled: boolean)
   return { ...query, data: query.data?.length }
 }
 
-export const addFreelancer = (v: { branch: number; name: string }) =>
-  rpc<{ id: number; existed: boolean }>('org_add_freelancer', { p_branch: v.branch, p_name: v.name })
+export const addFreelancer = (v: { branch: number; name: string; ci: string }) =>
+  rpc<{ id: number; existed: boolean }>('org_add_freelancer', { p_branch: v.branch, p_name: v.name, p_ci: v.ci })

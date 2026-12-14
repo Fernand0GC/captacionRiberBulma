@@ -1,3 +1,4 @@
+import { ciError } from '@/features/referrals/freelancerPeople'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from '@tanstack/react-router'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -112,6 +113,10 @@ export function CaptureForm() {
           ? 'Elige uno de la lista o toca «Agregar».'
           : 'Escribe quién lo recomendó.'
     }
+    if ((freelanceMode || referred) && choice?.id === null && choice.kind === 'freelance') {
+      const issue = ciError(choice.ci ?? '')
+      if (issue) errs.referrer = issue
+    }
     if (freelanceMode && productId === null) errs.product = 'Elige el producto que compró.'
     if (taskPick.mode === 'choose' && selectedTask == null && chosenTask !== null) errs.task = 'Elige de qué tarea vino'
     setErrors(errs)
@@ -146,7 +151,7 @@ export function CaptureForm() {
       if ((freelanceMode || referred) && choice && choice.id === null && captureBranch !== null) {
         saveRemembered(
           profile!.id,
-          nextRemembered(readRemembered(profile!.id), { name: choice.name, kind: choice.kind, branch_id: captureBranch }, catalogs?.referrers ?? []),
+          nextRemembered(readRemembered(profile!.id), { name: choice.name, kind: choice.kind, ...(choice.ci ? { ci: choice.ci } : {}), branch_id: captureBranch }, catalogs?.referrers ?? []),
         )
       }
       if (freelanceMode && choice && captureBranch !== null) {
@@ -334,6 +339,7 @@ export function CaptureForm() {
           )}
           {!freelanceMode && referred && (
             <ReferrerPicker
+              branchId={captureBranch}
               options={referrerOptions}
               value={referrer}
               onChange={(v) => {

@@ -1,3 +1,5 @@
+import { useAuth } from '@/features/auth/AuthProvider'
+import { FreelancersSection } from './FreelancersSection'
 import { PageTitle } from '@/ui/PageTitle'
 import { ContactsSection, RegistrarsSection } from './ContactsSection'
 import { LoadSection } from './LoadSection'
@@ -17,15 +19,18 @@ const SECTIONS: { v: ReferralSection; label: string }[] = [
   { v: 'contactos', label: 'Contactos' },
   { v: 'quien', label: 'Quién registra' },
   { v: 'referidores', label: 'Referidores y metas' },
+  { v: 'freelancers', label: 'Freelancers' },
   { v: 'cargar', label: 'Cargar' },
   { v: 'seguimiento', label: 'Seguimiento' },
 ]
 
 export function ReferralsPage() {
   const s = useReferralScope()
-  const section = s.search.seccion ?? 'reporte'
+  const { profile } = useAuth()
+  const admin = profile?.role === 'admin'
+  const section = s.search.seccion === 'freelancers' && !admin ? 'reporte' : s.search.seccion ?? 'reporte'
   const period = s.search.periodo ?? 'mes'
-  const showPeriod = section !== 'referidores' && section !== 'cargar'
+  const showPeriod = section !== 'referidores' && section !== 'cargar' && section !== 'freelancers'
 
   return (
     <main className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6">
@@ -49,7 +54,7 @@ export function ReferralsPage() {
                 ))}
               </select>
             )}
-            <Tabs label="Sección" value={section} onChange={(v) => s.setSearch({ seccion: v === 'reporte' ? undefined : v }, { push: true })} items={SECTIONS} />
+            <Tabs label="Sección" value={section} onChange={(v) => s.setSearch({ seccion: v === 'reporte' ? undefined : v }, { push: true })} items={SECTIONS.filter((x) => x.v !== 'freelancers' || admin)} />
           </div>
         }
       />
@@ -98,6 +103,8 @@ export function ReferralsPage() {
       )}
       {!s.ready ? (
         <p className="text-ink/45">Cargando…</p>
+      ) : section === 'freelancers' && admin ? (
+        <FreelancersSection s={s} />
       ) : section === 'contactos' ? (
         <ContactsSection s={s} />
       ) : section === 'quien' ? (

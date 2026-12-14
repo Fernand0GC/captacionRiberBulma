@@ -1,3 +1,6 @@
+import { FreelancerCiField } from '@/features/referrals/FreelancerCiField'
+import { ciError } from '@/features/referrals/freelancerPeople'
+import { Button } from '@/ui/Button'
 import { useState } from 'react'
 import { KIND_LABEL, type ReferrerKind } from '@/features/referrals/logic'
 import { Field, TextInput } from '@/ui/Field'
@@ -33,6 +36,7 @@ export function ReferrerPicker({
   error,
   text = PICKER_TEXT,
   fixedKind,
+  branchId,
 }: {
   options: ReferrerOption[]
   value: ReferrerChoice | null
@@ -43,9 +47,15 @@ export function ReferrerPicker({
   error?: string
   /** Textos de la pantalla (spec 016: la carga de oficina dice «¿Quién te pasó los contactos?»). */
   text?: PickerText
+  branchId?: number | null
   fixedKind?: NewReferrerKind
 }) {
   const [adding, setAdding] = useState(false)
+  const [ci, setCiValue] = useState('')
+  const [ciSubmitError, setCiSubmitError] = useState<string | null>(null)
+  function setCi(value: string) { setCiValue(value); setCiSubmitError(null) }
+  const [blocked, setBlocked] = useState(false)
+  const [freelance, setFreelance] = useState(false)
 
   if (value) {
     return (
@@ -71,6 +81,19 @@ export function ReferrerPicker({
 
   const name = cleanName(query)
 
+  if (adding && (freelance || fixedKind === 'freelance')) {
+    return <div className="flex flex-col gap-3">
+      <p>Nuevo: <strong>{name}</strong> · Freelance</p>
+      <FreelancerCiField value={ci} submitError={ciSubmitError} onChange={setCi} branch={branchId} onBlocked={setBlocked} />
+      <Button disabled={blocked} onClick={() => {
+        const issue = ciError(ci)
+        setCiSubmitError(issue)
+        if (issue) return
+        onChange({ id: null, name, kind: 'freelance', ci }); setAdding(false); setFreelance(false)
+      }}>Agregar y elegir</Button>
+      <Button variant="ghost" onClick={() => { setAdding(false); setFreelance(false) }}>← Volver a buscar</Button>
+    </div>
+  }
   if (adding && !fixedKind) {
     return (
       <div className="flex flex-col gap-2 rounded-2xl bg-white p-4 ring-1 ring-ink/10">
@@ -87,6 +110,7 @@ export function ReferrerPicker({
               type="button"
               className="min-h-12 rounded-2xl border border-ink/15 bg-white px-2 text-sm font-semibold text-ink/80 active:bg-sand"
               onClick={() => {
+                if (k === 'freelance') { setCi(''); setBlocked(false); setFreelance(true); return }
                 onChange({ id: null, name, kind: k })
                 setAdding(false)
               }}
@@ -135,7 +159,11 @@ export function ReferrerPicker({
               key={`${o.id ?? 'n'}-${o.name}`}
               type="button"
               className="flex min-h-12 items-center justify-between gap-3 border-b border-ink/5 px-4 text-left last:border-b-0 active:bg-sand"
-              onClick={() => onChange(optionToChoice(o))}
+              onClick={() => {
+                if (o.id === null && o.kind === 'freelance' && ciError(o.ci ?? '')) {
+                  onQueryChange(o.name); setCi(o.ci ?? ''); setBlocked(false); setFreelance(true); setAdding(true)
+                } else onChange(optionToChoice(o))
+              }}
             >
               <span className="truncate font-medium">{o.name}</span>
               <span className="shrink-0 text-xs text-ink/50">{kindLabel(o)}</span>
@@ -146,7 +174,8 @@ export function ReferrerPicker({
               type="button"
               className="flex min-h-12 items-center justify-between gap-3 px-4 text-left font-semibold text-gold-dark active:bg-sand"
               onClick={() => {
-                if (fixedKind) onChange({ id: null, name, kind: fixedKind })
+                if (fixedKind === 'freelance') { setCi(''); setBlocked(false); setAdding(true) }
+                else if (fixedKind) onChange({ id: null, name, kind: fixedKind })
                 else setAdding(true)
               }}
             >

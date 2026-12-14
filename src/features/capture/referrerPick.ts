@@ -16,13 +16,13 @@ export const NEW_KIND_LABEL: Record<NewReferrerKind, string> = {
 }
 
 /** Referidor que todavía no existe en el servidor: viaja dentro de la captación (research R1). */
-export type NewReferrer = { name: string; kind: NewReferrerKind }
+export type NewReferrer = { name: string; kind: NewReferrerKind; ci?: string }
 
 /** Lo elegido en el formulario: uno del catálogo (con id) o uno escrito. */
-export type ReferrerChoice = { id: number; name: string } | { id: null; name: string; kind: NewReferrerKind }
+export type ReferrerChoice = { id: number; name: string } | { id: null; name: string; kind: NewReferrerKind; ci?: string }
 
 /** Opción de la lista de sugerencias. `id: null` = recién escrito en este celular, aún sin subir. */
-export type ReferrerOption = { id: number | null; name: string; kind: string }
+export type ReferrerOption = { id: number | null; name: string; kind: string; ci?: string }
 
 export const NAME_MIN = 2
 export const NAME_MAX = 60
@@ -47,14 +47,14 @@ export function mergeOptions(catalog: CatalogReferrer[], remembered: RememberedR
   const own = catalog.filter((r) => r.branch_id === branchId)
   const keys = new Set(own.map((r) => referrerKey(r.name)))
   const extra = remembered.filter((r) => r.branch_id === branchId && !keys.has(referrerKey(r.name)))
-  return [...own.map((r) => ({ id: r.id, name: r.name, kind: r.kind })), ...extra.map((r) => ({ id: null, name: r.name, kind: r.kind }))]
+  return [...own.map((r) => ({ id: r.id, name: r.name, kind: r.kind })), ...extra.map((r) => ({ id: null, name: r.name, kind: r.kind, ...(r.ci ? { ci: r.ci } : {}) }))]
 }
 
 const isNewKind = (k: string): k is NewReferrerKind => (NEW_REFERRER_KINDS as readonly string[]).includes(k)
 
 /** Una opción de la lista como elección del formulario. Las recién escritas (sin id) conservan su tipo. */
 export function optionToChoice(o: ReferrerOption): ReferrerChoice {
-  return o.id !== null ? { id: o.id, name: o.name } : { id: null, name: o.name, kind: isNewKind(o.kind) ? o.kind : 'other' }
+  return o.id !== null ? { id: o.id, name: o.name } : { id: null, name: o.name, kind: isNewKind(o.kind) ? o.kind : 'other', ...(o.ci ? { ci: o.ci } : {}) }
 }
 
 /** Etiqueta del tipo de una opción recién escrita; undefined si es del catálogo (su etiqueta la da el reporte). */
@@ -81,14 +81,14 @@ export function canAdd(options: ReferrerOption[], query: string): boolean {
 
 /** Lo que va en la captación: el id si es del catálogo, o el referidor nuevo. */
 export function toPayload(choice: ReferrerChoice): { referrer_id?: number; referrer_new?: NewReferrer } {
-  return choice.id !== null ? { referrer_id: choice.id } : { referrer_new: { name: cleanName(choice.name), kind: choice.kind } }
+  return choice.id !== null ? { referrer_id: choice.id } : { referrer_new: { name: cleanName(choice.name), kind: choice.kind, ...(choice.ci ? { ci: choice.ci } : {}) } }
 }
 
 // Recién escritos -----------------------------------------------------------------------------------
 // Se recuerdan por usuario para sugerirlos en el siguiente registro aunque no haya señal ni catálogo nuevo (R7).
 // Reenviar el mismo nombre es seguro: el servidor lo resuelve por clave (R2).
 
-export type RememberedReferrer = { name: string; kind: NewReferrerKind; branch_id: number }
+export type RememberedReferrer = { name: string; kind: NewReferrerKind; ci?: string; branch_id: number }
 
 const rememberedKey = (userId: string) => `captacion.${userId}.newReferrers`
 const MAX_REMEMBERED = 30

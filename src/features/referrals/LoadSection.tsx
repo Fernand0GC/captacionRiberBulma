@@ -313,6 +313,7 @@ export function LoadSection({ s }: { s: ReferralScope }) {
 
           {branch !== undefined && (
             <ReferrerPicker
+              branchId={branch}
               options={options}
               value={choice}
               onChange={(v) => {
