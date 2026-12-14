@@ -211,7 +211,7 @@ export function DashboardPage() {
           </div>
 
           <SalesByChannelCard from={from} to={to} branch={branch} />
-          <StrategyDayCard branch={branch} />
+          <StrategyDayCard branch={branch} canPick={scope.canPick} />
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <Card title="Captaciones por día" subtitle="Registradas en el período">
