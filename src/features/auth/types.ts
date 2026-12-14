@@ -20,6 +20,7 @@ export type Profile = {
   branch_id: number | null
   /** Jefe de ventas y Cobros: sus sucursales. */
   branch_ids?: number[]
+  on_duty?: boolean
   contract_type: 'temporary' | 'permanent'
   active: boolean
   deactivated_at: string | null

@@ -18,6 +18,8 @@ export function Select({
   placeholder = 'Elegir…',
   invalid,
   describedBy,
+  'aria-label': ariaLabel,
+  compact = false,
 }: {
   id?: string
   value: string
@@ -26,6 +28,8 @@ export function Select({
   placeholder?: string
   invalid?: boolean
   describedBy?: string
+  'aria-label'?: string
+  compact?: boolean
 }) {
   return (
     <select
@@ -34,7 +38,8 @@ export function Select({
       onChange={(e) => onChange(e.target.value)}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
-      className={`min-h-13 w-full appearance-none rounded-2xl border bg-white bg-[length:12px] bg-[right_1rem_center] bg-no-repeat px-4 pr-10 text-lg outline-none transition focus:border-gold focus:ring-4 focus:ring-gold/20 ${
+      aria-label={ariaLabel}
+      className={`${compact ? 'min-h-10 text-sm' : 'min-h-13 text-lg'} w-full appearance-none rounded-2xl border bg-white bg-[length:12px] bg-[right_1rem_center] bg-no-repeat px-4 pr-10 outline-none transition focus:border-gold focus:ring-4 focus:ring-gold/20 ${
         invalid ? 'border-rb-red' : 'border-ink/15'
       } ${value ? 'text-ink' : 'text-ink/35'}`}
       style={{

@@ -1,5 +1,8 @@
 // code estable de las RPC (contracts/rpc.md) → mensaje en español.
 export type RpcErrorCode =
+  | 'past_date'
+  | 'not_sales_lead'
+  | 'range_too_long'
   | 'schedule_overlap'
   | 'outing_overlap'
   | 'channel_split'
@@ -18,6 +21,9 @@ export type RpcErrorCode =
 export const DAY_CLOSED_MESSAGE = 'Este día ya cerró. Solo el jefe de ventas o gerencia puede corregirlo.'
 
 const MESSAGES: Record<RpcErrorCode, string> = {
+  past_date: 'No se puede cambiar un turno de un día pasado.',
+  not_sales_lead: 'Solo una gerente nacional activa puede quedar de turno.',
+  range_too_long: 'El rango de fechas es demasiado largo.',
   schedule_overlap:
     'Esta persona ya tiene una tarea que se cruza en ese horario. Usa el mismo horario para sumarla o elige otro.',
   outing_overlap: 'Se cruza con otra salida de esta volantera ese día.',
