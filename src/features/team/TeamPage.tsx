@@ -3,6 +3,7 @@ import { MdMoreVert, MdWhatsapp } from 'react-icons/md'
 import { canManageVolunteerAccounts } from '@/features/auth/access'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useBranchScope } from '@/features/auth/useBranchScope'
+import { DutySection } from '@/features/duty/DutySection'
 import { laPazDate } from '@/lib/dates'
 import { normalizeText } from '@/lib/search'
 import { Badge } from '@/ui/Badge'
@@ -389,6 +390,12 @@ export function TeamPage() {
             />
           ))}
         </ul>
+      )}
+
+      {profile && ['sales_lead', 'general_manager', 'admin'].includes(profile.role) && (
+        <div className="mt-6 min-w-0">
+          <DutySection />
+        </div>
       )}
 
       {canManageAccounts && (

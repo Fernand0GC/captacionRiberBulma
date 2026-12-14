@@ -265,6 +265,18 @@ const distributeRoute = createRoute({
 const teamRoute = createRoute({
   getParentRoute: () => manageLayout,
   path: '/equipo',
+  validateSearch: (search: Record<string, unknown>): {
+    turno_orden?: string
+    turno_dia?: string
+    turno_encargada?: string
+    turno_q?: string
+  } => ({
+    ...search,
+    turno_orden: search.turno_orden === 'asc' || search.turno_orden === 'desc' ? search.turno_orden : undefined,
+    turno_dia: typeof search.turno_dia === 'string' ? search.turno_dia : undefined,
+    turno_encargada: typeof search.turno_encargada === 'string' ? search.turno_encargada : undefined,
+    turno_q: typeof search.turno_q === 'string' ? search.turno_q : undefined,
+  }),
   component: lazyRouteComponent(() => import('@/features/team/TeamPage'), 'TeamPage'),
 })
 

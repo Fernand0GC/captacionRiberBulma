@@ -16,9 +16,14 @@ insert into public.profiles (id, username, full_name, role, branch_id, contract_
   ('00000000-0000-4000-8000-0000000072a2', 'jefe.baja072', 'Jefa Baja Prueba', 'sales_lead', null, 'permanent', false, now());
 insert into public.profile_branches (profile_id, branch_id) values ('00000000-0000-4000-8000-0000000072a1', 2);
 
+-- Independiente de datos previos (QA del navegador): tabla vacía e historial contado desde aquí.
+delete from public.duty_shifts;
+
 create temp table k as
 select (now() at time zone 'America/La_Paz')::date as today,
        (select array_agg(id order by id) from public.branches where active) as all_active,
+       (select count(*)::int from public.audit_log where table_name = 'duty_shifts') as audit0,
+       (select count(*)::int from public.audit_log where table_name = 'duty_shifts' and new is null) as bajas0,
        '00000000-0000-4000-8000-000000000009'::uuid as jefe,
        '00000000-0000-4000-8000-0000000072a1'::uuid as otra,
        '00000000-0000-4000-8000-0000000072a2'::uuid as baja;
@@ -28,7 +33,6 @@ grant select on k to authenticated;
 create function pg_temp.as_user(p uuid) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true);
-  perform set_config('request.jwt.claim.sub', p::text, true);
 end $$;
 
 -- ===== Estructura y acceso directo =====
@@ -103,7 +107,7 @@ select is(public.duty_set((select today from k), (select otra from k)) ->> 'repl
 select is(public.duty_set((select today from k), (select otra from k)) ->> 'replaced_profile_id', null,
   'D2: repetir la misma persona no reemplaza a nadie');
 reset role;
-select is((select count(*)::int from public.audit_log where table_name = 'duty_shifts'), 2,
+select is((select count(*)::int from public.audit_log where table_name = 'duty_shifts') - (select audit0 from k), 2,
   'D8: alta y cambio quedan en audit_log; repetir no escribe');
 select pg_temp.as_user('00000000-0000-4000-8000-000000000009');
 select is(public.effective_branches((select jefe from k)), array[5, 7]::smallint[], 'D7: reemplazada, vuelve a las suyas');
@@ -136,7 +140,7 @@ select throws_ok($$ select public.duty_clear((select today from k) + 30) $$,
 select lives_ok($$ select public.duty_clear((select today from k)) $$, 'H1.5: gerencia quita el turno de hoy');
 reset role;
 select is(public.effective_branches((select otra from k)), array[2]::smallint[], 'H1.5: al quitarlo vuelve a las suyas');
-select is((select count(*)::int from public.audit_log where table_name = 'duty_shifts' and new is null), 1,
+select is((select count(*)::int from public.audit_log where table_name = 'duty_shifts' and new is null) - (select bajas0 from k), 1,
   'D8: la baja queda en audit_log');
 
 -- Día pasado: queda fijo.

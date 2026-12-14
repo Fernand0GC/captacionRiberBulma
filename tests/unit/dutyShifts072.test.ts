@@ -55,7 +55,7 @@ describe('dutyRows', () => {
       ['2026-12-27', 'Katsuko'],
       ['2027-01-03', null],
     ])
-    expect(rows[0].profile_id).toBeNull()
+    expect(rows[0]?.profile_id).toBeNull()
   })
   it('deja fuera lo pasado', () => {
     const rows = dutyRows([shift('2026-12-13', 'Jessica')], '2026-12-14', 1)

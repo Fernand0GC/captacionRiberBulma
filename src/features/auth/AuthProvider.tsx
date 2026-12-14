@@ -47,7 +47,7 @@ function readCachedProfile(uid: string): Profile | null {
 
 async function fetchProfile(uid: string): Promise<Profile | null> {
   // La consulta de permisos es independiente para que su fallo no impida cargar el perfil.
-  const [{ data, error }, permissions] = await Promise.all([
+  const [{ data, error }, permissions, branches, duty] = await Promise.all([
     supabase
       .from('profiles')
       .select(
@@ -56,10 +56,14 @@ async function fetchProfile(uid: string): Promise<Profile | null> {
       .eq('id', uid)
       .maybeSingle(),
     supabase.from('profile_permissions').select('permission').eq('profile_id', uid),
+    supabase.rpc('my_branches'),
+    supabase.rpc('duty_today'),
   ])
   if (error) throw error
   const profile = data ? { ...toProfile(data), permissions: permissionsFrom(permissions) } : null
   if (profile) {
+    if (!branches.error && Array.isArray(branches.data)) profile.branch_ids = branches.data as number[]
+    profile.on_duty = !duty.error && (duty.data as { profile_id?: string } | null)?.profile_id === uid
     try {
       localStorage.setItem(cacheKey(uid), JSON.stringify(profile))
     } catch {
@@ -142,7 +146,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus('loading')
       }
       setSession(s)
-      if (changed || event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT') void loadProfile(s)
+      if (changed || event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT')
+        void loadProfile(s)
     })
     // Otra pestaña empezó o terminó de actuar como alguien: esta se recarga para no mezclar identidades.
     const onStorage = (e: StorageEvent) => {

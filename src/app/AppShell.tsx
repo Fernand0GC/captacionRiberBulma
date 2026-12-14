@@ -101,6 +101,7 @@ const LazyImpersonationBanner = lazy(() =>
 const LazyContactsBadge = lazy(() =>
   import('@/features/followup/ContactsBadge').then((m) => ({ default: m.ContactsBadge })),
 )
+const DutyBanner = lazy(() => import('@/features/duty/DutyBanner').then((m) => ({ default: m.DutyBanner })))
 const AlertsBell = lazy(() => import('@/features/alerts/AlertsBell').then((m) => ({ default: m.AlertsBell })))
 
 function ContactsBadge({ className }: { className: string }) {
@@ -283,6 +284,9 @@ export function AppShell() {
       )}
 
       <div className="min-w-0 flex-1">
+        {profile && (
+          <Suspense fallback={null}><DutyBanner /></Suspense>
+        )}
         <Outlet />
       </div>
     </div>
