@@ -1,9 +1,10 @@
 # Especificación: Captación · Freelancers como personas
 
 **Rama**: `feat/073-freelancers-personas` (worktree `RB-union/worktrees/captacion-073`, sale de `main` 2386294) ·
-**Creada**: 2026-12-14 · **Estado**: Implementada en local 2026-12-14, sin commit (Git lo ejecuta el usuario). pgTAP 073 79/79 y
-relacionadas en verde · Vitest 951/951 · tsc · lint · build · QA navegador 33/33 (con 360 px). Pendiente: validar con
-Sistemas y ventas, commit y pase a producción.
+**Creada**: 2026-12-14 · **Estado**: **En producción 2026-12-14**: precheck 12/12 → migración `20261222000100` (`--linked --yes`, una
+transacción) → poscheck 9/9 (28 freelancers actuales quedan «Falta CI») → merge `cfb0c1b` a `main` + push →
+`migration repair` aplicado. Antes: pgTAP 79/79, Vitest 951/951, tsc, lint, build, navegador 33/33. Pendiente: confirmar
+Vercel Ready, validar con Sistemas y ventas.
 
 **Origen**: pedido del usuario (2026-12-14): «cómo gestionar a los freelancers, quién los cambia de sucursal, quién
 puede dar de baja y dónde entro». Análisis en el chat: hoy un freelancer es solo un referidor (`referrers`,

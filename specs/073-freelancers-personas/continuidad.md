@@ -46,3 +46,15 @@
   verdad (el script hace su propio commit): la base local quedó sin captaciones.
 - Datos QA: prefijo `QA073`; se borran con `qa/qa073-limpiar.sql` (pedir permiso al usuario).
 - Siguiente: recorrido guiado, validar con Sistemas/ventas, commit por el usuario, pase a producción (nota en la spec).
+
+## Producción · 2026-12-14
+
+- Estado: **TERMINADO en producción** (base y código); Vercel no verificado (sin URL de producción a mano y `gh` sin sesión).
+- Precheck `RB-union/precheck-073-produccion.sql` 12/12 (fragmentos que parchea presentes) → `pase-073-migracion.sql`
+  con `supabase db query --linked --yes` (CLI 3.5 de Homebrew; el de `npx` 2.x no tiene `--read-only`) → poscheck
+  `poscheck-073-produccion.sql` 9/9 → commit `b403766` + merge `cfb0c1b` a `main` (951 tests, tsc, build) → push →
+  `migration repair --status applied 20261222000100 --linked --yes`.
+- Volver atrás: app anterior (revert del merge `cfb0c1b`) y `RB-union/reversion-073-produccion.sql` (probada en local con
+  rollback; exportar antes `freelancers` y `freelancer_events`).
+- Siguiente: confirmar Vercel Ready; Sistemas completa el CI de los 28 freelancers «Falta CI»; validar formato de CI y
+  motivos con Sistemas y ventas; borrar datos QA073 locales (con permiso) y el worktree.
