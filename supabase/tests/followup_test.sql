@@ -13,6 +13,16 @@ begin
 end $r065$;
 grant execute on function pg_temp.r065(text) to authenticated;
 
+-- Spec 074: mueve una gestión N días atrás (followups es inmutable: se apaga ese trigger solo para esto).
+create function pg_temp.backdate_074(p_id uuid, p_days int) returns void language plpgsql security definer as $b$
+begin
+  alter table public.followups disable trigger followups_immutable;
+  update public.followups set created_at = created_at - make_interval(days => p_days),
+                              contacted_at = contacted_at - make_interval(days => p_days) where id = p_id;
+  alter table public.followups enable trigger followups_immutable;
+end $b$;
+grant execute on function pg_temp.backdate_074(uuid, int) to authenticated;
+
 -- Datos: 3 captaciones de la volantera Verdolago, 1 de Trinidad
 select tests.login_as('00000000-0000-4000-8000-000000000006');
 select public.submit_capture('{"id":"01900000-0000-7000-8000-0000000000f1","full_name":"Cliente Uno","phone":"77000001"}');
@@ -51,7 +61,10 @@ select ok((select bool_and(x ->> 'id' <> '01900000-0000-7000-8000-0000000000f1')
 select is((select (x ->> 'contacts_count')::int from jsonb_array_elements(public.my_contacts()) x where x ->> 'id' = '01900000-0000-7000-8000-0000000000f1'), 1, 'my_contacts: cuenta los contactos (recaptado)');
 select is((select (x ->> 'contacts_count')::int from jsonb_array_elements(public.my_contacts()) x where x ->> 'id' = '01900000-0000-7000-8000-0000000000f2'), 0, 'my_contacts: sin contactos (no recaptado)');
 select is(public.add_followup('{"id":"01900000-0000-7000-8000-0000000000a1","prospect_id":"01900000-0000-7000-8000-0000000000f1","result":"no_answer"}') ->> 'contact_attempts', '1', 'idempotente por id');
-select public.add_followup('{"id":"01900000-0000-7000-8000-0000000000a2","prospect_id":"01900000-0000-7000-8000-0000000000f1","result":"no_answer","method":"message"}');
+-- Spec 074 D1/D2: solo llamadas son strike y uno por día; para llegar a 3 los strikes van en días distintos.
+select pg_temp.backdate_074('01900000-0000-7000-8000-0000000000a1', 2);
+select public.add_followup('{"id":"01900000-0000-7000-8000-0000000000a2","prospect_id":"01900000-0000-7000-8000-0000000000f1","result":"no_answer","method":"whatsapp_call"}');
+select pg_temp.backdate_074('01900000-0000-7000-8000-0000000000a2', 1);
 select is(public.add_followup('{"id":"01900000-0000-7000-8000-0000000000a5","prospect_id":"01900000-0000-7000-8000-0000000000f3","result":"no_answer","method":"whatsapp_call"}') ->> 'stage', 'recapture', 'acepta llamada por WhatsApp');
 select is(public.add_followup('{"id":"01900000-0000-7000-8000-0000000000a3","prospect_id":"01900000-0000-7000-8000-0000000000f1","result":"no_answer"}') ->> 'stage', 'lost', 'al tercer intento: Sin interés');
 select ok((select bool_or(x ->> 'id' = '01900000-0000-7000-8000-0000000000f1') from jsonb_array_elements(public.my_closed_contacts()) x), 'cerrado por intentos pasa a Ver cerrados');
@@ -83,8 +96,8 @@ select is(public.add_followup('{"id":"01900000-0000-7000-8000-0000000000c1","pro
 
 -- Otro usuario no puede registrar sobre algo que no tiene asignado
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select is(pg_temp.r065($q$public.add_followup('{"id":"01900000-0000-7000-8000-0000000000d1","prospect_id":"01900000-0000-7000-8000-0000000000f1","result":"looking_product"}')$q$),
-  'ok', 'spec 065 D6: el supervisor registra gestiones en clientes de su sucursal');
+select is(pg_temp.r065($q$public.add_followup('{"id":"01900000-0000-7000-8000-0000000000d1","prospect_id":"01900000-0000-7000-8000-0000000000f1","result":"looking_product","cover_reason":"vacation"}')$q$),
+  'ok', 'spec 065 D6 + 074 D4: el supervisor registra gestiones en clientes de su sucursal (con motivo)');
 select tests.login_as('00000000-0000-4000-8000-000000000006');
 select throws_ok($$ select public.list_my_followups() $$, 'P0001', 'forbidden', 'volantero no tiene bandeja');
 
@@ -98,7 +111,7 @@ select is((select array_agg(to_stage::text order by id) from public.stage_events
 select is((select array_agg(to_stage::text order by id) from public.stage_events where prospect_id = '01900000-0000-7000-8000-0000000000f2'),
   array['capture','followup','interested','sale'], 'eventos: captación → seguimiento → cliente → venta');
 select ok((select sold_at is not null and product_id is not null from public.prospects where id = '01900000-0000-7000-8000-0000000000f2'), 'venta con fecha y producto');
-select is((select method::text from public.followups where id = '01900000-0000-7000-8000-0000000000a2'), 'message', 'guarda cómo se contactó');
+select is((select method::text from public.followups where id = '01900000-0000-7000-8000-0000000000a2'), 'whatsapp_call', 'guarda cómo se contactó (074: no_answer ya no admite mensaje)');
 select throws_ok($$ update public.followups set note = 'x' $$, '42501', null, 'llamadas inmutables');
 
 -- Panel de gestión: filtro sin asignar

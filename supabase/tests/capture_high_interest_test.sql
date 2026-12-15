@@ -1,9 +1,8 @@
 begin;
 select plan(9);
 
--- Encargado esperado de Verdolago (el más antiguo activo; la base local puede tener más de uno)
-create temp table mgr as select u.id from public.profiles u
-  where u.branch_id = 5 and u.active and u.role = 'branch_manager' order by u.created_at, u.id limit 1;
+-- Spec 074 D6: el interés alto sigue entrando como Cliente potencial, pero SIN responsable (queda para Repartir).
+-- Reemplaza FR-011d de la 001 («responsable: encargado si capta un volantero; si no, quien registra»).
 
 -- Volantera Verdolago: interés alto, interés medio y un teléfono repetido con interés alto
 select tests.login_as('00000000-0000-4000-8000-000000000006');
@@ -21,18 +20,18 @@ select tests.logout();
 
 select is((select stage::text from public.prospects where id = '01900000-0000-7000-8000-000000000301'), 'interested',
   'volantera + interés alto: entra como Cliente potencial');
-select is((select assigned_to from public.prospects where id = '01900000-0000-7000-8000-000000000301'), (select id from mgr),
-  'volantera + interés alto: responsable el encargado de la sucursal');
+select is((select assigned_to from public.prospects where id = '01900000-0000-7000-8000-000000000301'), null,
+  '074 D6: volantera + interés alto: sin responsable (no va a la encargada)');
 select is((select count(*)::int from public.stage_events where prospect_id = '01900000-0000-7000-8000-000000000301'
   and from_stage = 'capture' and to_stage = 'interested'), 1, 'deja el paso Captación → Cliente potencial en el historial');
-select is((select count(*)::int from public.assignment_events where prospect_id = '01900000-0000-7000-8000-000000000301'
-  and to_user = (select id from mgr)), 1, 'deja la asignación en el historial');
+select is((select count(*)::int from public.assignment_events where prospect_id = '01900000-0000-7000-8000-000000000301'),
+  0, '074 D6: no deja asignación en el historial');
 select ok((select stage = 'capture' and assigned_to is null from public.prospects where id = '01900000-0000-7000-8000-000000000302'),
   'interés medio: queda como captación sin responsable');
-select ok((select stage = 'interested' and assigned_to = '00000000-0000-4000-8000-000000000004'
-  from public.prospects where id = '01900000-0000-7000-8000-000000000303'), 'auxiliar + interés alto: responsable ella misma');
-select ok((select stage = 'interested' and assigned_to = '00000000-0000-4000-8000-000000000007'
-  from public.prospects where id = '01900000-0000-7000-8000-000000000304'), 'encargado + interés alto: responsable él mismo');
+select ok((select stage = 'interested' and assigned_to is null
+  from public.prospects where id = '01900000-0000-7000-8000-000000000303'), '074 D6: auxiliar + interés alto: sin responsable');
+select ok((select stage = 'interested' and assigned_to is null
+  from public.prospects where id = '01900000-0000-7000-8000-000000000304'), '074 D6: encargado + interés alto: sin responsable');
 select ok((select stage = 'capture' and assigned_to is null from public.prospects where id = '01900000-0000-7000-8000-000000000305'),
   'duplicado: no pasa a Cliente potencial ni toma responsable');
 

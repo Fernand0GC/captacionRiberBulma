@@ -1,0 +1,26 @@
+# Línea base pgTAP · 2026-12-15 · base local = copia de producción (bivyhhanipdgmxzrmrll) + 10 cuentas semilla + 4 clientes QA 00000000-0000-4000-8074-*
+# HEAD f8d395c (origin/main). Archivos que fallan ANTES de la 074 (archivo | resultado):
+acomodo_tienda_channel_test.sql | Tests: 29 Failed: 4
+ajustes_ventas_2_test.sql | Tests: 56 Failed: 2
+ajustes_ventas_3_test.sql | Tests: 12 Failed: 1
+branch_lead_live_067_test.sql | Tests: 10 Failed: 6
+daily_sales_channels_test.sql | Tests: 40 Failed: 2
+day_close_test.sql | Tests: 21 Failed: 14
+freelancer_people_073_test.sql | Tests: 16 Failed: 0
+goal_na_null_062_test.sql | Tests: 12 Failed: 5
+goal_not_applicable_062_test.sql | Tests: 43 Failed: 11
+goal_progress_062_test.sql | Tests: 4 Failed: 3
+goals_test.sql | Tests: 16 Failed: 4
+one_task_per_slot_test.sql | Tests: 36 Failed: 23
+org_assignments_test.sql | Tests: 39 Failed: 1
+org_catalog_test.sql | Tests: 13 Failed: 3
+org_goals_multi_test.sql | Tests: 8 Failed: 2
+panel_official_sales_test.sql | Tests: 40 Failed: 1
+permissions_baseline_test.sql | Tests: 27 Failed: 1
+rls_capture_test.sql | Tests: 10 Failed: 1
+sales_goals_test.sql | Tests: 20 Failed: 1
+share_goal_required_test.sql | Tests: 13 Failed: 7
+strategy_day_test.sql | Tests: 0 Failed: 0
+strategy_report_test.sql | Tests: 0 Failed: 0
+volunteer_outings_test.sql | Tests: 48 Failed: 1
+Files=94, Tests=2286,  9 wallclock secs ( 0.13 usr  0.08 sys +  0.36 cusr  0.16 csys =  0.73 CPU)

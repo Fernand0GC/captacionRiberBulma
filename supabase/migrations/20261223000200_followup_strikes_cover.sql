@@ -1,0 +1,3 @@
+-- Spec 074 RF-7402…RF-7405, RF-7408: strikes solo por llamada y uno por día, «Esperando respuesta»,
+-- motivo al cubrir (add_followup) y al reasignar (assign_prospects), sin asignación automática por interés alto.
+-- Pendiente de implementar (Codex, paso 1).
