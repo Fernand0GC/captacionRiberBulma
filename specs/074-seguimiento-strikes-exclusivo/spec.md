@@ -1,11 +1,11 @@
 # Especificación: Captación · Strikes justos, un cliente = una persona y traspaso por ausencia
 
 **Rama**: `feat/074-seguimiento-strikes-exclusivo` · **Worktree**: `worktrees/captacion-074` · **Creada**: 2026-12-15 ·
-**Estado**: **Implementada en local 2026-12-15 (v2)**, commit `661cf40`, sin push ni producción. Evidencia: pgTAP
+**Estado**: **En producción 2026-12-15 (v2)**: migraciones aplicadas con `db query --linked` (precheck y poscheck OK, funciones idénticas a local) y app desplegada en Vercel (`main` `a573225`). Implementada antes en local, commit `661cf40`. Evidencia: pgTAP
 `strikes_transfer_074` 122/122; suite completa igual a la línea base (salvo `supervisor_branch_lead` 183, dato del
 día, falla también sin la 074); Vitest 989/989; tipos, lint y build OK; navegador `qa/qa-navegador-v2.mjs` 28/28;
 reverso probado (7 funciones vuelven al md5 de producción, corre dos veces) y migración reaplicada. Pendiente: validar
-con Ventas (sección «Por validar») y pase a producción por Fer.
+con Ventas (sección «Por validar»).
 
 **Origen**: observaciones de Ventas (2026-12-15) sobre registro, asignación, exclusividad del seguimiento y los
 3 strikes. Análisis con reproducción en local el mismo día: con la cuenta `aux.verdolago` se registraron tres
