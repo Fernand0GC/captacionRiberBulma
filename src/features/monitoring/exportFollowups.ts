@@ -15,7 +15,7 @@ export async function exportFollowups(filters: FollowupStatusFilters, scopeName:
     { header: 'Responsable', width: 24, value: (r) => r.assigned_to_name ?? 'Sin asignar' },
     { header: 'Etapa', width: 16, value: (r) => STAGE_LABEL[r.stage] ?? r.stage },
     { header: 'Interés', width: 10, value: (r) => (r.interest ? INTEREST_LABEL[r.interest] : null) },
-    { header: 'No contestó seguidos', width: 11, value: (r) => r.no_answer_streak },
+    { header: 'Strikes (llamadas sin respuesta)', width: 30, value: (r) => r.no_answer_streak },
     { header: 'Contactos totales', width: 11, value: (r) => r.contacts_total },
     { header: 'Último contacto', width: 17, value: (r) => laPazWallClock(r.last_contacted_at), date: true },
     { header: 'Forma', width: 16, value: (r) => (r.last_method ? METHOD_LABEL[r.last_method] : null) },

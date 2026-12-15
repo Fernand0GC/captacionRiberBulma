@@ -1,2 +1,1 @@
--- Spec 074 RF-7401 (va sola: un valor nuevo de enum no se puede usar en la misma transacción que lo crea).
--- Pendiente de implementar (Codex, paso 1).
+alter type public.contact_result add value if not exists 'awaiting_reply';

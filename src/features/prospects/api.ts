@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import type { AppRole } from '@/features/auth/types'
 import type { ChannelGroup } from '@/features/capture/channelGroups'
 import type { ProductGroup } from '@/features/capture/useCatalogs'
+import type { ReassignReason } from './reassignRules'
 
 export const PAGE_SIZE = 50
 
@@ -155,8 +156,12 @@ export function useAssignees(branchId: number | undefined) {
 export function useAssign() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (v: { ids: string[]; to: string | null }) => {
-      const { data, error } = await supabase.rpc('assign_prospects', { p_ids: v.ids, p_to: v.to })
+    mutationFn: async (v: { ids: string[]; to: string | null; reason?: ReassignReason; note?: string }) => {
+      const { data, error } = await supabase.rpc('assign_prospects', {
+        p_ids: v.ids, p_to: v.to,
+        ...(v.reason ? { p_reason: v.reason } : {}),
+        ...(v.note ? { p_note: v.note } : {}),
+      })
       if (error) throw toAppError(error)
       return data as number
     },
@@ -164,6 +169,7 @@ export function useAssign() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['prospects'] })
       void qc.invalidateQueries({ queryKey: ['monitoring'] })
+      void qc.invalidateQueries({ queryKey: ['inbox'] })
     },
   })
 }

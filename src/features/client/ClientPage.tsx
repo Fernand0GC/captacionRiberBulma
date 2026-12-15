@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import { ROLE_LABEL } from '@/features/auth/types'
-import { contactResultLabel } from '@/features/followup/followupRules'
+import { contactResultLabel, COVER_REASON_LABEL, type CoverReason } from '@/features/followup/followupRules'
 import { METHOD_LABEL } from '@/features/followup/api'
 import { rememberMethod } from '@/features/followup/lastAction'
 import { ResultDialog } from '@/features/followup/ResultDialog'
 import { useAssign, useAssignees } from '@/features/prospects/api'
+import { ReassignFields } from '@/features/prospects/ReassignFields'
+import { REASSIGN_REASON_LABEL, reassignMissing, reassignNeedsReason, type ReassignReason } from '@/features/prospects/reassignRules'
 import { fmtDate, fmtTime, INTEREST_LABEL, STAGE_LABEL } from '@/features/prospects/format'
 import { SHIFT_LABEL } from '@/lib/dates'
 import { Badge } from '@/ui/Badge'
@@ -71,7 +73,7 @@ function TimelineEntry({ t }: { t: TimelineItem }) {
     case 'assignment':
       icon = '⇄'
       title = t.data.to ? <>Asignado a {t.data.to}</> : <>Sin responsable</>
-      body = `por ${t.actor}${t.data.from ? ` · antes: ${t.data.from}` : ''}`
+      body = `por ${t.actor}${t.data.from ? ` · antes: ${t.data.from}` : ''}${t.data.reason ? ` · ${REASSIGN_REASON_LABEL[t.data.reason as ReassignReason] ?? t.data.reason}` : ''}${t.data.note ? ` · ${t.data.note}` : ''}`
       break
     case 'contact':
       icon = t.data.result === 'no_answer' ? '✕' : '☎'
@@ -83,6 +85,7 @@ function TimelineEntry({ t }: { t: TimelineItem }) {
       body = (
         <>
           por {t.actor}
+          {t.data.cover_reason && t.data.cover_for && ` · cubre a ${t.data.cover_for} (${COVER_REASON_LABEL[t.data.cover_reason as CoverReason] ?? t.data.cover_reason})`}
           {t.data.visit_at && <span className="block font-semibold text-gold-dark">Visitará: {when(t.data.visit_at)}</span>}
           {t.data.callback_at && <span className="block">Volver a contactar: {when(t.data.callback_at)}</span>}
           {t.data.note && <span className="block italic text-ink/70">“{t.data.note}”</span>}
@@ -148,6 +151,9 @@ export function ClientPage() {
   const q = useClient(id)
   const [modal, setModal] = useState<null | 'contact' | 'edit' | 'void'>(null)
   const [reason, setReason] = useState('')
+  const [pendingAssign, setPendingAssign] = useState<string | null | undefined>(undefined)
+  const [reassignReason, setReassignReason] = useState<ReassignReason | null>(null)
+  const [reassignNote, setReassignNote] = useState('')
   const voidClient = useVoidClient(id)
   const assign = useAssign()
   const toast = useToast()
@@ -242,8 +248,16 @@ export function ClientPage() {
                 value={c.assigned_to ?? ''}
                 disabled={assign.isPending}
                 onChange={async (e) => {
+                  const to = e.target.value || null
+                  if (to === c.assigned_to) return
+                  if (reassignNeedsReason([{ assigned_to: c.assigned_to }], to ?? '')) {
+                    setPendingAssign(to)
+                    setReassignReason(null)
+                    setReassignNote('')
+                    return
+                  }
                   try {
-                    await assign.mutateAsync({ ids: [c.id], to: e.target.value || null })
+                    await assign.mutateAsync({ ids: [c.id], to })
                     toast('✓ Responsable actualizado', 'success')
                   } catch (x) {
                     toast((x as Error).message, 'error')
@@ -279,6 +293,23 @@ export function ClientPage() {
       </div>
 
       {modal === 'contact' && <ResultDialog row={followupRowOf(c)} onClose={() => setModal(null)} />}
+      {pendingAssign !== undefined && (
+        <Dialog open onOpenChange={(o) => !o && setPendingAssign(undefined)} title="¿Reasignar?">
+          <ReassignFields reason={reassignReason} note={reassignNote} onReason={setReassignReason} onNote={setReassignNote} />
+          {assign.isError && <p className="mt-2 text-sm text-rb-red">{(assign.error as Error).message}</p>}
+          <div className="mt-4 flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={() => setPendingAssign(undefined)}>Cancelar</Button>
+            <Button className="flex-1" disabled={reassignMissing(true, reassignReason, reassignNote) || assign.isPending}
+              onClick={async () => {
+                try {
+                  await assign.mutateAsync({ ids: [c.id], to: pendingAssign, reason: reassignReason ?? undefined, note: reassignNote.trim() || undefined })
+                  toast('✓ Responsable actualizado', 'success')
+                  setPendingAssign(undefined)
+                } catch { /* se muestra en el diálogo */ }
+              }}>Reasignar</Button>
+          </div>
+        </Dialog>
+      )}
       {modal === 'edit' && <EditClientDialog client={c} onClose={() => setModal(null)} />}
       {modal === 'void' && (
         <Dialog open onOpenChange={(o) => !o && setModal(null)} title={`¿Anular a ${c.full_name}?`} description="Sale de las listas y reportes. No se borra: queda guardado con el motivo.">

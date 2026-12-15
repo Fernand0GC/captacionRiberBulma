@@ -308,6 +308,7 @@ function ContactsTable({
                     <span className="flex flex-col gap-1">
                       <Strikes n={r.contact_attempts} />
                       <span className="text-xs text-ink/45">{r.contact_attempts} de 3 sin respuesta</span>
+                      {r.last_result === 'awaiting_reply' && <span className="text-xs font-semibold">Esperando respuesta</span>}
                     </span>
                   ) : (
                     <WhatDone r={r} />
@@ -358,6 +359,7 @@ function ContactCards({
               <span className="flex shrink-0 items-center gap-2">
                 <InterestTag v={r.interest} />
                 {tab === 'noanswer' && <Strikes n={r.contact_attempts} />}
+                {tab === 'noanswer' && r.last_result === 'awaiting_reply' && <span className="text-xs">Esperando respuesta</span>}
               </span>
             </div>
             <StatusBadge s={s} />

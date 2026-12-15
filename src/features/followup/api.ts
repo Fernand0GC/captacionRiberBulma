@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
 import { uuidv7 } from '@/lib/uuidv7'
-import type { ContactMethod, ContactResult, RejectReason } from './followupRules'
+import type { ContactMethod, ContactResult, CoverReason, RejectReason } from './followupRules'
 
 export { METHOD_LABEL, RESULT_LABEL } from './followupRules'
 export type { ContactMethod, ContactResult, RejectReason } from './followupRules'
@@ -14,6 +14,9 @@ export type FollowupRow = {
   phone_norm: string
   stage: 'capture' | 'recapture' | 'followup' | 'interested'
   contact_attempts: number
+  strike_today?: boolean
+  assigned_to?: string | null
+  assigned_to_name?: string | null
   next_contact_at: string | null
   visit_at: string | null
   client_created_at: string
@@ -56,6 +59,7 @@ export function useAddFollowup() {
       result: ContactResult
       method: ContactMethod
       reject_reason?: RejectReason
+      cover_reason?: CoverReason
       note?: string
       visit_at?: string
       callback_at?: string

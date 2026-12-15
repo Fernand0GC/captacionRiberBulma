@@ -1,8 +1,11 @@
 # Especificación: Captación · Strikes justos, seguimiento exclusivo y reparto sin asignación automática
 
 **Rama**: `feat/074-seguimiento-strikes-exclusivo` · **Worktree**: `worktrees/captacion-074` · **Creada**: 2026-12-15 ·
-**Estado**: Pruebas de aceptación en rojo (2026-12-15): pgTAP `strikes_cover_074_test.sql` 41/57 en rojo por la razón
-correcta; Vitest `strikesCover074.test.ts` en rojo (falta el módulo). Encargo a Codex: `codex/paso-1.md`.
+**Estado**: **Implementada en local (2026-12-15)**, sin push ni producción. Evidencia sobre la base local = copia de
+producción: pgTAP `strikes_cover_074_test.sql` 57/57, suite completa 95 archivos sin diferencias frente a
+`linea-base-pgtap.txt`; ciclo `reverso.sql` → migraciones OK (las 6 funciones vuelven con el md5 de producción);
+Vitest 983/983; typecheck, lint y build OK; navegador 22/22 (`qa/qa-navegador.mjs`). Desarrollo: Codex `gpt-6-sol`
+(paso 1, 106.611 tokens, sin correcciones). QA: Claude.
 
 **Origen**: observaciones de Ventas (2026-12-15) sobre registro, asignación, exclusividad del seguimiento y los
 3 strikes. Análisis con reproducción en local el mismo día: con la cuenta `aux.verdolago` se registraron tres
@@ -236,6 +239,10 @@ Producción tiene el bloque «interés alto» de la migración `20261113000200_c
   - `followup_test.sql`: el 2.º «No contestó» pasa de `message` a `whatsapp_call`; los strikes 1 y 2 se mueven a días
     anteriores con `pg_temp.backdate_074` para seguir probando «3 strikes → Descartado»; la gestión del supervisor en
     un cliente de la auxiliar (065 D6) manda `cover_reason`. Pasa antes y después.
+  - Agregan motivo (`'vacation'` / `cover_reason`) a una llamada que reasigna un cliente con responsable o cubre a
+    otra persona, sin cambiar lo que verifican: `agenda_reassign_test.sql` (2), `agent_assigned_test.sql`,
+    `contact_priority_test.sql`, `referrals_supervisor_test.sql`, `rejected_063_test.sql`, `take_on_followup_test.sql`,
+    `supervisor_branch_lead_test.sql` (2).
 
 ## Fuera de alcance (después)
 
@@ -262,10 +269,23 @@ sin sesiones ni tokens). `submit_capture` local tiene el mismo md5 que producci�
 cuentas semilla de `seed.sql` y 4 clientes QA `00000000-0000-4000-8074-*`. Todas las cuentas locales usan la clave
 `Captacion.2026`. Respaldo de la base local anterior: `RB-union/respaldos-locales/captacion-local-antes-de-prod-2026-12-15.sql.gz`.
 
-## Nota para Fer (se completa al cerrar)
+## Nota para Fer
 
-- Migraciones, en orden: `…_awaiting_reply_enum.sql` → `…_followup_strikes_cover.sql`.
-- Precheck: md5 de `add_followup`, `assign_prospects`, `submit_capture`, `get_prospect`, `list_my_followups`; presencia
-  del bloque «interés alto» en `submit_capture`.
-- Riesgo: celulares con la versión vieja de la app abierta mandan `no_answer` con `message` → error `invalid_input`
-  hasta recargar.
+- **Archivos compartidos tocados**: `src/features/followup/{ResultDialog,InboxPage,api,followupRules}.ts(x)`,
+  `src/features/prospects/{AssignSelection,api,search}.ts(x)` (+ nuevos `ReassignFields.tsx`, `reassignRules.ts`),
+  `src/features/client/{ClientPage,api}.ts(x)`, `src/features/monitoring/exportFollowups.ts`.
+- **Migraciones, en orden y cada una en su transacción** (el enum no puede ir junto):
+  1. `20261223000100_awaiting_reply_enum.sql`
+  2. `20261223000200_followup_strikes_cover.sql`
+  Producción tiene huecos en el historial: aplicar solo estas dos (`db query --linked`), no `db push`.
+- **Precheck**: md5 de producción (2026-12-15) que los parches esperan — `add_followup` `6096091c…`, `assign_prospects`
+  `cc958e80…`, `submit_capture` `cc97c4d2…`, `get_prospect` `aac66af1…`, `my_contacts` `e53135da…`, `my_closed_contacts`
+  `bc196c8f…`. Si alguno cambió, la migración aborta (parche estricto) salvo `submit_capture` (tolerante).
+- **Sin variables de entorno nuevas.**
+- **Verificar**: en la app, «Registrar contacto» con Mensaje muestra «Esperando respuesta»; la encargada en un cliente
+  ajeno ve «¿Por qué lo atiendes tú?».
+- **Volver atrás**: `specs/074-seguimiento-strikes-exclusivo/reverso.sql` (restaura las 6 funciones exactas y borra
+  columnas; el valor de enum queda sin uso) y revertir el commit de la app.
+- **Riesgos**: (1) quien tenga la app vieja abierta y registre «No contestó» por Mensaje recibe error hasta recargar
+  (PWA, avisar «cierra y abre la app»); (2) desde el pase, reasignar en Gestión/Agenda/ficha pide motivo: avisar a
+  Ventas; (3) los clientes de interés alto ya no tienen responsable al captarse: la encargada debe repartirlos.

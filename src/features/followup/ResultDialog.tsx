@@ -1,17 +1,18 @@
 import { useState } from 'react'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { ProductPicker } from '@/features/capture/ProductPicker'
 import { useCatalogs } from '@/features/capture/useCatalogs'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { useToast } from '@/ui/Toast'
 import { fmtDate, fmtTime } from '@/features/prospects/format'
-import { followupMissing, REJECT_REASON_LABEL, type RejectReason } from './followupRules'
+import { COVER_REASON_LABEL, followupMissing, needsCoverReason, REJECT_REASON_LABEL, resultsForMethod, strikeHint, type CoverReason, type RejectReason } from './followupRules'
 import { suggestedMethod } from './lastAction'
 import { METHOD_LABEL, RESULT_LABEL, useAddFollowup, type ContactMethod, type ClosedRow, type ContactResult, type FollowupRow } from './api'
 
 // Resultados agrupados según el embudo del negocio (FR-037…FR-039).
 const GROUPS: { title: string; tone: 'neutral' | 'good' | 'bad'; results: ContactResult[] }[] = [
-  { title: 'Sin contacto', tone: 'neutral', results: ['no_answer'] },
+  { title: 'Sin contacto', tone: 'neutral', results: ['no_answer', 'awaiting_reply'] },
   { title: 'Seguimiento', tone: 'good', results: ['looking_product', 'visit_store', 'call_later'] },
   { title: 'Cliente potencial y venta', tone: 'good', results: ['very_interested', 'sold'] },
   { title: 'Sin interés', tone: 'bad', results: ['not_interested', 'wrong_number', 'rejected'] },
@@ -42,6 +43,9 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
   const [method, setMethod] = useState<ContactMethod>(() => (visitAnswer === 'came' ? 'store' : suggestedMethod(row.id)))
   const [result, setResult] = useState<ContactResult | null>(null)
   const [rejectReason, setRejectReason] = useState<RejectReason | null>(null)
+  const [coverReason, setCoverReason] = useState<CoverReason | null>(null)
+  const { profile } = useAuth()
+  const needsCover = profile ? needsCoverReason({ assigned_to: row.assigned_to ?? null }, profile.id) : false
   const [visit, setVisit] = useState(() => localInput(1, 10))
   const [callback, setCallback] = useState(() => localInput(1, 9))
   const [productId, setProductId] = useState<number | null>(row.product_id)
@@ -50,9 +54,7 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
   const { catalogs } = useCatalogs()
   const add = useAddFollowup()
   const toast = useToast()
-  const attemptsLeft = 3 - row.contact_attempts
-
-  const missing = followupMissing({ result, rejectReason, note, visit, callback, productId })
+  const missing = followupMissing({ result, rejectReason, note, visit, callback, productId, coverReason }, { needsCover })
 
   async function save() {
     if (!result || missing) return
@@ -61,6 +63,7 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
         prospect_id: row.id,
         result,
         method,
+        cover_reason: needsCover ? coverReason ?? undefined : undefined,
         reject_reason: result === 'rejected' && rejectReason ? rejectReason : undefined,
         note: note.trim() || undefined,
         visit_at: result === 'visit_store' ? new Date(visit).toISOString() : undefined,
@@ -72,7 +75,7 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
           ? res.stage === 'lost'
             ? 'Tercer intento sin respuesta: queda como Sin interés.'
             : `No contestó (${res.contact_attempts}/3). Vuelve mañana.`
-          : `✓ ${RESULT_LABEL[result]} → ${STAGE_AFTER[result]}`,
+          : result === 'awaiting_reply' ? '✓ Esperando respuesta. Vuelve mañana.' : `✓ ${RESULT_LABEL[result]} → ${STAGE_AFTER[result]}`,
         'success',
       )
       onClose()
@@ -91,7 +94,7 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
               type="button"
               role="radio"
               aria-checked={method === m}
-              onClick={() => setMethod(m)}
+              onClick={() => { setMethod(m); if (result && !resultsForMethod(m).includes(result)) setResult(null) }}
               className={`min-h-10 rounded-xl text-sm font-semibold ${method === m ? 'bg-ink text-gold-light' : 'text-ink/60'}`}
             >
               {METHOD_LABEL[m]}
@@ -107,12 +110,26 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
           </p>
         )}
 
+        {needsCover && (
+          <div role="radiogroup" aria-label="¿Por qué lo atiendes tú?" className="flex flex-col gap-2">
+            <p className="font-semibold">¿Por qué lo atiendes tú?</p>
+            <p className="text-sm text-ink/60">Le corresponde a {row.assigned_to_name ?? 'otra persona'}</p>
+            <div className="grid grid-cols-3 gap-2">
+              {(Object.keys(COVER_REASON_LABEL) as CoverReason[]).map((r) => (
+                <button key={r} type="button" role="radio" aria-checked={coverReason === r} onClick={() => setCoverReason(r)}
+                  className={`min-h-11 rounded-xl border px-1 text-sm ${coverReason === r ? 'bg-ink text-white' : 'bg-white text-ink'}`}>
+                  {COVER_REASON_LABEL[r]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div role="radiogroup" aria-label="Resultado" className="flex flex-col gap-3">
           {GROUPS.filter((g) => !(visitAnswer === 'came' && g.title === 'Sin contacto')).map((g) => (
             <div key={g.title}>
               <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink/45">{g.title}</p>
               <div className="grid grid-cols-2 gap-2">
-                {g.results.map((r) => {
+                {g.results.filter((r) => resultsForMethod(method).includes(r)).map((r) => {
                   const active = result === r
                   return (
                     <button
@@ -133,7 +150,8 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
                       }`}
                     >
                       {RESULT_LABEL[r]}
-                      {r === 'no_answer' && <span className="block text-xs font-normal opacity-70">quedan {attemptsLeft} de 3</span>}
+                      {r === 'no_answer' && <span className="block text-xs font-normal opacity-70">{strikeHint(row.contact_attempts, row.strike_today ?? false)}</span>}
+                      {r === 'awaiting_reply' && <span className="block text-xs font-normal opacity-70">no cuenta como intento</span>}
                     </button>
                   )
                 })}
