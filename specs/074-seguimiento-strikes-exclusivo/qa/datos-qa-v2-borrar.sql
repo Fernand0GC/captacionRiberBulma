@@ -9,6 +9,6 @@ delete from public.contact_priorities where prospect_id::text like '00000000-000
 delete from public.prospects where id::text like '00000000-0000-4000-8074-0000000001%';
 alter table public.followups enable trigger followups_immutable;
 alter table public.assignment_events enable trigger assignment_events_immutable;
-delete from public.profiles where id = '00000000-0000-4000-8074-0000000000b1';
-delete from auth.users where id = '00000000-0000-4000-8074-0000000000b1';
+delete from public.profiles where id in ('00000000-0000-4000-8074-0000000000b1', '00000000-0000-4000-8074-0000000000b2');
+delete from auth.users where id in ('00000000-0000-4000-8074-0000000000b1', '00000000-0000-4000-8074-0000000000b2');
 commit;

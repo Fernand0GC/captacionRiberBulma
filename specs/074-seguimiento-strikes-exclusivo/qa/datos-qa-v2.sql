@@ -2,9 +2,12 @@
 begin;
 insert into auth.users (instance_id, id, aud, role, email, created_at, updated_at)
 values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8074-0000000000b1', 'authenticated', 'authenticated',
-        'aux.vacaciones074@captacion.riberbulma.local', now(), now()) on conflict do nothing;
+        'aux.vacaciones074@captacion.riberbulma.local', now(), now()),
+       ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8074-0000000000b2', 'authenticated', 'authenticated',
+        'aux.retirada074@captacion.riberbulma.local', now(), now()) on conflict do nothing;
 insert into public.profiles (id, username, full_name, role, branch_id, contract_type, active, deactivated_at)
-values ('00000000-0000-4000-8074-0000000000b1', 'aux.vacaciones074', 'Aux Vacaciones QA', 'field_assistant', 5, 'permanent', true, null)
+values ('00000000-0000-4000-8074-0000000000b1', 'aux.vacaciones074', 'Aux Vacaciones QA', 'field_assistant', 5, 'permanent', true, null),
+       ('00000000-0000-4000-8074-0000000000b2', 'aux.retirada074', 'Aux Retirada QA', 'field_assistant', 5, 'permanent', false, now())
 on conflict do nothing;
 create temp table qa (n text, owner uuid, cap int, stage text, nxt int, name text);
 insert into qa values
@@ -16,7 +19,10 @@ insert into qa values
   ('06', '00000000-0000-4000-8074-0000000000b1', 6, 'recapture', 3, 'QA074 Traspaso Seis'),
   ('11', '00000000-0000-4000-8000-000000000004', 7, 'capture', null, 'QA074 Siete Dias Sin Contacto'),
   ('12', '00000000-0000-4000-8000-000000000004', 9, 'capture', null, 'QA074 Nueve Dias Sin Contacto'),
-  ('13', '00000000-0000-4000-8000-000000000004', 3, 'capture', null, 'QA074 Tres Dias Sin Contacto');
+  ('13', '00000000-0000-4000-8000-000000000004', 3, 'capture', null, 'QA074 Tres Dias Sin Contacto'),
+  ('21', '00000000-0000-4000-8074-0000000000b2', 4, 'capture', null, 'QA074 De Retirada Uno'),
+  ('22', '00000000-0000-4000-8074-0000000000b2', 6, 'recapture', 1, 'QA074 De Retirada Dos'),
+  ('23', '00000000-0000-4000-8074-0000000000b2', 8, 'recapture', 2, 'QA074 De Retirada Tres');
 insert into public.prospects (id, full_name, phone_raw, phone_norm, branch_id, created_by, client_created_at, shift, stage,
                               assigned_to, next_contact_at)
 select ('00000000-0000-4000-8074-0000000001' || n)::uuid, name, '7974' || '01' || n, '7974' || '01' || n, 5,
