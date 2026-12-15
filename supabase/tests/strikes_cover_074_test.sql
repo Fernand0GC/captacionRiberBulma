@@ -150,7 +150,7 @@ select is(pg_temp.e074(pg_temp.fu('154', '06', 'looking_product', 'whatsapp_call
 select is(pg_temp.e074(pg_temp.fu('155', '07', 'looking_product', 'whatsapp_call') || ' ->> ''stage'''), 'followup',
   'H3.4: en un cliente sin responsable no se pide motivo');
 select is(pg_temp.e074($$(select string_agg(e ->> 'data', '') from jsonb_array_elements(
-    public.get_prospect('01900000-0000-7000-8074-000000000105') -> 'history') e
+    public.get_prospect('01900000-0000-7000-8074-000000000105') -> 'timeline') e
   where e ->> 'type' = 'contact' and (e -> 'data' ->> 'cover_reason') is not null)$$) ~ '"cover_for": "Auxiliar Verdolago"', true,
   'H3.3 / RF-7405: el historial dice a quién cubrió');
 select tests.login_as('00000000-0000-4000-8000-000000000005');
@@ -195,7 +195,7 @@ select is(pg_temp.e074($$public.assign_prospects(array['01900000-0000-7000-8074-
 select is(pg_temp.e074($$public.assign_prospects(array['01900000-0000-7000-8074-000000000111']::uuid[], '00000000-0000-4000-8000-000000000004')$$),
   '1', 'H4.2: primera asignación sin motivo');
 select is(pg_temp.e074($$(select string_agg(coalesce(e -> 'data' ->> 'reason', '-'), ',') from jsonb_array_elements(
-    public.get_prospect('01900000-0000-7000-8074-000000000108') -> 'history') e where e ->> 'type' = 'assignment')$$) ~ 'vacation', true,
+    public.get_prospect('01900000-0000-7000-8074-000000000108') -> 'timeline') e where e ->> 'type' = 'assignment')$$) ~ 'vacation', true,
   'H4.1 / RF-7405: el historial de la ficha trae el motivo');
 select tests.login_as('00000000-0000-4000-8000-000000000004');
 select is(pg_temp.e074($$public.assign_prospects(array['01900000-0000-7000-8074-000000000105']::uuid[], '00000000-0000-4000-8000-000000000004', 'vacation', null)$$),

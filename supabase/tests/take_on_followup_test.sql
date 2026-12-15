@@ -18,7 +18,7 @@ select is((select count(*)::int from public.assignment_events where prospect_id 
 
 -- Con responsable, otro seguimiento (del encargado) no cambia el responsable
 select tests.login_as('00000000-0000-4000-8000-000000000003');
-select public.add_followup('{"id":"01900000-0000-7000-8000-000000000492","prospect_id":"01900000-0000-7000-8000-000000000401","result":"no_answer"}');
+select public.add_followup('{"id":"01900000-0000-7000-8000-000000000492","prospect_id":"01900000-0000-7000-8000-000000000401","result":"no_answer","cover_reason":"vacation"}');
 select tests.logout();
 select is((select assigned_to from public.prospects where full_name = 'Toma Seguimiento'), '00000000-0000-4000-8000-000000000009'::uuid,
   'si ya tiene responsable, no se lo quita');

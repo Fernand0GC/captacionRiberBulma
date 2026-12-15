@@ -55,7 +55,7 @@ select tests.login_as('00000000-0000-4000-8000-000000000004');
 select throws_ok($$ select public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2') $$,
   'P0001', 'forbidden', 'auxiliar no reasigna');
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select is(pg_temp.r065($q$public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2')$q$),
+select is(pg_temp.r065($q$public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2', 'vacation')$q$),
   'ok', 'spec 065: el supervisor reasigna en su sucursal');
 select tests.login_as('00000000-0000-4000-8000-000000000007');
 select throws_ok($$ select public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2') $$,
@@ -69,7 +69,7 @@ select throws_ok($$ select public.assign_prospects(array[pg_temp.pid('01')], '00
   'P0001', 'invalid_input', 'no se reasigna a alguien de otra sucursal');
 
 -- Reasignar los dos a a2 ------------------------------------------------------------------------------------------
-select is(public.assign_prospects(array[pg_temp.pid('01'), pg_temp.pid('02')], '00000000-0000-4000-8000-0000000025a2'),
+select is(public.assign_prospects(array[pg_temp.pid('01'), pg_temp.pid('02')], '00000000-0000-4000-8000-0000000025a2', 'vacation'),
   2, 'el encargado reasigna los dos atrasados');
 select is((select count(*)::int from pg_temp.rows() r where r ->> 'assigned_to' = '00000000-0000-4000-8000-0000000025a2'),
   2, 'después: los dos están en la agenda de a2');

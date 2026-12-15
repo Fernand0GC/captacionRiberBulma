@@ -79,7 +79,7 @@ select name, pg_temp.q(q), kind from (values
   -- reasignar, ocultar, poner para hoy, gestiones
   ('assign A a A',            $$public.assign_prospects(array[{P5}::uuid], '00000000-0000-4000-8000-000000000004')$$, 'write'),
   ('assign B a B',            $$public.assign_prospects(array[{P7}::uuid], '00000000-0000-4000-8000-000000000007')$$, 'write'),
-  ('assign A a otra persona de A', $$public.assign_prospects(array[{P5}::uuid], '00000000-0000-4000-8000-000000000003')$$, 'write'),
+  ('assign A a otra persona de A', $$public.assign_prospects(array[{P5}::uuid], '00000000-0000-4000-8000-000000000003', 'vacation')$$, 'write'),
   ('assign A a B',            $$public.assign_prospects(array[{P5}::uuid], '00000000-0000-4000-8000-000000000007')$$, 'write'),
   ('set_assigned_hidden A',   $$public.set_assigned_hidden('00000000-0000-4000-8000-000000000004', array[{P5}::uuid], true)$$, 'write'),
   ('set_assigned_hidden B',   $$public.set_assigned_hidden('00000000-0000-4000-8000-000000000007', array[{P7}::uuid], true)$$, 'write'),
@@ -240,7 +240,7 @@ create function pg_temp.audit_actor(p_id uuid) returns uuid language sql securit
 $f$;
 grant execute on function pg_temp.event_actor(uuid), pg_temp.audit_actor(uuid) to authenticated;
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select is(public.assign_prospects(array[(select p5 from k)], '00000000-0000-4000-8000-000000000003'), 1,
+select is(public.assign_prospects(array[(select p5 from k)], '00000000-0000-4000-8000-000000000003', 'vacation'), 1,
   'H2.2: el supervisor reasigna a otra persona de su sucursal');
 select is(pg_temp.event_actor((select p5 from k)), '00000000-0000-4000-8000-000000000005'::uuid,
   'H2.2: assignment_events a nombre del supervisor');

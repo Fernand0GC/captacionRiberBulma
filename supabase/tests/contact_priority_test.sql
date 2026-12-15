@@ -114,7 +114,7 @@ select tests.login_as('00000000-0000-4000-8000-000000000003');
 select is(pg_temp.agenda('02') ->> 'priority_today', 'false', 'B5 · la prioridad de ayer no cuenta hoy');
 
 -- B6 · si se reasigna, no lo sigue ---------------------------------------------------------------------------------
-select is(public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000026a2'), 1, 'se reasigna 01 a a2');
+select is(public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000026a2', 'vacation'), 1, 'se reasigna 01 a a2');
 select is(pg_temp.agenda('01') ->> 'priority_today', 'false', 'B6 · para a2 no es prioridad');
 select is(public.set_contact_priority('00000000-0000-4000-8000-0000000026a1', array[pg_temp.pid('01')], true),
   '{"changed": 0, "skipped": 1}'::jsonb, 'P3 · ya no es de a1: se salta');
