@@ -87,8 +87,8 @@ select ok((select reject_reason is null from public.followups where id = '019000
 -- 9 Permisos
 -- 6304 está asignada a la auxiliar: el supervisor no la trabaja (no administra la sucursal)
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select is(pg_temp.r065($q$public.add_followup('{"id":"01900000-0000-7000-8000-00000000a309","prospect_id":"01900000-0000-7000-8000-000000006304","result":"rejected","reject_reason":"debtor","cover_reason":"vacation"}')$q$),
-  'ok', 'spec 065 D6: el supervisor trabaja una ficha ajena de su sucursal');
+select is(pg_temp.r065($q$public.add_followup('{"id":"01900000-0000-7000-8000-00000000a309","prospect_id":"01900000-0000-7000-8000-000000006304","result":"rejected","reject_reason":"debtor"}')$q$),
+  'forbidden', 'spec 074 D4 (reemplaza 065 D6): el supervisor no trabaja una ficha ajena');
 select tests.login_as('00000000-0000-4000-8000-000000000007');
 select throws_ok($$ select public.add_followup('{"id":"01900000-0000-7000-8000-00000000a310","prospect_id":"01900000-0000-7000-8000-000000006304","result":"rejected","reject_reason":"debtor"}') $$,
   'P0001', 'forbidden', 'encargado de otra sucursal: no rechaza');

@@ -39,7 +39,7 @@ $$;
 grant execute on function pg_temp.pid(text), pg_temp.at(integer, text), pg_temp.rows() to authenticated;
 
 -- Dos atrasados de a1:
---  01 nunca contactado, asignado hace 3 días            → atrasado «asignado hace 3 días»
+--  01 nunca contactado, asignado hace 7 días            → atrasado (spec 074: +5 días, se reasigna suelto)
 --  02 recaptación agendada ayer, sin contacto           → atrasado «tocaba ayer»
 insert into public.prospects (id, full_name, phone_raw, phone_norm, branch_id, created_by, client_created_at, shift, stage,
                               assigned_to, next_contact_at, visit_at, contact_attempts, lost_reason_id)
@@ -47,15 +47,17 @@ values
   (pg_temp.pid('01'), 'Reas Cliente 01', '79250001', '79250001', 5, '00000000-0000-4000-8000-000000000006', pg_temp.at(-5, '09:00'), 'morning', 'capture', '00000000-0000-4000-8000-0000000025a1', null, null, 0, null),
   (pg_temp.pid('02'), 'Reas Cliente 02', '79250002', '79250002', 5, '00000000-0000-4000-8000-000000000006', pg_temp.at(-5, '09:00'), 'morning', 'recapture', '00000000-0000-4000-8000-0000000025a1', pg_temp.at(-1, '09:00'), null, 1, null);
 insert into public.assignment_events (prospect_id, from_user, to_user, actor_id, created_at) values
-  (pg_temp.pid('01'), null, '00000000-0000-4000-8000-0000000025a1', '00000000-0000-4000-8000-000000000003', pg_temp.at(-3, '10:00')),
-  (pg_temp.pid('02'), null, '00000000-0000-4000-8000-0000000025a1', '00000000-0000-4000-8000-000000000003', pg_temp.at(-5, '10:00'));
+  (pg_temp.pid('01'), null, '00000000-0000-4000-8000-0000000025a1', '00000000-0000-4000-8000-000000000003', pg_temp.at(-7, '10:00')),
+  (pg_temp.pid('02'), null, '00000000-0000-4000-8000-0000000025a1', '00000000-0000-4000-8000-000000000003', pg_temp.at(-8, '10:00'));
+-- Spec 074 D11/D15: para reasignarlos sueltos deben llevar más de 5 días sin contactar desde captación y asignación.
+update public.prospects set client_created_at = pg_temp.at(-9, '09:00') where id in (pg_temp.pid('01'), pg_temp.pid('02'));
 
 -- Permisos: quien no es gestor no reasigna -------------------------------------------------------------------------
 select tests.login_as('00000000-0000-4000-8000-000000000004');
 select throws_ok($$ select public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2') $$,
   'P0001', 'forbidden', 'auxiliar no reasigna');
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select is(pg_temp.r065($q$public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2', 'vacation')$q$),
+select is(pg_temp.r065($q$public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2')$q$),
   'ok', 'spec 065: el supervisor reasigna en su sucursal');
 select tests.login_as('00000000-0000-4000-8000-000000000007');
 select throws_ok($$ select public.assign_prospects(array[pg_temp.pid('01')], '00000000-0000-4000-8000-0000000025a2') $$,
@@ -69,7 +71,7 @@ select throws_ok($$ select public.assign_prospects(array[pg_temp.pid('01')], '00
   'P0001', 'invalid_input', 'no se reasigna a alguien de otra sucursal');
 
 -- Reasignar los dos a a2 ------------------------------------------------------------------------------------------
-select is(public.assign_prospects(array[pg_temp.pid('01'), pg_temp.pid('02')], '00000000-0000-4000-8000-0000000025a2', 'vacation'),
+select is(public.assign_prospects(array[pg_temp.pid('01'), pg_temp.pid('02')], '00000000-0000-4000-8000-0000000025a2'),
   2, 'el encargado reasigna los dos atrasados');
 select is((select count(*)::int from pg_temp.rows() r where r ->> 'assigned_to' = '00000000-0000-4000-8000-0000000025a2'),
   2, 'después: los dos están en la agenda de a2');

@@ -358,7 +358,7 @@ Producción tiene el bloque «interés alto» de la migración `20261113000200_c
   - `transfer_pending() returns jsonb`: personas **inactivas** de las sucursales que lidera quien consulta, con su
     cantidad de clientes en proceso (> 0): `[{id, full_name, branch_id, clients}]`.
 
-- **RF-7412**: `list_followup_status(f jsonb, p_page integer, p_size integer)` (firma sin cambio; md5 local de
+- **RF-7412**: `list_followup_status(f jsonb, p_limit integer, p_offset integer)` (firma sin cambio; md5 local de
   partida `f05210e6…`): con `patch_function` estricto,
   - nuevo filtro `f ->> 'uncontacted'` (booleano, vacío = falso): si es verdadero, solo filas con
     `uncontacted_days > 5`, ordenadas por `uncontacted_days` descendente (luego el orden actual);
@@ -387,14 +387,20 @@ Producción tiene el bloque «interés alto» de la migración `20261113000200_c
   - `followup_test.sql`: el 2.º «No contestó» pasa de `message` a `whatsapp_call`; los strikes 1 y 2 se mueven a días
     anteriores con `pg_temp.backdate_074`. La gestión del supervisor en un cliente de la auxiliar (065 D6) pasa a
     esperar `forbidden` (D4).
-  - v2: se deshace el `'vacation'` / `cover_reason` agregado en la v1 a `agenda_reassign_test.sql`,
-    `agent_assigned_test.sql`, `contact_priority_test.sql`, `referrals_supervisor_test.sql`, `rejected_063_test.sql`,
-    `take_on_followup_test.sql` y `supervisor_branch_lead_test.sql`. Cada llamada se revisa en la fase de pruebas:
-    reasignar un cliente nunca contactado sigue pasando; reasignar uno ya contactado espera `in_followup` (D11);
-    registrar un contacto en un cliente ajeno espera `forbidden` (D4). La lista exacta se anota aquí al hacerlo.
-  - `strikes_cover_074_test.sql` → se reescribe como `strikes_transfer_074_test.sql` (H1, H2, H3, H4, H6, H7).
-  - Ojo con D11: las pruebas de 020/024/025 que reasignan «sin contactar» un cliente asignado **antes de hoy** pero hace
-    5 días o menos pasan a esperar `too_soon` (o se mueve la asignación a 6+ días con `backdate`).
+  - v2 (2026-12-15): se deshizo el `'vacation'` / `cover_reason` de la v1. Lista exacta:
+    - `followup_test.sql` (supervisor en cliente ajeno) y `rejected_063_test.sql` (supervisor rechaza ficha ajena):
+      esperan `forbidden` (D4, reemplaza 065 D6).
+    - `take_on_followup_test.sql`: la gestión del encargado en un cliente con responsable pasa a `throws_ok … forbidden`
+      (plan 4 → 5).
+    - `agent_assigned_test.sql` y `referrals_supervisor_test.sql`: sin cambio de fondo (el cliente reasignado ya cumple
+      D11: sin contactar hace meses, o recibido hoy).
+    - `agenda_reassign_test.sql` y `contact_priority_test.sql`: los clientes que se reasignan pasan a +5 días sin contactar
+      (captados hace 9 días, asignados hace 7–8), porque con D11 un atrasado de 3 días ya no se reasigna suelto.
+    - `supervisor_branch_lead_test.sql`: P5 deja de salir de los datos de la base (cambiaban con el día) y es un cliente
+      propio de la auxiliar, sin contactar hace 10 días. Su caso 183 («el supervisor reparte 1 cliente») falla también
+      sin la 074: depende de que haya clientes sin asignar captados hoy en la sucursal 5 (dato, no código).
+  - `strikes_cover_074_test.sql` → `strikes_transfer_074_test.sql` (122 casos: H1–H7 y estructura).
+  - `tests/unit/strikesCover074.test.ts` → `strikesTransfer074.test.ts`.
 
 ## Fuera de alcance (después)
 

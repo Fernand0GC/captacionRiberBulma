@@ -1,5 +1,5 @@
 begin;
-select plan(4);
+select plan(5);
 
 -- Captación sin responsable de la volantera de Verdolago
 select tests.login_as('00000000-0000-4000-8000-000000000006');
@@ -18,7 +18,8 @@ select is((select count(*)::int from public.assignment_events where prospect_id 
 
 -- Con responsable, otro seguimiento (del encargado) no cambia el responsable
 select tests.login_as('00000000-0000-4000-8000-000000000003');
-select public.add_followup('{"id":"01900000-0000-7000-8000-000000000492","prospect_id":"01900000-0000-7000-8000-000000000401","result":"no_answer","cover_reason":"vacation"}');
+select throws_ok($$ select public.add_followup('{"id":"01900000-0000-7000-8000-000000000492","prospect_id":"01900000-0000-7000-8000-000000000401","result":"no_answer","method":"whatsapp_call"}') $$,
+  'P0001', 'forbidden', 'spec 074 D4: el encargado no registra en un cliente de otra persona');
 select tests.logout();
 select is((select assigned_to from public.prospects where full_name = 'Toma Seguimiento'), '00000000-0000-4000-8000-000000000009'::uuid,
   'si ya tiene responsable, no se lo quita');

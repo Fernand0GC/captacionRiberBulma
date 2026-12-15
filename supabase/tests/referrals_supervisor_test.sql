@@ -83,7 +83,7 @@ select throws_ok($$ select public.referral_batch_save(jsonb_build_object('branch
   'referrer_new', '{"name":"Sup Ajeno","kind":"staff"}'::jsonb,
   'items', jsonb_build_array(pg_temp.item('03', '76548003', null)))) $$, 'P0001', 'forbidden', 'no carga en otra sucursal');
 select is(pg_temp.r065($q$public.assign_prospects(array['01900000-0000-7000-8000-000000048001'::uuid],
-  '00000000-0000-4000-8000-000000000005', 'vacation')$q$), 'ok', 'spec 065 (reemplaza 048 D4): el supervisor reasigna en su sucursal');
+  '00000000-0000-4000-8000-000000000005')$q$), 'ok', 'spec 065 (reemplaza 048 D4): el supervisor reasigna en su sucursal');
 
 -- Cambio de rol: el permiso se borra (trigger de la 029) -----------------------------------------------------
 select tests.logout();

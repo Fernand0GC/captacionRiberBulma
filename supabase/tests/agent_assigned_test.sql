@@ -99,7 +99,7 @@ select is((pg_temp.asg('Asg Cliente 1') ->> 'branch_id')::int, 5, '020: y la suc
 
 -- Spec 020: reasignar desde el modal usa assign_prospects y no cambia los números del período ---------------------
 select tests.login_as('00000000-0000-4000-8000-000000000003');
-select is(public.assign_prospects(array['01900000-0000-7000-8000-0000000012a6']::uuid[], '00000000-0000-4000-8000-000000000005', 'vacation'),
+select is(public.assign_prospects(array['01900000-0000-7000-8000-0000000012a6']::uuid[], '00000000-0000-4000-8000-000000000005'),
   1, '020: el encargado reasigna p6 (sin contactar) al supervisor');
 select tests.login_as('00000000-0000-4000-8000-000000000002');
 delete from r where k in ('act', 'list');

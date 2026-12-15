@@ -96,8 +96,8 @@ select is(public.add_followup('{"id":"01900000-0000-7000-8000-0000000000c1","pro
 
 -- Otro usuario no puede registrar sobre algo que no tiene asignado
 select tests.login_as('00000000-0000-4000-8000-000000000005');
-select is(pg_temp.r065($q$public.add_followup('{"id":"01900000-0000-7000-8000-0000000000d1","prospect_id":"01900000-0000-7000-8000-0000000000f1","result":"looking_product","cover_reason":"vacation"}')$q$),
-  'ok', 'spec 065 D6 + 074 D4: el supervisor registra gestiones en clientes de su sucursal (con motivo)');
+select is(pg_temp.r065($q$public.add_followup('{"id":"01900000-0000-7000-8000-0000000000d1","prospect_id":"01900000-0000-7000-8000-0000000000f1","result":"looking_product"}')$q$),
+  'forbidden', 'spec 074 D4 (reemplaza 065 D6): el supervisor no registra gestiones en clientes de otra persona');
 select tests.login_as('00000000-0000-4000-8000-000000000006');
 select throws_ok($$ select public.list_my_followups() $$, 'P0001', 'forbidden', 'volantero no tiene bandeja');
 
