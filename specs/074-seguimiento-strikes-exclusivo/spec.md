@@ -1,10 +1,11 @@
 # Especificación: Captación · Strikes justos, un cliente = una persona y traspaso por ausencia
 
 **Rama**: `feat/074-seguimiento-strikes-exclusivo` · **Worktree**: `worktrees/captacion-074` · **Creada**: 2026-12-15 ·
-**Estado**: **Rediseño 2026-12-15 (v2)** tras aclarar el pedido con Ventas. La v1 (commit `21936d1`, solo local, sin
-push) implementó H1, H2 y H5, que se conservan, y una versión equivocada de la exclusividad («cubrir con motivo» y
-«reasignar con motivo»), que se reemplaza por H3, H4 y H6 de esta versión. Pendiente: pruebas de la v2, encargo a
-Codex (paso 2), QA. **Ajuste 2026-12-15 (Jessica Cortez, Ventas)**: D11/H4 pasan a «Sin contactar +5 días» (H7).
+**Estado**: **Implementada en local 2026-12-15 (v2)**, commit `661cf40`, sin push ni producción. Evidencia: pgTAP
+`strikes_transfer_074` 122/122; suite completa igual a la línea base (salvo `supervisor_branch_lead` 183, dato del
+día, falla también sin la 074); Vitest 989/989; tipos, lint y build OK; navegador `qa/qa-navegador-v2.mjs` 28/28;
+reverso probado (7 funciones vuelven al md5 de producción, corre dos veces) y migración reaplicada. Pendiente: validar
+con Ventas (sección «Por validar») y pase a producción por Fer.
 
 **Origen**: observaciones de Ventas (2026-12-15) sobre registro, asignación, exclusividad del seguimiento y los
 3 strikes. Análisis con reproducción en local el mismo día: con la cuenta `aux.verdolago` se registraron tres
@@ -434,23 +435,30 @@ sin sesiones ni tokens). `submit_capture` local tiene el mismo md5 que producci�
 cuentas semilla de `seed.sql` y 4 clientes QA `00000000-0000-4000-8074-*`. Todas las cuentas locales usan la clave
 `Captacion.2026`. Respaldo de la base local anterior: `RB-union/respaldos-locales/captacion-local-antes-de-prod-2026-12-15.sql.gz`.
 
-## Nota para Fer (v1; se actualiza al cerrar la v2)
+## Nota para Fer (v2, 2026-12-15)
 
 - **Archivos compartidos tocados**: `src/features/followup/{ResultDialog,InboxPage,api,followupRules}.ts(x)`,
-  `src/features/prospects/{AssignSelection,api,search}.ts(x)` (+ nuevos `ReassignFields.tsx`, `reassignRules.ts`),
-  `src/features/client/{ClientPage,api}.ts(x)`, `src/features/monitoring/exportFollowups.ts`.
+  `src/features/prospects/{AssignSelection,ContactDialog,ProspectsPage,api,search}.ts(x)` (+ nuevos
+  `TransferDialog.tsx`, `transferRules.ts`; se borran `ReassignFields.tsx` y `reassignRules.ts` de la v1),
+  `src/features/client/{ClientPage,api}.ts(x)`, `src/features/monitoring/{AssignedPanel,FollowupStatusView,api,exportFollowups}.ts(x)`,
+  `src/features/admin/UsersPage.tsx`.
 - **Migraciones, en orden y cada una en su transacción** (el enum no puede ir junto):
   1. `20261223000100_awaiting_reply_enum.sql`
-  2. `20261223000200_followup_strikes_cover.sql`
+  2. `20261223000200_followup_strikes_transfer.sql`
   Producción tiene huecos en el historial: aplicar solo estas dos (`db query --linked`), no `db push`.
-- **Precheck**: md5 de producción (2026-12-15) que los parches esperan — `add_followup` `6096091c…`, `assign_prospects`
-  `cc958e80…`, `submit_capture` `cc97c4d2…`, `get_prospect` `aac66af1…`, `my_contacts` `e53135da…`, `my_closed_contacts`
-  `bc196c8f…`. Si alguno cambió, la migración aborta (parche estricto) salvo `submit_capture` (tolerante).
+- **Precheck**: md5 de `pg_get_functiondef` en producción (2026-12-15) que los parches esperan — `add_followup`
+  `6096091c…`, `assign_prospects` `cc958e80…`, `submit_capture` `cc97c4d2…` (parche tolerante), `get_prospect`
+  `aac66af1…`, `my_contacts` `e53135da…`, `my_closed_contacts` `bc196c8f…`, `list_followup_status` `d67d3eda…`.
+  Si alguno cambió, la migración aborta (parche estricto).
 - **Sin variables de entorno nuevas.**
-- **Verificar**: en la app, «Registrar contacto» con Mensaje muestra «Esperando respuesta»; la encargada en un cliente
-  ajeno ve «¿Por qué lo atiendes tú?».
-- **Volver atrás**: `specs/074-seguimiento-strikes-exclusivo/reverso.sql` (restaura las 6 funciones exactas y borra
-  columnas; el valor de enum queda sin uso) y revertir el commit de la app.
-- **Riesgos**: (1) quien tenga la app vieja abierta y registre «No contestó» por Mensaje recibe error hasta recargar
-  (PWA, avisar «cierra y abre la app»); (2) desde el pase, reasignar en Gestión/Agenda/ficha pide motivo: avisar a
-  Ventas; (3) los clientes de interés alto ya no tienen responsable al captarse: la encargada debe repartirlos.
+- **Verificar**: la encargada abre la ficha de un cliente de una auxiliar y ve «Lo sigue …» sin «Registrar contacto»;
+  Seguimientos muestra «Sin contactar +5 días · N»; en Actividad › Clientes asignados aparece «Traspasar clientes»;
+  la gerencia ve el aviso de Luis Manuel Ortiz Bravo (Guayaramerín, 115 clientes, dado de baja).
+- **Volver atrás**: `specs/074-seguimiento-strikes-exclusivo/reverso.sql` (restaura las 7 funciones exactas, borra
+  las funciones y columnas nuevas y el registro de la migración 2; el valor de enum queda sin uso) y revertir el
+  commit de la app.
+- **Riesgos**: (1) app vieja abierta (PWA) registrando «No contestó» por Mensaje recibe error hasta recargar: avisar
+  «cierra y abre la app»; (2) desde el pase la encargada y el supervisor **ya no registran** en clientes ajenos y un
+  atrasado de 1–5 días no se reasigna suelto (Agenda 025, Clientes asignados 020): avisar a Ventas; (3) el interés
+  alto entra sin responsable: hay que repartirlo; (4) `transfer_clients` mueve los clientes de la persona según la
+  sucursal de su perfil (hoy no hay clientes en una sucursal distinta de la de su responsable).

@@ -2,8 +2,8 @@
 
 Actualizado: 2026-12-15 (America/La_Paz). Responsable: Claude (PM/QA). Programa: Codex.
 
-- Objetivo y criterios: `spec.md` (**v2** + ajuste de Jessica Cortez: «Sin contactar +5 días», H7, D11, D15, D16).
-  Etapa: **encargo v2 a Codex en curso** (`codex/paso-2.md`, lanzado 2026-12-15). Estado: **PARCIAL**.
+- Objetivo y criterios: `spec.md` (**v2** + «Sin contactar +5 días»). Etapa: **implementada y con QA en local**
+  (commit `661cf40`). Estado: **TERMINADO en local**; falta validar con Ventas y pase a producción (Fer, sin push aún).
 - Historia: la v1 (commits `9c3742c`, `e65f9e0`, `21936d1`) implementó H1, H2, H5 y una exclusividad equivocada. La v2
   (`bcf6a3b` spec, `1935a46` +5 días, `0a145c0` pruebas, `d998887` encargo) la reemplaza.
 - Base local: la v1 se **quitó** con `reverso.sql` (6 funciones con md5 de producción). Para probar la v2: aplicar las
@@ -14,6 +14,9 @@ Actualizado: 2026-12-15 (America/La_Paz). Responsable: Claude (PM/QA). Programa:
   `transferRules.ts`). `supervisor_branch_lead` caso 183 falla también sin la 074 (dato del día).
 - Por validar con Ventas: D3, D6 volantero, D8, D11/H7 (efecto en Agenda 025 / Clientes asignados 020; contador
   respeta el período), botón «Traspasar clientes», nombre de subpestaña.
-- Siguiente acción: al terminar Codex → QA (fase 5 del skill): migración local, pgTAP completo vs línea base, Vitest,
-  tsc, lint, build, QA navegador y nuevo recorrido guiado; correcciones en `codex/paso-2-correcciones.md` si hace falta.
+- QA v2 (2026-12-15): pgTAP 122/122, suite = línea base, Vitest 989, tipos/lint/build OK, navegador 28/28
+  (`qa/qa-navegador-v2.mjs`, datos `qa/datos-qa-v2.sql`, borrar con `qa/datos-qa-v2-borrar.sql`). Una corrección a
+  Codex (`codex/paso-2-correcciones.md`, marca de días en la tabla). Reverso probado.
+- Siguiente acción: recorrido guiado v2 con el usuario; validar con Ventas; push y nota para Fer cuando el usuario
+  lo autorice. Datos QA locales (`…8074-0000000001NN`, persona `aux.vacaciones074`) siguen en la base.
 - Consumo: `consumo.jsonl` (Codex paso 1: 106.611 tokens; paso 2 pendiente; Claude no medido).
