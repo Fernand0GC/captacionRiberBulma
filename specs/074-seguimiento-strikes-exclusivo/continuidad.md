@@ -1,20 +1,18 @@
-# Continuidad · Captación / spec 074 strikes justos y seguimiento exclusivo
+# Continuidad · Captación / spec 074 strikes justos, un cliente = una persona, traspaso por ausencia
 
-Actualizado: 2026-12-15 (America/La_Paz). Responsable: Claude (PM/QA). Programó: Codex `gpt-6-sol`.
+Actualizado: 2026-12-15 (America/La_Paz). Responsable: Claude (PM/QA). Programa: Codex.
 
-- Objetivo y criterios: `spec.md`. Etapa: **entrega**. Estado: **TERMINADO en local** (implementación + QA); sin push
-  ni producción.
-- Worktree `worktrees/captacion-074`, rama `feat/074-seguimiento-strikes-exclusivo` (desde `origin/main` `f8d395c`, sin
-  upstream). Commits: pruebas en rojo, adaptación de pruebas al contrato nuevo, implementación (ver `git log`). Commits
-  autorizados por el usuario el 2026-12-15. `node_modules` es enlace: no agregarlo.
-- Decisiones aprobadas 2026-12-15: D1, D2, D4/D5, D6. Por validar con Ventas: D3, D5 «Otro», D6 volantero, D8, nombre
-  de la subpestaña.
-- Evidencia (2026-12-15, base local = copia de producción + cuentas semilla): pgTAP 074 57/57; suite 95 archivos sin
-  diferencias vs `linea-base-pgtap.txt`; reverso → migraciones OK (md5 de producción); Vitest 983/983; typecheck, lint,
-  build; navegador 22/22 (`qa/qa-navegador.mjs`, cliente `…8074-…005`).
-- Hallazgo de QA (mío, corregido): los clientes semilla no tenían `assignment_events` y «cubre a …» salía vacío. En
-  producción los 3.669 clientes asignados sí lo tienen. Se corrigió el script `herramientas/captacion-local-desde-produccion.sh`.
-- App de la rama corriendo en `http://localhost:5181` (vite desde el worktree).
-- Siguiente acción: el usuario valida con Ventas los puntos «Por validar» y decide push/PR y pase a producción (nota
-  para Fer en la spec).
-- Consumo: `consumo.jsonl` (Codex 106.611 tokens; Claude no medido).
+- Objetivo y criterios: `spec.md` (**v2**). Etapa: **spec v2 escrita**. Estado: **PARCIAL**.
+- Historia: la v1 (commits `9c3742c`, `e65f9e0`, `21936d1`) implementó y probó H1, H2, H5 (strikes, «Esperando
+  respuesta», interés alto) y una exclusividad equivocada («cubrir con motivo» y «reasignar con motivo»). El usuario
+  aclaró con Ventas el 2026-12-15: un cliente = una persona hasta el final; traspaso por ausencia, en bloque y
+  repartido. La v2 reemplaza H3/H4 y agrega H6 (Traspasar clientes).
+- Decisiones aprobadas 2026-12-15: D1, D2, D4, D5, D6, D10, D12, D13, D14. Por validar con Ventas: D3, D6 volantero,
+  D8, **D11** (reasignar suelto solo lo nunca contactado), ubicación del botón «Traspasar clientes», nombre de la
+  subpestaña.
+- Worktree `worktrees/captacion-074`, rama `feat/074-seguimiento-strikes-exclusivo` (sin upstream). Base local = copia de
+  producción con la migración v1 aplicada: antes de probar la v2, aplicar `reverso.sql` y luego las migraciones v2.
+- Siguiente acción: Fase 3 de la v2 (reescribir `strikes_cover_074_test.sql` → `strikes_transfer_074_test.sql`,
+  deshacer los `'vacation'`/`cover_reason` de las 7 pruebas adaptadas en la v1 revisando cada llamada, Vitest de
+  `transferRules`), luego encargo `codex/paso-2.md`.
+- Consumo: `consumo.jsonl` (Codex paso 1: 106.611 tokens; Claude no medido).
