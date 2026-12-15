@@ -176,8 +176,11 @@ from unnest(array['outing_edit A', 'outing_delete A', 'outing_save A hoy', 'assi
 select isnt((select r ->> 'error' from res where name = n and who = 'enc'), 'forbidden', 'control · encargada pasa en ' || n)
 from unnest(array['list_prospects A', 'agent_activity A', 'recontact_agenda A', 'assign A a A', 'distribution_preview A',
                   'dashboard_metrics A', 'strategy_day A', 'team_members A', 'volunteer_outings A', 'outing_save A hoy',
-                  'outing_delete A', 'outing_edit A', 'set_contact_priority A', 'set_assigned_hidden A', 'add_followup A ajeno',
+                  'outing_delete A', 'outing_edit A', 'set_contact_priority A', 'set_assigned_hidden A',
                   'distribute A', 'assign A a otra persona de A']) n;
+-- Spec 074 D4: en un cliente de otra persona ni la encargada ni el supervisor registran (reemplaza 065 D6).
+select is((select r ->> 'error' from res where name = 'add_followup A ajeno' and who = 'enc'), 'forbidden',
+  'control · spec 074 D4: la encargada no registra en un cliente ajeno');
 -- …y sí recibe forbidden en B (lo que el supervisor debe heredar).
 select is((select r ->> 'error' from res where name = n and who = 'enc'), 'forbidden', 'control · encargada rechazada en ' || n)
 from unnest(array['assign B a B', 'distribution_preview B', 'team_members B', 'volunteer_outings B',

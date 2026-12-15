@@ -11,6 +11,7 @@ import {
   useChannels,
   useProspects,
   useReferrerKinds,
+  useTransferPending,
   type ProspectRow,
 } from './api'
 import { fmtDate, fmtTime, INTEREST_LABEL, STAGE_LABEL } from './format'
@@ -19,6 +20,7 @@ import { PageTitle } from '@/ui/PageTitle'
 import { CaptureHeaders } from './CaptureHeaders'
 import { SelectToggle, useAssignSelection, type Owner } from './AssignSelection'
 import { ContactDialog } from './ContactDialog'
+import { TransferDialog } from './TransferDialog'
 import { fmtDay, ManageFilterBar, useDebounced, useManageScope, ViewSwitch } from './ManageFilterBar'
 import { referrerFilter } from './search'
 import { KIND_LABEL, KINDS } from '@/features/referrals/logic'
@@ -33,25 +35,29 @@ const viewFallback = <p className="px-4 py-8 text-center text-ink/50">Cargando�
 
 export function ProspectsPage() {
   const scope = useManageScope()
+  const pending = useTransferPending()
+  const [transferFrom, setTransferFrom] = useState<string | null>(null)
+  const notice = (pending.data?.length ?? 0) > 0 && <section className="mx-auto mt-4 max-w-7xl rounded-2xl bg-amber-100 p-4 text-amber-950">
+    <p className="font-semibold">{pending.data?.length} {pending.data?.length === 1 ? 'persona dada de baja todavía tiene' : 'personas dadas de baja todavía tienen'} clientes en proceso</p>
+    {pending.data?.map((person) => <div key={person.id} className="mt-2 flex flex-wrap items-center gap-2">
+      <span>{person.full_name} · {person.clients}</span>
+      <button type="button" className="rounded-lg bg-ink px-3 py-1 text-white" onClick={() => setTransferFrom(person.id)}>Traspasar</button>
+    </div>)}
+  </section>
+  const dialog = transferFrom && <TransferDialog from={transferFrom} initialReason="retired" onClose={() => setTransferFrom(null)} />
   if (scope.search.ver === 'seguimiento')
     return (
-      <Suspense fallback={viewFallback}>
-        <FollowupStatusView scope={scope} />
-      </Suspense>
+      <>{notice}<Suspense fallback={viewFallback}><FollowupStatusView scope={scope} /></Suspense>{dialog}</>
     )
   if (scope.search.ver === 'actividad')
     return (
-      <Suspense fallback={viewFallback}>
-        <ActivityView scope={scope} />
-      </Suspense>
+      <>{notice}<Suspense fallback={viewFallback}><ActivityView scope={scope} /></Suspense>{dialog}</>
     )
   if (scope.search.ver === 'dia')
     return (
-      <Suspense fallback={viewFallback}>
-        <DailyView scope={scope} />
-      </Suspense>
+      <>{notice}<Suspense fallback={viewFallback}><DailyView scope={scope} /></Suspense>{dialog}</>
     )
-  return <CapturesView scope={scope} />
+  return <>{notice}<CapturesView scope={scope} />{dialog}</>
 }
 
 function CapturesView({ scope }: { scope: ReturnType<typeof useManageScope> }) {

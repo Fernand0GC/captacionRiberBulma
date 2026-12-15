@@ -23,6 +23,7 @@ export async function exportFollowups(filters: FollowupStatusFilters, scopeName:
     { header: 'Hecho por', width: 22, value: (r) => r.last_actor_name },
     { header: 'Observación', width: 50, value: (r) => r.last_note },
     { header: 'Próximo contacto', width: 17, value: (r) => laPazWallClock(r.next_contact_at), date: true },
+    { header: 'Días sin contactar (responsable)', width: 28, value: (r) => r.uncontacted_days },
     { header: 'Vencido', width: 9, value: (r) => (r.overdue ? 'Sí' : 'No') },
     { header: 'Días sin contacto', width: 10, value: (r) => r.days_without_contact },
     { header: 'Motivo sin interés', width: 22, value: (r) => r.lost_reason },

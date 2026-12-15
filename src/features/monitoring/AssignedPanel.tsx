@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { TransferDialog } from '@/features/prospects/TransferDialog'
+import { useTransferPreview } from '@/features/prospects/api'
 import { METHOD_LABEL, RESULT_LABEL } from '@/features/followup/api'
 import {
   SelectToggle,
@@ -129,7 +131,11 @@ export function AssignedPanel({
   const list = filterAssigned(rows, f)
   const toast = useToast()
   // El perfil (no la sesión): actuando como otro (spec 027) es el de esa persona.
-  const viewerId = useAuth().profile?.id ?? ''
+  const viewer = useAuth().profile
+  const viewerId = viewer?.id ?? ''
+  const leader = ['branch_manager', 'field_supervisor', 'sales_lead', 'general_manager', 'admin'].includes(viewer?.role ?? '')
+  const preview = useTransferPreview(leader ? actor.id : null)
+  const [transferOpen, setTransferOpen] = useState(false)
   const today = laPazDay()
   const kKey = keepKey(viewerId, actor.id)
   const [noticeClosed, setNoticeClosed] = useState(false)
@@ -158,13 +164,15 @@ export function AssignedPanel({
   })
 
   if (rows.length === 0)
-    return (
-      <p className="py-6 text-center text-ink/50">
-        No se le asignaron clientes en este período.
-        <br />
-        Sus contactos fueron a clientes de días anteriores (pestaña de contactos).
-      </p>
-    )
+    return <div>
+      {leader && (preview.data?.clients.length ?? 0) > 0 && <button type="button"
+        className="rounded-xl bg-ink px-4 py-2 font-semibold text-gold-light" onClick={() => setTransferOpen(true)}>
+        Traspasar clientes
+      </button>}
+      <p className="py-6 text-center text-ink/50">No se le asignaron clientes en este período.<br />
+        Sus contactos fueron a clientes de días anteriores (pestaña de contactos).</p>
+      {transferOpen && <TransferDialog from={actor.id} onClose={() => setTransferOpen(false)} />}
+    </div>
 
   const s = toSummary({ total, summary })
   // «X de N»: N son los de la lista sin ocultos (o todos con «Ver ocultos»); con la nota gris, los reasignados.
@@ -214,6 +222,11 @@ export function AssignedPanel({
         />
       )}
       <AssignedKpis s={s} />
+      {leader && (preview.data?.clients.length ?? 0) > 0 && <button type="button"
+        className="self-start rounded-xl bg-ink px-4 py-2 font-semibold text-gold-light" onClick={() => setTransferOpen(true)}>
+        Traspasar clientes
+      </button>}
+      {transferOpen && <TransferDialog from={actor.id} onClose={() => setTransferOpen(false)} />}
       {reassignedUncontacted > 0 && (
         <ReassignedNote n={reassignedUncontacted} on={!!f.reassignedOnly} onToggle={toggleReassigned} />
       )}

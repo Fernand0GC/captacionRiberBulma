@@ -26,6 +26,7 @@ export type FollowupStatusFilters = {
   interest?: 'high' | 'medium' | 'low' | 'none'
   attempts?: '0' | '1-2' | '3+'
   overdue?: boolean
+  uncontacted?: boolean
   stale_days?: number
   lost_reason_id?: number
   /** Spec 014: 'any' = solo referidos; número = un referidor. */
@@ -55,6 +56,7 @@ export type FollowupStatusRow = {
   next_contact_at: string | null
   overdue: boolean
   days_without_contact: number
+  uncontacted_days: number | null
   lost_reason: string | null
   client_created_at: string
   channel_name: string | null
@@ -69,6 +71,7 @@ export type FollowupStatusRow = {
 
 export type FollowupStatusPage = {
   total: number
+  uncontacted_total: number
   by_tab: Record<FollowupTab | 'todos', number>
   rows: FollowupStatusRow[]
 }

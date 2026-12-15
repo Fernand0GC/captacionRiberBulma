@@ -21,6 +21,7 @@ export type ManageSearch = {
   interes?: InterestParam
   intentos?: AttemptsParam
   vencidos?: true
+  sin_contactar_5d?: true
   sin_contacto?: StaleDays
   motivo?: number
   /** Spec 023: qué fecha cuenta el período en Seguimientos (sin el parámetro = registro). */
@@ -72,7 +73,7 @@ export type DateBasis = 'registered' | 'assigned' | 'last_contact' | 'next_conta
 export type MetricParam = 'all' | 'calls' | 'messages' | 'store' | 'effective' | 'no_answer' | 'visits' | 'sales' | 'assigned' | 'first' | 'recontact'
 
 /** Parámetros propios de Seguimientos y Actividad: se limpian al cambiar de vista. */
-export const MONITORING_KEYS = ['estado', 'interes', 'intentos', 'vencidos', 'sin_contacto', 'motivo', 'contar', 'turno', 'orden', 'persona', 'metrica', 'agrupar', 'dia', 'origen', 'referidor', 'lista', 'resultado', 'tipo'] as const
+export const MONITORING_KEYS = ['estado', 'interes', 'intentos', 'vencidos', 'sin_contactar_5d', 'sin_contacto', 'motivo', 'contar', 'turno', 'orden', 'persona', 'metrica', 'agrupar', 'dia', 'origen', 'referidor', 'lista', 'resultado', 'tipo'] as const
 
 const VIEWS: ManageView[] = ['visitas', 'seguimiento', 'actividad', 'dia']
 const TABS: FollowupTabParam[] = ['sin_contactar', 'seguimiento', 'potencial', 'venta', 'sin_interes']
@@ -114,6 +115,7 @@ export function validateManageSearch(raw: Record<string, unknown>): ManageSearch
     interes: oneOf(INTERESTS, raw.interes),
     intentos: oneOf(ATTEMPTS, raw.intentos),
     vencidos: raw.vencidos === true || raw.vencidos === 1 || raw.vencidos === '1' || raw.vencidos === 'true' ? true : undefined,
+    sin_contactar_5d: raw.sin_contactar_5d === true || raw.sin_contactar_5d === 1 || raw.sin_contactar_5d === '1' || raw.sin_contactar_5d === 'true' ? true : undefined,
     sin_contacto: oneOf(STALE, toInt(raw.sin_contacto)),
     motivo: toInt(raw.motivo),
     contar: oneOf(DATE_BASES, raw.contar),

@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { useAuth } from '@/features/auth/AuthProvider'
 import { ProductPicker } from '@/features/capture/ProductPicker'
 import { useCatalogs } from '@/features/capture/useCatalogs'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { useToast } from '@/ui/Toast'
 import { fmtDate, fmtTime } from '@/features/prospects/format'
-import { COVER_REASON_LABEL, followupMissing, needsCoverReason, REJECT_REASON_LABEL, resultsForMethod, strikeHint, type CoverReason, type RejectReason } from './followupRules'
+import { followupMissing, REJECT_REASON_LABEL, resultsForMethod, strikeHint, type RejectReason } from './followupRules'
 import { suggestedMethod } from './lastAction'
 import { METHOD_LABEL, RESULT_LABEL, useAddFollowup, type ContactMethod, type ClosedRow, type ContactResult, type FollowupRow } from './api'
 
@@ -43,9 +42,6 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
   const [method, setMethod] = useState<ContactMethod>(() => (visitAnswer === 'came' ? 'store' : suggestedMethod(row.id)))
   const [result, setResult] = useState<ContactResult | null>(null)
   const [rejectReason, setRejectReason] = useState<RejectReason | null>(null)
-  const [coverReason, setCoverReason] = useState<CoverReason | null>(null)
-  const { profile } = useAuth()
-  const needsCover = profile ? needsCoverReason({ assigned_to: row.assigned_to ?? null }, profile.id) : false
   const [visit, setVisit] = useState(() => localInput(1, 10))
   const [callback, setCallback] = useState(() => localInput(1, 9))
   const [productId, setProductId] = useState<number | null>(row.product_id)
@@ -54,7 +50,7 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
   const { catalogs } = useCatalogs()
   const add = useAddFollowup()
   const toast = useToast()
-  const missing = followupMissing({ result, rejectReason, note, visit, callback, productId, coverReason }, { needsCover })
+  const missing = followupMissing({ result, rejectReason, note, visit, callback, productId })
 
   async function save() {
     if (!result || missing) return
@@ -63,7 +59,6 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
         prospect_id: row.id,
         result,
         method,
-        cover_reason: needsCover ? coverReason ?? undefined : undefined,
         reject_reason: result === 'rejected' && rejectReason ? rejectReason : undefined,
         note: note.trim() || undefined,
         visit_at: result === 'visit_store' ? new Date(visit).toISOString() : undefined,
@@ -110,20 +105,6 @@ export function ResultDialog({ row, visitAnswer, onClose }: { row: FollowupRow |
           </p>
         )}
 
-        {needsCover && (
-          <div role="radiogroup" aria-label="¿Por qué lo atiendes tú?" className="flex flex-col gap-2">
-            <p className="font-semibold">¿Por qué lo atiendes tú?</p>
-            <p className="text-sm text-ink/60">Le corresponde a {row.assigned_to_name ?? 'otra persona'}</p>
-            <div className="grid grid-cols-3 gap-2">
-              {(Object.keys(COVER_REASON_LABEL) as CoverReason[]).map((r) => (
-                <button key={r} type="button" role="radio" aria-checked={coverReason === r} onClick={() => setCoverReason(r)}
-                  className={`min-h-11 rounded-xl border px-1 text-sm ${coverReason === r ? 'bg-ink text-white' : 'bg-white text-ink'}`}>
-                  {COVER_REASON_LABEL[r]}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
         <div role="radiogroup" aria-label="Resultado" className="flex flex-col gap-3">
           {GROUPS.filter((g) => !(visitAnswer === 'came' && g.title === 'Sin contacto')).map((g) => (
             <div key={g.title}>

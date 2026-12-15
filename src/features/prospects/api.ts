@@ -4,7 +4,6 @@ import { supabase } from '@/lib/supabase'
 import type { AppRole } from '@/features/auth/types'
 import type { ChannelGroup } from '@/features/capture/channelGroups'
 import type { ProductGroup } from '@/features/capture/useCatalogs'
-import type { ReassignReason } from './reassignRules'
 
 export const PAGE_SIZE = 50
 
@@ -156,12 +155,12 @@ export function useAssignees(branchId: number | undefined) {
 export function useAssign() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (v: { ids: string[]; to: string | null; reason?: ReassignReason; note?: string }) => {
+    mutationFn: async (v: { ids: string[]; to: string | null }) => {
       const { data, error } = await supabase.rpc('assign_prospects', {
         p_ids: v.ids, p_to: v.to,
-        ...(v.reason ? { p_reason: v.reason } : {}),
-        ...(v.note ? { p_note: v.note } : {}),
       })
+      if (error?.message === 'invalid_input' && (error.details === 'too_soon' || error.details === 'in_followup'))
+        throw new Error(error.details)
       if (error) throw toAppError(error)
       return data as number
     },
@@ -185,6 +184,55 @@ export function useReferrerKinds(ids: number[]) {
       const { data, error } = await supabase.from('referrers').select('id, kind').in('id', uniqueIds)
       if (error) throw toAppError(error)
       return new Map(data.map((r) => [r.id as number, r.kind as string]))
+    },
+  })
+}
+
+export type TransferPreview = {
+  from: { id: string; full_name: string; active: boolean; branch_id: number }
+  clients: { id: string; full_name: string; stage: string; next_contact_at: string | null; last_contacted_at: string | null }[]
+  recipients: { id: string; full_name: string; role: AppRole; load: number }[]
+}
+export type TransferPending = { id: string; full_name: string; branch_id: number; clients: number }
+
+export async function fetchTransferPreview(from: string): Promise<TransferPreview> {
+  const { data, error } = await supabase.rpc('transfer_preview', { p_from: from })
+  if (error) throw toAppError(error)
+  return data as TransferPreview
+}
+
+export function useTransferPreview(from: string | null) {
+  return useQuery({
+    queryKey: ['transfer', 'preview', from], enabled: from !== null,
+    queryFn: () => fetchTransferPreview(from!),
+  })
+}
+
+export function useTransferClients() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { from: string; reason: string; quotas: { to_user: string; n: number }[]; exclude: string[] }) => {
+      const { data, error } = await supabase.rpc('transfer_clients', {
+        p_from: v.from, p_reason: v.reason, p_quotas: v.quotas, p_exclude: v.exclude,
+      })
+      if (error?.message === 'invalid_input' && error.details === 'quotas')
+        throw new Error('Los clientes cambiaron mientras tanto. Vuelve a abrir el traspaso.')
+      if (error) throw toAppError(error)
+      return data as { moved: number; by_user: Record<string, number> }
+    },
+    onSuccess: () => {
+      for (const key of ['prospects', 'monitoring', 'inbox', 'transfer']) void qc.invalidateQueries({ queryKey: [key] })
+    },
+  })
+}
+
+export function useTransferPending() {
+  return useQuery({
+    queryKey: ['transfer', 'pending'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('transfer_pending')
+      if (error) throw toAppError(error)
+      return data as TransferPending[]
     },
   })
 }

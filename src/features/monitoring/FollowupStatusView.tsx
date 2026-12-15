@@ -5,6 +5,7 @@ import { PageTitle } from '@/ui/PageTitle'
 import { ROLE_LABEL } from '@/features/auth/types'
 import { SelectToggle, useAssignSelection, type AssignSelectionState } from '@/features/prospects/AssignSelection'
 import { ContactDialog } from '@/features/prospects/ContactDialog'
+import { uncontactedLabel } from '@/features/prospects/transferRules'
 import { METHOD_LABEL, RESULT_LABEL } from '@/features/followup/api'
 import { fmtDate, fmtTime, INTEREST_LABEL, STAGE_LABEL } from '@/features/prospects/format'
 import {
@@ -60,6 +61,7 @@ export function FollowupStatusView({ scope }: { scope: ManageScope }) {
     interest: search.interes ? INTEREST_PARAM[search.interes] : undefined,
     attempts: search.intentos ? ATTEMPTS_PARAM[search.intentos] : undefined,
     overdue: search.vencidos,
+    uncontacted: search.sin_contactar_5d,
     stale_days: search.sin_contacto,
     lost_reason_id: search.estado === 'sin_interes' ? search.motivo : undefined,
     referrer: referrerFilter(search),
@@ -187,6 +189,11 @@ export function FollowupStatusView({ scope }: { scope: ManageScope }) {
           }`}
         >
           Solo vencidos
+        </button>
+        <button type="button" aria-pressed={!!search.sin_contactar_5d}
+          onClick={() => setSearch({ sin_contactar_5d: search.sin_contactar_5d ? undefined : true })}
+          className={`min-h-11 rounded-xl px-4 text-sm font-semibold ring-1 transition ${search.sin_contactar_5d ? 'bg-gold-gradient text-ink ring-gold' : 'bg-white text-ink/70 ring-ink/15 active:bg-sand'}`}>
+          Sin contactar +5 días · {status.data?.uncontacted_total ?? 0}
         </button>
       </ManageFilterBar>
 
@@ -333,7 +340,7 @@ function Assigned({ r, onContact }: { r: FollowupStatusRow; onContact?: (id: str
 }
 
 /** Nombre (a la ficha, salvo al seleccionar), celular y quién lo registró y cuándo. */
-function ClientCell({ r, selecting }: { r: FollowupStatusRow; selecting: boolean }) {
+function ClientCell({ r, selecting, showUncontacted = false }: { r: FollowupStatusRow; selecting: boolean; showUncontacted?: boolean }) {
   return (
     <>
       {selecting ? (
@@ -344,6 +351,9 @@ function ClientCell({ r, selecting }: { r: FollowupStatusRow; selecting: boolean
         </Link>
       )}
       <span className="block tabular-nums text-ink/60">{r.phone_raw}</span>
+      {showUncontacted && uncontactedLabel(r.uncontacted_days) && (
+        <span className="block text-xs font-bold text-gold-dark">{uncontactedLabel(r.uncontacted_days)}</span>
+      )}
       <span className="block text-xs text-ink/45">
         {r.created_by_name}
         {r.created_by_role ? ` (${ROLE_LABEL[r.created_by_role]})` : ''} · <span className="tabular-nums">{fmtDate(r.client_created_at)}</span>
@@ -425,7 +435,7 @@ function StatusTable({ rows, showBranch, sel, onContact }: { rows: FollowupStatu
               )}
               {/* Ancho mínimo: nombre, celular y «registró» se leen en 3 renglones, no en 6. */}
               <td className="min-w-[13rem] px-3 py-3">
-                <ClientCell r={r} selecting={selecting} />
+                <ClientCell r={r} selecting={selecting} showUncontacted />
               </td>
               {showBranch && <td className="px-3 py-3">{r.branch_name}</td>}
               <td className="px-3 py-3">
@@ -499,6 +509,7 @@ function StatusCards({ rows, sel, onContact }: { rows: FollowupStatusRow[] } & R
             <div className="flex shrink-0 flex-col items-end gap-1">
               <Interest v={r.interest} />
               {r.overdue && <Badge tone="warning">Vencido</Badge>}
+              {uncontactedLabel(r.uncontacted_days) && <Badge tone="warning">{uncontactedLabel(r.uncontacted_days)}</Badge>}
             </div>
           </div>
           <p className="mt-2 text-sm text-ink/80">

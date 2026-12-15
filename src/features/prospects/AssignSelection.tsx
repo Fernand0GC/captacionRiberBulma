@@ -4,8 +4,7 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { useToast } from '@/ui/Toast'
 import { useAssign, useAssignees, useBranches } from './api'
-import { ReassignFields } from './ReassignFields'
-import { reassignMissing, type ReassignReason } from './reassignRules'
+import { assignBlockMessage } from './transferRules'
 
 // Seleccionar y asignar responsable (FR-035, reparto FR-039b). Lo comparten Captaciones y Seguimientos (spec 015)
 // para que las reglas (reparto, confirmar al reasignar, «las N del filtro») sean siempre las mismas.
@@ -95,16 +94,12 @@ export function useAssignSelection<R extends Assignable>({
       return { key: selectionKey, ids: n }
     })
   const [confirming, setConfirming] = useState(false)
-  const [reassignReason, setReassignReason] = useState<ReassignReason | null>(null)
-  const [reassignNote, setReassignNote] = useState('')
   const [loadingAll, setLoadingAll] = useState(false)
   const stop = () => {
     setSelecting(false)
     setSelection({ key: selectionKey, ids: new Map() })
     setAssignTo('')
     setConfirming(false)
-    setReassignReason(null)
-    setReassignNote('')
   }
   useEffect(() => {
     if (!selecting) return
@@ -152,24 +147,24 @@ export function useAssignSelection<R extends Assignable>({
         ? `dejar${them} sin responsable`
         : `pasar${them} a ${assignees.data?.find((a) => a.id === assignTo)?.full_name ?? ''}`
   async function doAssign() {
-    setConfirming(false)
     try {
       if (assignTo === 'split') {
         const ids = [...selected.keys()]
         const buckets = auxiliaries.map((a, i) => ({ to: a.id, ids: ids.filter((_, j) => j % auxiliaries.length === i) }))
-        for (const b of buckets) if (b.ids.length) await assign.mutateAsync({ ids: b.ids, to: b.to, reason: reassignReason ?? undefined, note: reassignNote.trim() || undefined })
+        for (const b of buckets) if (b.ids.length) await assign.mutateAsync({ ids: b.ids, to: b.to })
         toast(`✓ ${ids.length} ${isReassign ? g('reasignadas', 'reasignados') : g('repartidas', 'repartidos')} entre ${auxiliaries.length} auxiliares`, 'success')
         stop()
         return
       }
-      const n = await assign.mutateAsync({ ids: [...selected.keys()], to: assignTo === 'none' ? null : assignTo, reason: reassignReason ?? undefined, note: reassignNote.trim() || undefined })
+      const n = await assign.mutateAsync({ ids: [...selected.keys()], to: assignTo === 'none' ? null : assignTo })
       toast(
         assignTo === 'none' ? `✓ ${n} sin responsable` : `✓ ${n} ${isReassign ? g('reasignadas', 'reasignados') : g('asignadas', 'asignados')}`,
         'success',
       )
       stop()
     } catch (e) {
-      toast((e as Error).message, 'error')
+      const message = assignBlockMessage((e as Error).message)
+      toast(message ?? (e as Error).message, 'error')
     }
   }
 
@@ -257,12 +252,11 @@ export function useAssignSelection<R extends Assignable>({
             Se les quitan a quien {them} tiene hoy: <b>{ownersSummary(new Map(taken.map((o, i) => [String(i), o])))}</b>. Queda en el
             historial de cada ficha.
           </p>
-          <ReassignFields reason={reassignReason} note={reassignNote} onReason={setReassignReason} onNote={setReassignNote} />
           <div className="mt-4 flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={() => setConfirming(false)}>
               Cancelar
             </Button>
-            <Button className="flex-1" disabled={reassignMissing(true, reassignReason, reassignNote)} onClick={() => void doAssign()}>
+            <Button className="flex-1" disabled={assign.isPending} onClick={() => void doAssign()}>
               Reasignar {selected.size}
             </Button>
           </div>

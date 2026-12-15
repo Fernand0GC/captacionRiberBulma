@@ -15,5 +15,6 @@ export function ContactDialog({ id, onClose }: { id: string; onClose: () => void
     onClose()
   }, [failed, toast, onClose])
   if (!q.data) return null
+  if (!q.data.can_register) return <p className="p-4 text-sm text-ink/70">Lo sigue {q.data.prospect.assigned_to_name ?? 'otra persona'}. Si no está, traspasa sus clientes desde Actividad.</p>
   return <ResultDialog row={followupRowOf(q.data.prospect)} onClose={onClose} />
 }

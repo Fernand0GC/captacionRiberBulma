@@ -45,18 +45,18 @@ export type Client = {
 
 export type TimelineItem =
   | { type: 'capture'; at: string; actor: string; data: { channel: string | null; detail?: string | null } }
-  | { type: 'assignment'; at: string; actor: string; data: { to: string | null; from: string | null; reason?: string | null; note?: string | null } }
+  | { type: 'assignment'; at: string; actor: string; data: { to: string | null; from: string | null; reason?: string | null } }
   | {
       type: 'contact'
       at: string
       actor: string
-      data: { result: ContactResult; reject_reason?: RejectReason | null; method: ContactMethod; note: string | null; visit_at: string | null; callback_at: string | null; cover_reason?: string | null; cover_for?: string | null }
+      data: { result: ContactResult; reject_reason?: RejectReason | null; method: ContactMethod; note: string | null; visit_at: string | null; callback_at: string | null }
     }
   | { type: 'stage'; at: string; actor: string; data: { from: string; to: string; reason: string | null; note: string | null } }
   | { type: 'edit'; at: string; actor: string | null; data: { old: Record<string, unknown>; new: Record<string, unknown> } }
   | { type: 'duplicate'; at: string; actor: string; data: { name: string; branch: string } }
 
-export type ClientDetail = { prospect: Client; strike_today: boolean; can_edit: boolean; can_assign: boolean; can_void: boolean; can_contact: boolean; timeline: TimelineItem[] }
+export type ClientDetail = { prospect: Client; strike_today: boolean; can_edit: boolean; can_assign: boolean; can_register: boolean; assign_block: string | null; uncontacted_days: number | null; can_void: boolean; can_contact: boolean; timeline: TimelineItem[] }
 
 export const clientKey = (id: string) => ['prospects', 'detail', id]
 

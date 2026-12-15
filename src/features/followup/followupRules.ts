@@ -32,16 +32,11 @@ export const METHOD_LABEL: Record<ContactMethod, string> = {
 }
 
 export type RejectReason = 'debtor' | 'other'
-export type CoverReason = 'retired' | 'day_off' | 'vacation'
-export const COVER_REASON_LABEL: Record<CoverReason, string> = { retired: 'Retirado', day_off: 'Libre', vacation: 'Vacaciones' }
 
 export function resultsForMethod(method: ContactMethod): ContactResult[] {
   const common: ContactResult[] = ['looking_product', 'visit_store', 'call_later', 'very_interested', 'sold', 'not_interested', 'wrong_number', 'rejected']
   return method === 'message' ? ['awaiting_reply', ...common] : method === 'store' ? common : ['no_answer', ...common]
 }
-
-export const needsCoverReason = (row: { assigned_to: string | null }, userId: string): boolean =>
-  row.assigned_to !== null && row.assigned_to !== userId
 
 export const strikeHint = (attempts: number, strikeToday: boolean): string =>
   strikeToday ? 'hoy ya contó · no suma' : `quedan ${Math.max(0, 3 - attempts)} de 3`
@@ -64,14 +59,12 @@ export type FollowupDraft = {
   visit: string
   callback: string
   productId: number | null
-  coverReason?: CoverReason | null
 }
 
-export function followupMissing(draft: FollowupDraft, opts?: { needsCover?: boolean }): boolean {
+export function followupMissing(draft: FollowupDraft): boolean {
   const { result, rejectReason, note, visit, callback, productId } = draft
   return (
     !result ||
-    (opts?.needsCover === true && !draft.coverReason) ||
     (result === 'visit_store' && !visit) ||
     (result === 'call_later' && !callback) ||
     (result === 'sold' && productId === null) ||

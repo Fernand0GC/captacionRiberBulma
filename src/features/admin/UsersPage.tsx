@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { MULTI_BRANCH_ROLES, ROLE_LABEL } from '@/features/auth/types'
-import { useBranches } from '@/features/prospects/api'
+import { fetchTransferPreview, useBranches } from '@/features/prospects/api'
+import { TransferDialog } from '@/features/prospects/TransferDialog'
 import { PageTitle } from '@/ui/PageTitle'
 import { generatePassword } from '@/lib/adminUsers'
 import { normalizeText } from '@/lib/search'
@@ -21,6 +22,8 @@ type Modal =
   | { kind: 'created'; username: string; password: string }
   | { kind: 'collections'; user: UserRow; branch_ids: number[] }
   | { kind: 'act'; user: UserRow }
+  | { kind: 'offer_transfer'; user: UserRow; count: number }
+  | { kind: 'transfer'; user: UserRow }
 
 function errorText(e: unknown): string {
   const d = (e as { details?: { field?: string; reason?: string } }).details
@@ -83,6 +86,12 @@ export function UsersPage() {
     await action.mutateAsync({ action: user.active ? 'deactivate' : 'reactivate', id: user.id })
     toast(user.active ? 'Usuario dado de baja' : '✓ Usuario reactivado', 'success')
     close()
+    if (user.active) {
+      try {
+        const preview = await fetchTransferPreview(user.id)
+        if (preview.clients.length > 0) setModal({ kind: 'offer_transfer', user, count: preview.clients.length })
+      } catch { /* deactivated users without a branch cannot have a portfolio */ }
+    }
   }
   async function makeCollections(user: UserRow, branchIds: number[]) {
     await setCollections.mutateAsync({ id: user.id, branch_ids: branchIds })
@@ -287,6 +296,14 @@ export function UsersPage() {
         </Dialog>
       )}
 
+      {modal?.kind === 'offer_transfer' && <Dialog open onOpenChange={(open) => !open && close()}
+        title={`${modal.user.full_name} tiene ${modal.count} clientes en proceso. ¿Los traspasas ahora?`}>
+        <div className="flex gap-2">
+          <Button onClick={() => setModal({ kind: 'transfer', user: modal.user })}>Traspasar ahora</Button>
+          <Button variant="secondary" onClick={close}>Después</Button>
+        </div>
+      </Dialog>}
+      {modal?.kind === 'transfer' && <TransferDialog from={modal.user.id} initialReason="retired" onClose={close} />}
       {modal?.kind === 'collections' && (
         <Dialog
           open
