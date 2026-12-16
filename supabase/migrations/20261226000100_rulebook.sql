@@ -1,0 +1,1 @@
+-- Spec 078 · Reglamento de Captación (reglas de la gerencia, versionadas). Se completa en la implementación.
