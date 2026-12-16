@@ -94,7 +94,8 @@ select tests.login_as('00000000-0000-4000-8000-000000000003');
 select is(pg_temp.set_result('past', 4), 'forbidden:', '1. el encargado no carga resultados de ayer');
 select is(pg_temp.set_result('past', 3), 'forbidden:', '1. tampoco con la versión de 3 argumentos');
 select is(pg_temp.set_result('today', 4), 'ok', '2. el encargado carga los resultados de hoy');
-select is(pg_temp.can_set('past'), false, '5. org_list: sin botón «Resultado» en ayer para el encargado');
+-- Spec 075: la encargada registra también ayer en org_list/org_report_result (org_set_result, versión vieja, sigue igual).
+select is(pg_temp.can_set('past'), true, '5 (075). org_list: con botón «Resultado» ayer para el encargado');
 select is(pg_temp.can_set('today'), true, '5. org_list: con botón «Resultado» hoy');
 select tests.logout();
 

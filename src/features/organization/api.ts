@@ -201,7 +201,9 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
     // spec 032, obs. 8: conservar el mensaje de pendientes en el formulario y al copiar el día.
     // spec 039: explicar el bloqueo sin cerrar el diálogo.
     if (error.message === 'result_locked')
-      throw new Error('El encargado ya corrigió este resultado. Si hay que cambiarlo, pídeselo.')
+      throw new Error(
+        'Otra persona ya corrigió este resultado. Si hay que cambiarlo, pídeselo a quien lo registró.',
+      )
     if (error.message === 'results_pending') throw new Error(resultsPendingMessage(detail))
     if (fn === 'org_add_freelancer' && error.message === 'invalid_input' && detail === 'name')
       throw new Error('El nombre tiene que tener entre 2 y 60 caracteres.')

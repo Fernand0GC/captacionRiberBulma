@@ -119,7 +119,8 @@ select tests.login_as('00000000-0000-4000-8000-000000000003');
 select is(pg_temp.listed('mine', 'result'), '14', 'H2.1: el encargado ve lo que registró el auxiliar');
 select is(pg_temp.report('mine', '9'), 'ok', 'H2.1: el encargado corrige');
 select is((pg_temp.row('mine')).result_by, '00000000-0000-4000-8000-000000000003'::uuid, 'D5: ahora registró el encargado');
-select is(pg_temp.report('mine_past', '7'), 'forbidden:', 'RF-02: el encargado sigue sin poder en días pasados (spec 032)');
+-- Spec 075: encargada y supervisor registran también ayer; anteayer sigue prohibido (result_leads_075_test.sql).
+select is(pg_temp.report('mine_past', '7'), 'ok', 'RF-02 (075): el encargado registra el de ayer');
 select tests.logout();
 
 select tests.login_as('00000000-0000-4000-8000-000000000004');

@@ -219,12 +219,13 @@ select is(pg_temp.report('aux_today', 5), 'ok', 'B5 la auxiliar registra su resu
 select tests.login_as('00000000-0000-4000-8000-000000000005');
 select is(pg_temp.listed('sup_today', 'can_set_result'), 'true', 'B5 org_list: el supervisor ve «Resultado» en su tarea');
 select is(pg_temp.report('sup_today', 7), 'ok', 'B5 el supervisor registra su resultado de hoy');
-select is(pg_temp.listed('aux_today', 'can_set_result'), 'false', 'B6 org_list: sin «Resultado» en la tarea de otra persona');
-select is(pg_temp.report('aux_today', 9), 'forbidden:', 'B6 el supervisor no registra el resultado de la auxiliar');
-select is(pg_temp.report('sup_past', 3), 'forbidden:', 'B7 el supervisor no registra su resultado de ayer');
+-- Spec 075: encargada y supervisor registran el resultado de toda su sucursal, hoy y ayer (reemplaza B6 y B7).
+select is(pg_temp.listed('aux_today', 'can_set_result'), 'true', 'B6 (075) org_list: «Resultado» en la tarea de otra persona');
+select is(pg_temp.report('aux_today', 9), 'ok', 'B6 (075) el supervisor registra el resultado de la auxiliar');
+select is(pg_temp.report('sup_past', 3), 'ok', 'B7 (075) el supervisor registra su resultado de ayer');
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 select is(pg_temp.report('enc_today', 4), 'ok', 'B5 la encargada registra su resultado de hoy');
-select is(pg_temp.report('vol_today', 2), 'forbidden:', 'B6 la encargada no registra el de la volantera');
+select is(pg_temp.report('vol_today', 2), 'ok', 'B6 (075) la encargada registra el de la volantera');
 select tests.logout();
 select is(pg_temp.result_by('sup_today'), '00000000-0000-4000-8000-000000000005'::uuid,
   'B5 «Registrado por» queda a nombre del supervisor');
