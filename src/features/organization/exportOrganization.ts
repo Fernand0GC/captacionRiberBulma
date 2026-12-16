@@ -1,6 +1,6 @@
 import { goalCell } from './goalNa'
 import { SHIFT_LABEL, type Assignment } from './api'
-import { totals } from './logic'
+import { formatResultDateTime, resultTiming, totals } from './logic'
 
 // Exportación de la organización (contracts/excel-export.md de la 003): mismas columnas y orden que la planilla de ventas;
 // desde la 004, «Meta compartidas» y «Resul. compartidas» van después de «Resul.» (research R8). Desde la 006, «Compartidas
@@ -92,6 +92,15 @@ export async function exportOrganization(
     { header: 'Indicaciones', width: 36, value: (r) => r.notes },
     { header: 'Comentario del resultado', width: 36, value: (r) => r.result_notes },
     { header: 'Registrado por', width: 28, value: (r) => r.result_by_name },
+    { header: 'Hora del resultado', width: 21, value: (r) => formatResultDateTime(r.result_at) },
+    {
+      header: 'Fuera de horario',
+      width: 18,
+      value: (r) => {
+        const timing = resultTiming(r)
+        return timing === null ? null : timing.late ? 'Sí' : 'No'
+      },
+    },
   ]
   const header = ws.getRow(6)
   columns.forEach((c, i) => {

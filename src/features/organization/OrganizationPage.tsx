@@ -38,7 +38,7 @@ import {
   goalsText,
   groupByPerson,
   groupRows,
-  registeredBy,
+  registeredLine,
   resultState,
   resultComment,
   totals,
@@ -158,7 +158,7 @@ function ResultCell({ r, showRegisteredBy = true }: { r: Assignment; showRegiste
   const comment = resultComment(r)
   const state = resultState(r)
   const missingRecord = state === 'pending' && executionStatus(r, laPazDate(new Date())) === 'not_done'
-  const by = registeredBy(r)
+  const registration = showRegisteredBy ? registeredLine(r) : null
   const calls = isCallTask(r)
   const score = calls ? callScore(r) : null
   const share = r.uses_share_goal || r.share_goal !== null || r.share_result !== null
@@ -194,7 +194,15 @@ function ResultCell({ r, showRegisteredBy = true }: { r: Assignment; showRegiste
           )}
         </>
       )}
-      {showRegisteredBy && by && <span className="block text-xs text-ink/50">{by}</span>}
+      {registration && (
+        <span
+          data-testid="result-time"
+          data-late={registration.late}
+          className={`block text-xs ${registration.late ? 'text-amber-700 font-semibold' : 'text-ink/50'}`}
+        >
+          {registration.text}
+        </span>
+      )}
       <Verified r={r} />
       {comment && (
         <span data-testid="result-comment" className="block text-xs italic text-ink/50">

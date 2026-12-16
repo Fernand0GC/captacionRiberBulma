@@ -1,4 +1,4 @@
-import { laPazDate, shiftFor } from '@/lib/dates'
+import { BUSINESS_TZ, laPazDate, shiftFor } from '@/lib/dates'
 import type { Assignment, Catalog, Shift, Subchannel } from './api'
 
 // Lógica pura de la organización: sin React ni red, para probarla con Vitest.
@@ -470,6 +470,57 @@ export function registeredBy(a: {
   return a.result_by && a.result_by !== a.profile_id && a.result_by_name
     ? `Registrado por ${a.result_by_name}`
     : null
+}
+
+type ResultSchedule = Pick<Assignment, 'work_date' | 'start_time' | 'end_time' | 'result_at'>
+
+const RESULT_GRACE_MINUTES = 30
+const resultClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone: BUSINESS_TZ,
+  hourCycle: 'h23',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+function localResultTime(resultAt: string | null) {
+  if (!resultAt) return null
+  const date = new Date(resultAt)
+  if (!Number.isFinite(date.getTime())) return null
+  return { day: laPazDate(date), clock: resultClock.format(date) }
+}
+
+function clockMinutes(time: string): number {
+  const [hours = 0, minutes = 0] = time.split(':', 2).map(Number)
+  return hours * 60 + minutes
+}
+
+export function resultTiming(a: ResultSchedule): { when: string; late: boolean } | null {
+  const local = localResultTime(a.result_at)
+  if (!local) return null
+  const time = local.clock
+  if (local.day !== a.work_date) {
+    return { when: `${local.day.slice(8, 10)}/${local.day.slice(5, 7)} ${time}`, late: true }
+  }
+  const minutes = clockMinutes(time)
+  const late =
+    (a.start_time !== null && minutes < clockMinutes(a.start_time)) ||
+    (a.end_time !== null && minutes > clockMinutes(a.end_time) + RESULT_GRACE_MINUTES)
+  return { when: time, late }
+}
+
+export function formatResultDateTime(resultAt: string | null): string | null {
+  const local = localResultTime(resultAt)
+  return local ? `${local.day.split('-').reverse().join('/')} ${local.clock}` : null
+}
+
+export function registeredLine(
+  a: ResultSchedule & Pick<Assignment, 'profile_id' | 'result_by' | 'result_by_name'>,
+): { text: string; late: boolean } | null {
+  const by = registeredBy(a)
+  const timing = resultTiming(a)
+  if (!timing) return by ? { text: by, late: false } : null
+  const text = by ? `${by} · ${timing.when}` : `Registrado ${timing.when}`
+  return { text: timing.late ? `${text} · fuera de horario` : text, late: timing.late }
 }
 
 /** Comentario del resultado, con autor solo cuando es otra persona. */
