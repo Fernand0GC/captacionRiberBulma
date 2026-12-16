@@ -75,6 +75,7 @@ const MANAGE_NAV: NavItem[] = [
   { to: '/admin/usuarios', label: 'Usuarios', icon: <MdManageAccounts />, roles: ['admin'] },
   { to: '/admin/catalogo', label: 'Catálogo', icon: <MdCategory />, roles: ['admin'] },
   PERMISSIONS_NAV,
+  { to: '/reglas', label: 'Reglas', icon: <MdListAlt />, roles: GLOBAL_ROLES },
 ]
 const FIELD_NAV: NavItem[] = [
   { to: '/seguimiento', label: 'Mis contactos', icon: <MdPhone />, roles: FOLLOWUP_ROLES },

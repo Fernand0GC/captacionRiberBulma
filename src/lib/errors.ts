@@ -46,6 +46,16 @@ const MESSAGES: Record<RpcErrorCode, string> = {
   rate_limited: 'Demasiados intentos seguidos. Espera un momento.',
 }
 
+const RULEBOOK_DETAILS: Record<string, string> = {
+  rulebook_not_draft: 'Esta versión ya se publicó; abre el borrador de nuevo.',
+  rulebook_effective_from: 'Elige una fecha desde hoy, posterior a la última publicación.',
+  rulebook_empty: 'Agrega al menos una regla antes de publicar.',
+  rulebook_title: 'El título debe tener entre 3 y 120 caracteres.',
+  rulebook_body: 'La explicación debe tener entre 5 y 4000 caracteres.',
+  rulebook_group: 'Elige un grupo de la lista.',
+  rulebook_position: 'Elige una posición válida para la regla.',
+}
+
 export class AppError extends Error {
   constructor(
     public code: RpcErrorCode | 'network' | 'unknown',
@@ -62,6 +72,8 @@ export function toAppError(err: unknown): AppError {
   if (err instanceof AppError) return err
   const e = err as { message?: string; code?: string; status?: number; details?: string } | null
   const msg = e?.message ?? ''
+  if (msg === 'invalid_input' && e?.details && RULEBOOK_DETAILS[e.details])
+    return new AppError('invalid_input', RULEBOOK_DETAILS[e.details])
   if (msg === 'invalid_input' && e?.details && FREELANCER_ERRORS[e.details]) return new AppError('invalid_input', FREELANCER_ERRORS[e.details])
   if (msg in MESSAGES) return new AppError(msg as RpcErrorCode)
   if (e?.code === '42501') return new AppError('forbidden')

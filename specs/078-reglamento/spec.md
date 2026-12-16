@@ -1,6 +1,6 @@
 # Especificación: Captación · Reglamento (reglas de la gerencia)
 
-**Rama**: `feat/078-reglamento` · **Creada**: 2026-12-16 · **Estado**: En curso (spec, sin implementar).
+**Rama**: `feat/078-reglamento` · **Creada**: 2026-12-16 · **Estado**: Implementada en local 2026-12-16 (pgTAP 50/50, Vitest 1019/1019, navegador 29/29); sin push ni producción.
 
 **Origen**: pedido del usuario (2026-12-16): llevar a Captación **la misma lógica** del módulo «Reglas y criterios»
 de Verificación en Seguimiento (`seguimiento/src/app/(app)/verificacion/reglas/`, tablas `verif_lista_version`,
@@ -166,8 +166,8 @@ las que el sistema ya aplica (strikes, días para reasignar, fuera de horario, c
 - **RF-031**: `/reglas` según H1 y H3 (`?version=<id>` para ver una anterior). `/reglas/editar` según H2, con
   marcas Nueva / Cambiada, «Quitadas en este borrador», selector de fecha (por defecto hoy) y confirmaciones para
   publicar y descartar.
-- **RF-032**: Mensajes de error en español desde `src/lib/errors.ts` (detalles `not_draft`, `effective_from`, `empty`,
-  `title`, `body`, `group`).
+- **RF-032**: Mensajes de error en español desde `src/lib/errors.ts` (detalles con prefijo `rulebook_`: `rulebook_not_draft`, `rulebook_effective_from`, `rulebook_empty`,
+  `rulebook_title`, `rulebook_body`, `rulebook_group`; QA 2026-12-16: un detalle genérico chocaría con otras funciones).
 
 ## Criterios de éxito
 

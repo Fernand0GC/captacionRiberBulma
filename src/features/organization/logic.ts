@@ -474,7 +474,7 @@ export function registeredBy(a: {
 
 type ResultSchedule = Pick<Assignment, 'work_date' | 'start_time' | 'end_time' | 'result_at'>
 
-const RESULT_GRACE_MINUTES = 30
+export const RESULT_GRACE_MINUTES = 30
 const resultClock = new Intl.DateTimeFormat('en-GB', {
   timeZone: BUSINESS_TZ,
   hourCycle: 'h23',

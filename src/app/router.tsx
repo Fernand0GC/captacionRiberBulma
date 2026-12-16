@@ -13,6 +13,7 @@ import {
   BRANCH_LEAD_ROLES,
   CAPTURE_ROLES,
   FOLLOWUP_ROLES,
+  GLOBAL_ROLES,
   MANAGER_ROLES,
   ORG_VIEW_ROLES,
   ORG_MANAGE_ROLES,
@@ -316,6 +317,29 @@ const permissionsRoute = createRoute({
   component: lazyRouteComponent(() => import('@/features/permissions/PermissionsPage'), 'PermissionsPage'),
 })
 
+const rulebookLayout = createRoute({
+  getParentRoute: () => shellLayout,
+  id: 'rulebook',
+  component: () => (
+    <RequireRole roles={GLOBAL_ROLES}>
+      <ManagedOutlet />
+    </RequireRole>
+  ),
+})
+const rulebookRoute = createRoute({
+  getParentRoute: () => rulebookLayout,
+  path: '/reglas',
+  validateSearch: (search: Record<string, unknown>): { version?: string } =>
+    typeof search.version === 'string' && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/.test(search.version)
+      ? { version: search.version } : {},
+  component: lazyRouteComponent(() => import('@/features/rulebook/RulebookPage'), 'RulebookPage'),
+})
+const rulebookEditRoute = createRoute({
+  getParentRoute: () => rulebookLayout,
+  path: '/reglas/editar',
+  component: lazyRouteComponent(() => import('@/features/rulebook/RulebookEditPage'), 'RulebookEditPage'),
+})
+
 // Sistemas (admin): usuarios y catálogos.
 const adminLayout = createRoute({
   getParentRoute: () => manageLayout,
@@ -351,6 +375,7 @@ const routeTree = rootRoute.addChildren([
     goalsLayout.addChildren([goalsRoute, performanceRoute]),
     verifyLayout.addChildren([verifySharesRoute]),
     permissionsLayout.addChildren([permissionsRoute]),
+    rulebookLayout.addChildren([rulebookRoute, rulebookEditRoute]),
     referralsLayout.addChildren([referralsRoute]),
     manageLayout.addChildren([
       dashboardRoute,

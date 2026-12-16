@@ -85,9 +85,9 @@ select matches(pg_temp.try(format('select public.rulebook_publish(%L::uuid, %L::
 select is(pg_temp.keep('r1', format('select public.rulebook_rule_save(%L::uuid, %L::jsonb)::text', pg_temp.val('draft'),
   '{"group_key":"followup","title":"  Comentario obligatorio ","body":"Toda llamada efectiva lleva comentario."}')),
   'ok', '3 agrega una regla');
-select is((public.rulebook_version(pg_temp.val('draft'))::jsonb #>> '{rules,0,title}'), 'Comentario obligatorio',
+select is((public.rulebook_version(pg_temp.val('draft')::uuid)::jsonb #>> '{rules,0,title}'), 'Comentario obligatorio',
   '3 recorta espacios del título');
-select is((public.rulebook_version(pg_temp.val('draft'))::jsonb #>> '{rules,0,updated_by_name}'), 'Gerente Prueba',
+select is((public.rulebook_version(pg_temp.val('draft')::uuid)::jsonb #>> '{rules,0,updated_by_name}'), 'Gerente Prueba',
   '3 guarda quién la editó');
 select matches(pg_temp.save('{"group_key":"followup","title":"ab","body":"Texto válido largo"}'), 'title',
   '3 rechaza título corto');
@@ -102,9 +102,9 @@ select is(pg_temp.save('{"group_key":"general","title":"Regla de Sistemas","body
   '3 Sistemas edita el mismo borrador');
 select is(public.rulebook_draft()::text, pg_temp.val('draft'), '3 Sistemas recibe el mismo borrador');
 select is(pg_temp.try(format('select public.rulebook_rule_remove(%L::uuid, %L::uuid)', pg_temp.val('draft'),
-  (select r ->> 'rule_key' from jsonb_array_elements(public.rulebook_version(pg_temp.val('draft')) -> 'rules') r
+  (select r ->> 'rule_key' from jsonb_array_elements(public.rulebook_version(pg_temp.val('draft')::uuid) -> 'rules') r
    where r ->> 'title' = 'Se quita'))), 'ok', '3 quita una regla del borrador');
-select is(jsonb_array_length(public.rulebook_version(pg_temp.val('draft')) -> 'rules'), 2, '3 quedan 2 reglas');
+select is(jsonb_array_length(public.rulebook_version(pg_temp.val('draft')::uuid) -> 'rules'), 2, '3 quedan 2 reglas');
 
 -- 4. Publicar -------------------------------------------------------------------------------------------------------
 select tests.login_as(pg_temp.uid(2));
@@ -122,10 +122,10 @@ select matches(pg_temp.save('{"group_key":"general","title":"Tarde","body":"Ya n
 -- 5. Segunda versión programada --------------------------------------------------------------------------------------
 select is(pg_temp.keep('draft2', 'select public.rulebook_draft()::text'), 'ok', '5 abre un nuevo borrador');
 update v set val = pg_temp.val('draft2') where name = 'draft';
-select is(jsonb_array_length(public.rulebook_version(pg_temp.val('draft')) -> 'rules'), 2, '5 el borrador 2 copia las 2 reglas');
+select is(jsonb_array_length(public.rulebook_version(pg_temp.val('draft')::uuid) -> 'rules'), 2, '5 el borrador 2 copia las 2 reglas');
 select is((select count(distinct r ->> 'rule_key')::int from (
     select jsonb_array_elements(public.rulebook_current() -> 'rules') r
-    union all select jsonb_array_elements(public.rulebook_version(pg_temp.val('draft')) -> 'rules')) x), 2,
+    union all select jsonb_array_elements(public.rulebook_version(pg_temp.val('draft')::uuid) -> 'rules')) x), 2,
   '5 las copias conservan su rule_key');
 select is(pg_temp.save(jsonb_build_object('rule_key', pg_temp.val('r1'), 'group_key', 'followup',
   'title', 'Comentario obligatorio', 'body', 'Toda llamada efectiva lleva comentario de al menos una línea.')), 'ok',
