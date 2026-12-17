@@ -18,7 +18,7 @@ import {
   MdFactCheck,
   MdKey,
 } from 'react-icons/md'
-import { canGrantPermissions, canSeeReferrals } from '@/features/auth/access'
+import { canGrantPermissions, canSeeReferrals, canSeeRulebook } from '@/features/auth/access'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { LogoutButton } from '@/features/auth/LogoutButton'
 import { InstallCard } from '@/features/install/InstallCard'
@@ -75,7 +75,7 @@ const MANAGE_NAV: NavItem[] = [
   { to: '/admin/usuarios', label: 'Usuarios', icon: <MdManageAccounts />, roles: ['admin'] },
   { to: '/admin/catalogo', label: 'Catálogo', icon: <MdCategory />, roles: ['admin'] },
   PERMISSIONS_NAV,
-  { to: '/reglas', label: 'Reglas', icon: <MdListAlt />, roles: GLOBAL_ROLES },
+  { to: '/reglas', label: 'Reglas', icon: <MdListAlt />, allow: canSeeRulebook },
 ]
 const FIELD_NAV: NavItem[] = [
   { to: '/seguimiento', label: 'Mis contactos', icon: <MdPhone />, roles: FOLLOWUP_ROLES },

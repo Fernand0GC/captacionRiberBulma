@@ -31,7 +31,7 @@ describe('permiso «plan» (E15, E16)', () => {
 
 describe('pantalla «Permisos» con la casilla «Planificar»', () => {
   it('Planificar va primero, antes de «días pasados» y Referidos', () => {
-    expect(PERMISSION_INFO.map((p) => p.key)).toEqual(['plan', 'replan_past', 'referrals'])
+    expect(PERMISSION_INFO.map((p) => p.key)).toEqual(['plan', 'replan_past', 'referrals', 'rulebook']) // spec 079 suma «Reglas» al final
     expect(PERMISSION_INFO[0]?.label).toBe('Planificar')
   })
   it('«días pasados» avisa que necesita Planificar (A4)', () => {

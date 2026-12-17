@@ -1,4 +1,5 @@
 import { useAuth } from '@/features/auth/AuthProvider'
+import { canGrantRulebook } from '@/features/auth/access'
 import { ROLE_LABEL, type Permission } from '@/features/auth/types'
 import { PageTitle } from '@/ui/PageTitle'
 import { useToast } from '@/ui/Toast'
@@ -53,7 +54,8 @@ function PermissionSwitch({
 }
 
 export function PermissionsPage() {
-  const { impersonation } = useAuth()
+  const { profile, impersonation } = useAuth()
+  const globalGrantor = profile ? canGrantRulebook(profile, impersonation !== null) : false
   const list = usePermissionsList()
   const set = useSetPermission()
   const toast = useToast()
@@ -71,7 +73,9 @@ export function PermissionsPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-5 pb-28 sm:px-6">
-      <PageTitle title="Permisos" subtitle="Permisos extra para encargadas y supervisores, solo en su sucursal" />
+      <PageTitle title="Permisos" subtitle={globalGrantor
+        ? 'Permisos extra para jefes de ventas, encargadas y supervisores'
+        : 'Permisos extra para encargadas y supervisores, solo en su sucursal'} />
 
       {impersonation && (
         <p role="status" className="rounded-2xl bg-gold/15 p-3 text-sm text-ink ring-1 ring-gold/30">
@@ -80,7 +84,7 @@ export function PermissionsPage() {
       )}
 
       <ul className="flex flex-col gap-1 rounded-2xl bg-white p-4 text-sm text-ink/70 ring-1 ring-ink/10">
-        {PERMISSION_INFO.map((p) => (
+        {PERMISSION_INFO.filter((p) => p.key !== 'rulebook' || globalGrantor).map((p) => (
           <li key={p.key}>
             <span className="font-semibold text-ink">{p.label}:</span> {p.help}
           </li>
@@ -92,19 +96,21 @@ export function PermissionsPage() {
       ) : list.isError ? (
         <p className="py-8 text-center text-rb-red">{errorText(list.error)}</p>
       ) : rows.length === 0 ? (
-        <p className="py-8 text-center text-ink/60">No hay encargadas ni supervisores activos en tus sucursales.</p>
+        <p className="py-8 text-center text-ink/60">{globalGrantor
+          ? 'No hay jefes de ventas, encargadas ni supervisores activos.'
+          : 'No hay encargadas ni supervisores activos en tus sucursales.'}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {rows.map((r) => (
-            <li key={r.id} className="flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-ink/10 sm:flex-row sm:items-center">
+            <li key={r.id} className="flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-ink/10">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-ink">{r.full_name}</p>
-                <p className="text-sm text-ink/60">
+                <p className="break-words text-sm text-ink/60">
                   {ROLE_LABEL[r.role]} · {r.branch_name} · {r.username}
                 </p>
               </div>
               <div className="flex flex-wrap gap-4">
-                {permissionsFor(r.role).map((p) => (
+                {permissionsFor(r.role, globalGrantor).map((p) => (
                   <label key={p.key} className="flex items-center gap-2 text-sm text-ink">
                     <PermissionSwitch
                       row={r}

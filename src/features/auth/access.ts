@@ -13,6 +13,7 @@ const PERMISSION_ROLES: Record<Permission, AppRole[]> = {
   plan: ['branch_manager', 'field_supervisor'],
   referrals: ['branch_manager', 'field_supervisor'],
   replan_past: ['branch_manager'],
+  rulebook: ['sales_lead', 'branch_manager', 'field_supervisor'],
 }
 
 /** ¿Este permiso se le puede dar a este rol? */
@@ -28,6 +29,16 @@ export function hasPermission(p: Who, permission: Permission): boolean {
 /** Referidos: por el rol (jefe, gerencia, Sistemas) o por el permiso de la encargada o el supervisor. */
 export function canSeeReferrals(p: Who): boolean {
   return REFERRAL_ROLES.includes(p.role) || hasPermission(p, 'referrals')
+}
+
+/** Reglamento: Gerencia y Sistemas por rol; jefe, encargada y supervisor por permiso. */
+export function canSeeRulebook(p: Who): boolean {
+  return GLOBAL_ROLES.includes(p.role) || hasPermission(p, 'rulebook')
+}
+
+/** Solo Gerencia y Sistemas pueden conceder el permiso, incluso Sistemas actuando. */
+export function canGrantRulebook(p: Who, acting: boolean): boolean {
+  return acting || GLOBAL_ROLES.includes(p.role)
 }
 
 export function canManageVolunteerAccounts(role: AppRole): boolean {
@@ -53,5 +64,6 @@ export function branchOptions<B extends { id: number }>(
 /** Si los permisos no están disponibles, el perfil carga sin permisos extra. */
 export function permissionsFrom(r: { data: { permission: string }[] | null; error: unknown }): Permission[] {
   if (r.error || !r.data) return []
-  return r.data.map((row) => row.permission).filter((p): p is Permission => p === 'plan' || p === 'replan_past' || p === 'referrals')
+  return r.data.map((row) => row.permission).filter((p): p is Permission =>
+    p === 'plan' || p === 'replan_past' || p === 'referrals' || p === 'rulebook')
 }

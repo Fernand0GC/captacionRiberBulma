@@ -31,7 +31,7 @@ describe('withPermission', () => {
 
 describe('PERMISSION_INFO', () => {
   it('cada permiso tiene nombre y explicación en español', () => {
-    expect(PERMISSION_INFO.map((p) => p.key)).toEqual(['plan', 'replan_past', 'referrals'])
+    expect(PERMISSION_INFO.map((p) => p.key)).toEqual(['plan', 'replan_past', 'referrals', 'rulebook']) // spec 079 suma «Reglas» al final
     for (const p of PERMISSION_INFO) {
       expect(p.label.length).toBeGreaterThan(0)
       expect(p.help.length).toBeGreaterThan(0)

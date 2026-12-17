@@ -10,7 +10,7 @@ export type AppRole =
   | 'collections'
 
 /** Permisos por persona (specs 029, 048 y 053): encargada y supervisor, solo en su sucursal. */
-export type Permission = 'plan' | 'replan_past' | 'referrals'
+export type Permission = 'plan' | 'replan_past' | 'referrals' | 'rulebook'
 
 export type Profile = {
   id: string

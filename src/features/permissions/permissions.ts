@@ -9,7 +9,7 @@ export type PermissionRow = {
   full_name: string
   username: string
   role: AppRole
-  branch_id: number
+  branch_id: number | null
   branch_name: string
   permissions: Permission[]
 }
@@ -32,11 +32,16 @@ export const PERMISSION_INFO: { key: Permission; label: string; help: string }[]
     label: 'Referidos',
     help: 'Reporte, carga y seguimiento de referidos de su sucursal.',
   },
+  {
+    key: 'rulebook',
+    label: 'Reglas',
+    help: 'Ver, escribir y publicar el reglamento de Captación, como Gerencia.',
+  },
 ]
 
 /** Los permisos que se le pueden dar a esa persona según su rol (el supervisor, Planificar y Referidos). */
-export function permissionsFor(role: AppRole): typeof PERMISSION_INFO {
-  return PERMISSION_INFO.filter((p) => permissionApplies(role, p.key))
+export function permissionsFor(role: AppRole, globalGrantor = false): typeof PERMISSION_INFO {
+  return PERMISSION_INFO.filter((p) => permissionApplies(role, p.key) && (p.key !== 'rulebook' || globalGrantor))
 }
 
 // Mismo orden que permissions_list (alfabético): lo marcado al instante coincide con lo que vuelve del servidor.

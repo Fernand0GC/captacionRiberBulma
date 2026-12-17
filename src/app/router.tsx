@@ -8,12 +8,11 @@ import {
 } from '@tanstack/react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { SsoLanding } from '@/features/auth/SsoLanding'
-import { canGrantPermissions, canSeeReferrals } from '@/features/auth/access'
+import { canGrantPermissions, canSeeReferrals, canSeeRulebook } from '@/features/auth/access'
 import {
   BRANCH_LEAD_ROLES,
   CAPTURE_ROLES,
   FOLLOWUP_ROLES,
-  GLOBAL_ROLES,
   MANAGER_ROLES,
   ORG_VIEW_ROLES,
   ORG_MANAGE_ROLES,
@@ -321,7 +320,7 @@ const rulebookLayout = createRoute({
   getParentRoute: () => shellLayout,
   id: 'rulebook',
   component: () => (
-    <RequireRole roles={GLOBAL_ROLES}>
+    <RequireRole allow={canSeeRulebook}>
       <ManagedOutlet />
     </RequireRole>
   ),
