@@ -38,6 +38,17 @@ body {
   background-image: radial-gradient(120% 80% at 50% 0%, #1f1f23 0%, var(--color-ink) 60%);
 }
 
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar { width: 6px; }
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .animate-pop {
     animation: pop 0.25s ease-out;

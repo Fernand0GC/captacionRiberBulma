@@ -1,97 +1,12 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useRouterState } from '@tanstack/react-router'
-import {
-  MdDashboard,
-  MdInsights,
-  MdPeopleAlt,
-  MdSwapHoriz,
-  MdFlag,
-  MdPhone,
-  MdPersonAdd,
-  MdManageAccounts,
-  MdEventNote,
-  MdCalendarMonth,
-  MdCategory,
-  MdGroups,
-  MdListAlt,
-  MdShare,
-  MdFactCheck,
-  MdKey,
-} from 'react-icons/md'
-import { canGrantPermissions, canSeeReferrals, canSeeRulebook } from '@/features/auth/access'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { LogoutButton } from '@/features/auth/LogoutButton'
 import { InstallCard } from '@/features/install/InstallCard'
 import { usePortalMode } from '@/features/portal/portalMode'
-import {
-  BRANCH_LEAD_ROLES,
-  CAPTURE_ROLES,
-  FOLLOWUP_ROLES,
-  GLOBAL_ROLES,
-  ORG_VIEW_ROLES,
-  ROLE_LABEL,
-  type AppRole,
-  type Profile,
-} from '@/features/auth/types'
+import { CAPTURE_ROLES, FOLLOWUP_ROLES, ORG_VIEW_ROLES, ROLE_LABEL } from '@/features/auth/types'
 import { SyncRunner } from '@/features/sync/SyncRunner'
-
-/** `allow` (spec 029) reemplaza a `roles` cuando el acceso depende también de permisos o de «Actuar como». */
-type NavItem = {
-  to: string
-  label: string
-  icon: React.ReactNode
-  roles?: AppRole[]
-  allow?: (p: Profile, acting: boolean) => boolean
-}
-
-// Permisos por persona (spec 029): en los dos menús, porque Sistemas puede estar actuando como alguien de campo.
-const PERMISSIONS_NAV: NavItem = {
-  to: '/permisos',
-  label: 'Permisos',
-  icon: <MdKey />,
-  allow: canGrantPermissions,
-}
-
-// Una sola app para todos los roles: cada uno ve solo sus secciones. Gestión primero para quien gestiona;
-// para el personal de campo, Mis contactos primero (si hace seguimiento) y luego Registrar.
-const MANAGE_NAV: NavItem[] = [
-  { to: '/panel', label: 'Panel', icon: <MdDashboard />, roles: BRANCH_LEAD_ROLES },
-  { to: '/gestion', label: 'Captaciones', icon: <MdPeopleAlt />, roles: BRANCH_LEAD_ROLES },
-  { to: '/repartir', label: 'Repartir', icon: <MdSwapHoriz />, roles: BRANCH_LEAD_ROLES },
-  { to: '/planificacion', label: 'Planificación', icon: <MdEventNote />, roles: BRANCH_LEAD_ROLES },
-  { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: BRANCH_LEAD_ROLES },
-  { to: '/metas', label: 'Metas', icon: <MdFlag />, roles: BRANCH_LEAD_ROLES },
-  { to: '/rendimiento', label: 'Rendimiento', icon: <MdInsights />, roles: BRANCH_LEAD_ROLES },
-  { to: '/equipo', label: 'Mi equipo', icon: <MdGroups />, roles: BRANCH_LEAD_ROLES },
-  { to: '/referidos', label: 'Referidos', icon: <MdShare />, allow: canSeeReferrals },
-  {
-    to: '/verificar-compartidas',
-    label: 'Verificar compartidas',
-    icon: <MdFactCheck />,
-    roles: GLOBAL_ROLES,
-  },
-  { to: '/seguimiento', label: 'Mis contactos', icon: <MdPhone />, roles: FOLLOWUP_ROLES },
-  { to: '/registrar', label: 'Registrar', icon: <MdPersonAdd />, roles: CAPTURE_ROLES },
-  { to: '/admin/usuarios', label: 'Usuarios', icon: <MdManageAccounts />, roles: ['admin'] },
-  { to: '/admin/catalogo', label: 'Catálogo', icon: <MdCategory />, roles: ['admin'] },
-  PERMISSIONS_NAV,
-  { to: '/reglas', label: 'Reglas', icon: <MdListAlt />, allow: canSeeRulebook },
-]
-const FIELD_NAV: NavItem[] = [
-  { to: '/seguimiento', label: 'Mis contactos', icon: <MdPhone />, roles: FOLLOWUP_ROLES },
-  { to: '/registrar', label: 'Registrar', icon: <MdPersonAdd />, roles: CAPTURE_ROLES },
-  { to: '/mis-registros', label: 'Mis registros', icon: <MdListAlt />, roles: ['field_assistant'] },
-  { to: '/planificacion', label: 'Mi plan', icon: <MdEventNote />, roles: ['field_assistant'] },
-  { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: ['field_assistant'] },
-  // Cobros (spec 006): solo esta pantalla.
-  {
-    to: '/verificar-compartidas',
-    label: 'Verificar compartidas',
-    icon: <MdFactCheck />,
-    roles: ['collections'],
-  },
-  PERMISSIONS_NAV,
-]
+import { navGroupsFor, type NavGroup } from './nav'
 
 // La banda de «Actuar como» (spec 027) solo se descarga cuando Sistemas actúa como otra persona.
 const LazyImpersonationBanner = lazy(() =>
@@ -113,41 +28,57 @@ function ContactsBadge({ className }: { className: string }) {
   )
 }
 
-function useNav(): NavItem[] {
+function useNav(): NavGroup[] {
   const { profile, impersonation } = useAuth()
-  if (!profile) return []
-  const base = BRANCH_LEAD_ROLES.includes(profile.role) ? MANAGE_NAV : FIELD_NAV
-  const acting = impersonation !== null
-  return base.filter((n) => (n.allow ? n.allow(profile, acting) : (n.roles ?? []).includes(profile.role)))
+  return profile ? navGroupsFor(profile, impersonation !== null) : []
 }
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const items = useNav()
+  const groups = useNav()
   const path = useRouterState({ select: (s) => s.location.pathname })
+  const navRef = useRef<HTMLElement>(null)
+  const currentTo = groups.flatMap((group) => group.items)
+    .find((item) => path === item.to || path.startsWith(`${item.to}/`))?.to
+
+  useEffect(() => {
+    if (currentTo) {
+      navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [path, currentTo])
+
   return (
-    <nav aria-label="Secciones" className="flex flex-col gap-1">
-      {items.map((n) => {
-        const active = path === n.to || path.startsWith(`${n.to}/`)
-        return (
-          <Link
-            key={n.to}
-            to={n.to}
-            onClick={onNavigate}
-            aria-current={active ? 'page' : undefined}
-            className={`flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold transition ${
-              active
-                ? 'bg-gold-gradient text-ink shadow-gold'
-                : 'text-white/75 hover:bg-white/5 active:bg-white/10'
-            }`}
-          >
-            <span aria-hidden className="w-5 text-center text-xl">
-              {n.icon}
-            </span>
-            {n.label}
-            {n.to === '/seguimiento' && <ContactsBadge className="ml-auto" />}
-          </Link>
-        )
-      })}
+    <nav ref={navRef} aria-label="Secciones" className="flex flex-col gap-3">
+      {groups.map(({ title, items }, index) => (
+        <div key={title ?? 'campo'} role="group" aria-label={title ?? 'Secciones'} className="flex flex-col gap-1">
+          {title && (
+            <p className={`px-3 text-[11px] font-semibold uppercase tracking-widest text-white/40 ${index > 0 ? 'pt-3' : ''}`}>
+              {title}
+            </p>
+          )}
+          {items.map((n) => {
+            const active = path === n.to || path.startsWith(`${n.to}/`)
+            return (
+              <Link
+                key={n.to}
+                to={n.to}
+                onClick={onNavigate}
+                aria-current={active ? 'page' : undefined}
+                className={`flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold transition ${
+                  active
+                    ? 'bg-gold-gradient text-ink shadow-gold'
+                    : 'text-white/75 hover:bg-white/5 active:bg-white/10'
+                }`}
+              >
+                <span aria-hidden className="w-5 text-center text-xl">
+                  {n.icon}
+                </span>
+                {n.label}
+                {n.to === '/seguimiento' && <ContactsBadge className="ml-auto" />}
+              </Link>
+            )
+          })}
+        </div>
+      ))}
     </nav>
   )
 }
@@ -192,9 +123,10 @@ export function AppShell() {
   // Dentro del portal su barra reemplaza la marca, la cuenta y Salir; las secciones de la app se quedan (puente.md).
   const portal = usePortalMode()
   const [open, setOpen] = useState(false)
-  const items = useNav()
+  const groups = useNav()
   const path = useRouterState({ select: (s) => s.location.pathname })
-  const current = items.find((n) => path === n.to || path.startsWith(`${n.to}/`))
+  const current = groups.flatMap((group) => group.items)
+    .find((item) => path === item.to || path.startsWith(`${item.to}/`))
 
   return (
     <div className={`min-h-dvh lg:flex ${impersonation ? 'pb-14' : ''}`}>
@@ -208,15 +140,17 @@ export function AppShell() {
       {/* El envío de captaciones pendientes sigue activo en cualquier sección (p. ej. la auxiliar en Mis contactos). */}
       {profile && CAPTURE_ROLES.includes(profile.role) && <SyncRunner />}
 
-      <aside className="bg-ink-gradient sticky top-0 hidden h-dvh w-64 shrink-0 flex-col justify-between p-4 lg:flex">
-        <div className="flex flex-col gap-6">
+      <aside className="bg-ink-gradient sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-4 p-4 lg:flex">
+        <div className="flex shrink-0 flex-col gap-4">
           {!portal && <Brand />}
           {!portal && profile && ORG_VIEW_ROLES.includes(profile.role) && (
             <Suspense fallback={null}><AlertsBell /></Suspense>
           )}
+        </div>
+        <div className="sidebar-scroll -mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
           <NavLinks />
         </div>
-        {!portal && <UserCard />}
+        {!portal && <div className="shrink-0"><UserCard /></div>}
       </aside>
 
       <header className="bg-ink-gradient sticky top-0 z-30 flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:hidden">
@@ -259,7 +193,7 @@ export function AppShell() {
             className="absolute inset-0 bg-ink/60"
             onClick={() => setOpen(false)}
           />
-          <div className="bg-ink-gradient absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col justify-between gap-4 overflow-y-auto p-4">
+          <div className="bg-ink-gradient absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col justify-between gap-4 overflow-y-auto overscroll-contain p-4">
             <div className="flex flex-col gap-6">
               <div className="flex items-center justify-between">
                 {portal ? <span /> : <Brand />}
