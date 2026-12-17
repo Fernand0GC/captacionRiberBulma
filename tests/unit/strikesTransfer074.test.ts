@@ -134,7 +134,8 @@ describe('074 · botón «Traspasar» (H6.2)', () => {
   it('listo solo con motivo, total > 0, sin negativos y la suma igual al total', () => {
     expect(transferReady(40, { a: 20, b: 20 }, 'vacation')).toBe(true)
     expect(transferReady(40, { a: 20, b: 20 }, null)).toBe(false)
-    expect(transferReady(40, { a: 20, b: 19 }, 'day_off')).toBe(false)
+    // Spec 080: la suma menor al total solo se rechaza con «Retirado» (Libre/Vacaciones aceptan una parte).
+    expect(transferReady(40, { a: 20, b: 19 }, 'retired')).toBe(false)
     expect(transferReady(40, { a: 41, b: -1 }, 'retired')).toBe(false)
     expect(transferReady(0, {}, 'vacation')).toBe(false)
   })

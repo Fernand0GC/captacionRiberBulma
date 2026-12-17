@@ -3,7 +3,7 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { useToast } from '@/ui/Toast'
 import { useTransferClients, useTransferPreview } from './api'
-import { suggestTransferQuotas, transferReady, TRANSFER_REASON_LABEL, type TransferReason } from './transferRules'
+import { suggestTransferQuotas, transferButtonLabel, transferCounter, transferReady, TRANSFER_REASON_LABEL, type TransferReason } from './transferRules'
 
 export function TransferDialog({ from, initialReason = null, onClose }: {
   from: string; initialReason?: TransferReason | null; onClose: () => void
@@ -23,6 +23,7 @@ export function TransferDialog({ from, initialReason = null, onClose }: {
   const recalculate = (ids: string[], excludedIds: string[]) =>
     setQuotas(suggestTransferQuotas(count - excludedIds.length, data?.recipients.filter((r) => ids.includes(r.id)) ?? []))
   const sum = Object.values(quotas).reduce((a, b) => a + b, 0)
+  const counter = transferCounter(sum, total, data?.from.full_name ?? '…', reason)
   async function save() {
     if (!reason || !transferReady(total, quotas, reason)) return
     try {
@@ -63,10 +64,13 @@ export function TransferDialog({ from, initialReason = null, onClose }: {
           {c.full_name}
         </label>)}
       </div>}
-      <p className={sum === total ? '' : 'font-semibold text-rb-red'}>{sum} de {total}</p>
+      <div className="min-w-0">
+        <p className={`break-words ${counter.ok ? '' : 'font-semibold text-rb-red'}`}>{counter.text}</p>
+        {counter.warning && <p className="text-rb-red">{counter.warning}</p>}
+      </div>
       {transfer.isError && <p className="text-rb-red">{(transfer.error as Error).message}</p>}
       <Button disabled={!transferReady(total, quotas, reason) || transfer.isPending} onClick={() => void save()}>
-        Traspasar {total} clientes
+        {transferButtonLabel(sum, total)}
       </Button>
     </div>
   </Dialog>

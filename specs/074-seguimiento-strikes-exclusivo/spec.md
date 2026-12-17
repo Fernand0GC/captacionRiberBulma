@@ -116,6 +116,8 @@ Producción tiene el bloque «interés alto» de la migración `20261113000200_c
   el total. Antes de confirmar se pueden **destildar** clientes, que se quedan con la persona. Los clientes se asignan
   **por urgencia e intercalados** (atrasados y sin contactar primero, luego por fecha de próximo contacto), uno a cada
   persona por turno, para que nadie reciba solo los urgentes. Aprobado 2026-12-15.
+  **Cambiado por la spec 080 (2026-12-17):** con «Vacaciones» o «Libre» la suma puede ir de 1 al total y lo no
+  repartido se queda con la persona (se mueven los más urgentes); con «Retirado» la suma sigue debiendo dar el total.
 - **D11 · Reasignar suelto solo lo «Sin contactar +5 días» o la corrección del mismo día.** Hoy cuatro pantallas
   reasignan clientes con dueño: Captaciones, Seguimientos (015), Clientes asignados (020) y Atrasados de la Agenda (025).
   Para cumplir «un cliente, una persona» sin dejar clientes abandonados, `assign_prospects` mueve un cliente con
@@ -231,7 +233,8 @@ Producción tiene el bloque «interés alto» de la migración `20261113000200_c
    «Recibe», y el total «0 de 40».
 2. **Cuando** marca a Juan (12), Ana (5) y al Supervisor (8), **entonces** «Recibe» se completa con la propuesta que
    compensa la carga y el total dice «40 de 40». Puede cambiar los números; si la suma no da 40, el botón queda
-   deshabilitado y el total se marca en rojo.
+   deshabilitado y el total se marca en rojo. *(Spec 080: esto rige solo con «Retirado»; con Vacaciones/Libre vale
+   una parte.)*
 3. **Cuando** abre «Ver los 40 clientes» y destilda 2, **entonces** el total pasa a 38 y la propuesta se recalcula.
 4. **Cuando** elige el motivo y toca **Traspasar 38 clientes**, **entonces** los 38 pasan de una vez a sus nuevos
    responsables, intercalados por urgencia; cada uno tiene un evento «Traspasado de María a Ana · Vacaciones»; los 2
@@ -247,7 +250,8 @@ Producción tiene el bloque «interés alto» de la migración `20261113000200_c
    sucursal → `forbidden`. Solo se reciben personas activas de la misma sucursal con rol auxiliar, supervisor o
    encargada, distintas de quien se va.
 9. Errores (`transfer_clients`): sin motivo válido → `invalid_input`/`reason`; persona receptora inválida →
-   `invalid_input`/`to_user`; la suma de cupos no coincide con los clientes a mover → `invalid_input`/`quotas`; nada se
+   `invalid_input`/`to_user`; la suma de cupos no coincide con los clientes a mover (spec 080: con «Retirado»; con Vacaciones/Libre, suma 0
+   o mayor a los que hay) → `invalid_input`/`quotas`; nada se
    mueve (todo o nada). Si mientras tanto otro cambió los clientes, la suma no coincide y la pantalla pide recargar.
 
 ### H7 · Seguimientos: «Sin contactar +5 días» (P1)

@@ -412,16 +412,45 @@ select is(pg_temp.tc('vacation', jsonb_build_array(jsonb_build_object('to_user',
   'ERR:invalid_input|to_user', 'H6.9: otra sucursal no recibe');
 select is(pg_temp.tc('vacation', jsonb_build_array(jsonb_build_object('to_user', pg_temp.u('a4'), 'n', 5))),
   'ERR:invalid_input|to_user', 'H6.9: quien se va no recibe');
-select is(pg_temp.tc('vacation', jsonb_build_array(jsonb_build_object('to_user', pg_temp.u('a2'), 'n', 3))),
-  'ERR:invalid_input|quotas', 'H6.9: la suma no da el total');
+-- Spec 080: la suma menor al total solo se rechaza con «Retirado»; con cualquier motivo, 0 o más de los que hay se rechaza.
+select is(pg_temp.tc('retired', jsonb_build_array(jsonb_build_object('to_user', pg_temp.u('a2'), 'n', 3))),
+  'ERR:invalid_input|quotas', '080 C3: con Retirado la suma debe dar el total');
 select is(pg_temp.tc('vacation', jsonb_build_array(jsonb_build_object('to_user', pg_temp.u('a2'), 'n', 4),
   jsonb_build_object('to_user', '00000000-0000-4000-8000-000000000005', 'n', 1)), array['15']),
-  'ERR:invalid_input|quotas', 'H6.9: con uno destildado la suma debe dar 4');
+  'ERR:invalid_input|quotas', '080 C4: con uno destildado no se pueden pedir 5 de 4');
+select is(pg_temp.tc('day_off', jsonb_build_array(jsonb_build_object('to_user', pg_temp.u('a2'), 'n', 0))),
+  'ERR:invalid_input|quotas', '080 C4: suma 0 → quotas');
+select is(pg_temp.tc('day_off', '[]'::jsonb), 'ERR:invalid_input|quotas', '080 C4: sin receptores → quotas');
 select tests.login_as('00000000-0000-4000-8000-000000000004');
 select is(pg_temp.tc('vacation', jsonb_build_array(jsonb_build_object('to_user', pg_temp.u('a2'), 'n', 5))),
   'ERR:forbidden|', 'H6.8: auxiliar no traspasa');
 select tests.logout();
 select is((select count(*)::int from public.prospects where assigned_to = pg_temp.u('a4')), 7, 'H6.9: nada se movió');
+
+-- ── Spec 080 · traspaso parcial (dentro de un savepoint: lo de abajo sigue con los 7 de a4) ──
+-- Urgencia de a4: 11 y 12 sin próximo contacto, 13 atrasado (-2 días), 14 (+1), 15 (+3).
+savepoint p080;
+select tests.login_as('00000000-0000-4000-8000-000000000003');
+select is(pg_temp.j(format('public.transfer_clients(%L, %L, %L::jsonb)', pg_temp.u('a4'), 'day_off',
+  jsonb_build_array(jsonb_build_object('to_user', pg_temp.u('a2'), 'n', 3)))) ->> 'moved', '3',
+  '080 C1/C2: Libre con 3 de 5 → se mueven 3');
+select tests.logout();
+select is((select string_agg(right(id::text, 2), ',' order by id) from public.prospects where assigned_to = pg_temp.u('a2')
+  and id in (pg_temp.pid3('11'), pg_temp.pid3('12'), pg_temp.pid3('13'), pg_temp.pid3('14'), pg_temp.pid3('15'))),
+  '11,12,13', '080 C2: se mueven los 3 más urgentes');
+select is((select string_agg(right(id::text, 2), ',' order by id) from public.prospects where assigned_to = pg_temp.u('a4')),
+  '14,15,16,17', '080 C2: los menos urgentes (y la venta y el descartado) se quedan con quien se va');
+select is(pg_temp.e074(format($q$(select count(*) from public.assignment_events where from_user = %L and reason = 'day_off')$q$,
+  pg_temp.u('a4'))), '3', '080 C2: un evento por cliente movido, ninguno por los que se quedan');
+select tests.login_as('00000000-0000-4000-8000-000000000003');
+select is(pg_temp.j(format('public.transfer_clients(%L, %L, %L::jsonb)', pg_temp.u('a4'), 'vacation',
+  jsonb_build_array(jsonb_build_object('to_user', pg_temp.u('a2'), 'n', 1),
+                    jsonb_build_object('to_user', '00000000-0000-4000-8000-000000000005', 'n', 0)))) ->> 'moved', '1',
+  '080 C2: Vacaciones también acepta una parte; un receptor con 0 no estorba');
+select is(pg_temp.owner3('14'), pg_temp.u('a2'), '080 C2: el siguiente más urgente (14) va al único receptor con cupo');
+select tests.logout();
+rollback to savepoint p080;
+select is((select count(*)::int from public.prospects where assigned_to = pg_temp.u('a4')), 7, '080: el savepoint dejó todo como estaba');
 
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 insert into res select 'tc', pg_temp.j(format('public.transfer_clients(%L, %L, %L::jsonb, %L::uuid[])', pg_temp.u('a4'), 'vacation',

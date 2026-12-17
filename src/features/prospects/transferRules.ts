@@ -15,8 +15,29 @@ export function suggestTransferQuotas<T extends string>(total: number, recipient
 }
 
 export function transferReady(total: number, quotas: Record<string, number>, reason: TransferReason | null): boolean {
-  return reason !== null && total > 0 && Object.values(quotas).every((n) => Number.isInteger(n) && n >= 0) &&
-    Object.values(quotas).reduce((sum, n) => sum + n, 0) === total
+  const values = Object.values(quotas)
+  const sum = values.reduce((acc, n) => acc + n, 0)
+  return reason !== null && total > 0 && values.every((n) => Number.isInteger(n) && n >= 0) &&
+    sum >= 1 && (reason === 'retired' ? sum === total : sum <= total)
+}
+
+export function transferCounter(sum: number, total: number, fromName: string, reason: TransferReason | null): {
+  text: string; warning: string | null; ok: boolean
+} {
+  const base = `${sum} de ${total}`
+  const validAmount = Number.isInteger(sum) && total > 0 && sum >= 1 && sum <= total
+  const retiredPartial = reason === 'retired' && validAmount && sum < total
+  return {
+    text: validAmount && sum < total && reason !== 'retired'
+      ? `${base} · ${total - sum} se quedan con ${fromName}` : base,
+    warning: retiredPartial ? 'Con Retirado se traspasan todos' : null,
+    ok: validAmount && !retiredPartial,
+  }
+}
+
+export function transferButtonLabel(sum: number, total: number): string {
+  const count = Number.isInteger(sum) && sum >= 1 && sum <= total ? sum : total
+  return `Traspasar ${count} ${count === 1 ? 'cliente' : 'clientes'}`
 }
 
 export function uncontactedLabel(days: number | null): string | null {
