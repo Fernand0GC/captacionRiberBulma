@@ -22,4 +22,10 @@ Actualizado: 2026-12-21 (America/La_Paz). Responsable: Claude (PM/QA). Programa:
   `docker exec -i supabase_db_riber-captacion psql -U postgres -At < supabase/tests/<archivo>.sql`.
 - Próximo: commit (lo hace el usuario), luego spec `rb-mcp` 001 (puerta única) y llaves de Seguimiento. Producción de la 083
   junto con la puerta, con autorización del usuario.
-- Estado: TERMINADO en local (sin commit ni producción).
+- Commit `99151ca` 2026-12-21 (a pedido del usuario). **En producción 2026-12-21** (autorizado por el usuario):
+  migración por `db query --linked` con pre/poscheck (`RB-union/precheck|migraciones|poscheck-083-produccion.sql`,
+  poscheck 9/9, catálogo 106), función `superuser-mcp` publicada con `--no-verify-jwt`. Llaves superuser de Daniel y
+  Mauricio Sanchez Semo creadas insertando solo el sha256; las llaves están en `~/rb-llaves/captacion-*.txt` (600).
+  Prueba en producción con la llave de Daniel: 4 herramientas, catálogo, `read duty_today` sin error.
+  Dirección: `https://bivyhhanipdgmxzrmrll.supabase.co/functions/v1/superuser-mcp`.
+- Estado: TERMINADO (producción). Falta: merge a main y push (usuario/Fer).
