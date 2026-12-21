@@ -1,0 +1,16 @@
+{
+  "compilerOptions": { "strict": true },
+  "imports": {
+    "@/": "../../../src/",
+    "@/features/jarvis/mcp": "../../../src/features/jarvis/mcp.ts",
+    "@/features/alerts/summary": "../../../src/features/alerts/summary.ts",
+    "@/features/dashboard/qualityAlerts": "../../../src/features/dashboard/qualityAlerts.ts",
+    "@/features/performance/logic": "../../../src/features/performance/logic.ts",
+    "@/features/prospects/format": "../../../src/features/prospects/format.ts",
+    "@/features/referrals/freelancerPeople": "../../../src/features/referrals/freelancerPeople.ts",
+    "@/lib/search": "../../../src/lib/search.ts",
+    "@/lib/errors": "../../../src/lib/errors.ts",
+    "@/lib/dates": "../../../src/lib/dates.ts",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.118.0"
+  }
+}
