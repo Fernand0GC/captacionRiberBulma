@@ -116,9 +116,10 @@ select is(pg_temp.contact_keys(public.mcp_daily_report('00000000-0000-4000-8000-
 select lives_ok($$ select public.mcp_log_call('00000000-0000-4000-8000-0000000a0001', 'sales_overview', true) $$, 'RF-06: registra la llamada');
 select is((select count(*)::int from public.mcp_calls where token_id = '00000000-0000-4000-8000-0000000a0001' and tool = 'sales_overview' and ok),
   1, 'H6.5: una fila por llamada');
-select is((select array_agg(column_name::text order by column_name::text) from information_schema.columns
-           where table_schema = 'public' and table_name = 'mcp_calls'),
-  array['at', 'id', 'ok', 'token_id', 'tool'], 'D7: mcp_calls no guarda argumentos ni resultados');
+-- Spec 083 agregó mcp_calls.fn/args para el superusuario; las llamadas de Agapito siguen sin argumentos.
+select is((select count(*)::int from public.mcp_calls where token_id = '00000000-0000-4000-8000-0000000a0001'
+           and (args is not null or fn is not null)),
+  0, 'D7: mcp_calls no guarda argumentos ni resultados');
 select lives_ok($$ select public.mcp_revoke_token('00000000-0000-4000-8000-0000000a0002') $$, 'RF-06: revoca la llave de Sistemas');
 select is(public.mcp_token_owner('dig-admin'), null, 'H6.3: la llave revocada deja de servir desde el siguiente pedido');
 

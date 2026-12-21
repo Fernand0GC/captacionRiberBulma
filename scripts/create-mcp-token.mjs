@@ -5,10 +5,12 @@ import process from 'node:process'
 async function main(args) {
   const index = args.indexOf('--archivo')
   const path = index === -1 ? undefined : args.splice(index, 2)[1]
+  const superuser = args.indexOf('--superuser')
+  if (superuser !== -1) args.splice(superuser, 1)
   const [email, label = null] = args
   if (!email || !email.includes('@') || args.length > 2 || args.some(arg => arg.startsWith('--')) ||
       (index !== -1 && (!path || path.startsWith('--')))) {
-    throw new Error('Uso: node scripts/create-mcp-token.mjs <correo> [etiqueta] [--archivo <ruta>]')
+    throw new Error('Uso: node scripts/create-mcp-token.mjs <correo> [etiqueta] [--superuser] [--archivo <ruta>]')
   }
   const { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: key } = process.env
   if (!url || !key) throw new Error('Faltan las variables de conexión a Supabase.')
@@ -21,7 +23,8 @@ async function main(args) {
 
   try {
     if (file) await file.writeFile(token + '\n')
-    const response = await fetch(url.replace(/\/+$/, '') + '/rest/v1/rpc/mcp_issue_token', {
+    const rpc = superuser === -1 ? 'mcp_issue_token' : 'mcp_issue_superuser_token'
+    const response = await fetch(url.replace(/\/+$/, '') + '/rest/v1/rpc/' + rpc, {
       method: 'POST',
       redirect: 'error',
       headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
