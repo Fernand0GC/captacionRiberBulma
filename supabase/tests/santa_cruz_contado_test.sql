@@ -10,10 +10,10 @@ from (values ('00000000-0000-4000-8000-0000000000c1'::uuid, 'aux.contado@captaci
              ('00000000-0000-4000-8000-0000000000c3'::uuid, 'jefe.scz@captacion.riberbulma.local')) u(id, email);
 
 -- CA-1 · La sucursal existe y está activa (si no existe, el insert de abajo falla por la FK: test en rojo).
-select is((select name from public.branches where id = 12), 'SANTA CRUZ CONTADO', 'existe la sucursal 12 SANTA CRUZ CONTADO');
+select is((select name from public.branches where id = 12), 'SANTA CRUZ MUTUALISTA', 'la sucursal 12 se llama SANTA CRUZ MUTUALISTA (spec 085)');
 select is((select code from public.branches where id = 12), 'SANTACRUZCONTADO', 'su código es SANTACRUZCONTADO');
 select ok((select active from public.branches where id = 12), 'está activa');
-select ok((select name from public.branches where id = 10) = 'SANTA CRUZ', 'Santa Cruz crédito (10) no cambia');
+select ok((select name from public.branches where id = 10) = 'SANTA CRUZ ROCA Y CORONADO', 'la 10 se llama SANTA CRUZ ROCA Y CORONADO (spec 085)');
 
 insert into public.profiles (id, username, full_name, role, branch_id, contract_type) values
   ('00000000-0000-4000-8000-0000000000c1', 'aux.contado', 'Auxiliar Contado', 'field_assistant', 12, 'permanent'),
