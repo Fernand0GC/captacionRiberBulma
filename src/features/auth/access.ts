@@ -1,4 +1,4 @@
-import { GLOBAL_ROLES, MANAGER_ROLES, REFERRAL_ROLES, type AppRole, type Permission, type Profile } from './types'
+import { BRANCH_LEAD_ROLES, GLOBAL_ROLES, MANAGER_ROLES, REFERRAL_ROLES, type AppRole, type Permission, type Profile } from './types'
 
 // Reglas de acceso de la app (spec 029). Deciden qué se muestra; la barrera real es la base (constitución IV):
 // has_permission, manages_org, can_see_referrals, org_can_replan y permission_set dicen lo mismo en el servidor.
@@ -78,4 +78,8 @@ export function canSeeTransit(p: Who): boolean {
 
 export function canSeeNight(p: Who): boolean {
   return GLOBAL_ROLES.includes(p.role) || p.role === 'sales_lead'
+}
+
+export function canFillKardex(p: Who): boolean {
+  return BRANCH_LEAD_ROLES.includes(p.role)
 }

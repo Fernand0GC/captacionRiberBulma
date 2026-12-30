@@ -405,6 +405,8 @@ export type Kardex = {
     name: string
     read_at: string | null
     failed_at: string | null
+    source?: 'captacion' | 'riber' | null
+    differs?: boolean | null
     status: keyof typeof statuses
     closed_by: string | null
     closed_at: string | null

@@ -64,6 +64,12 @@ select is(pg_temp.rev(5), 0, 'sin guardar, revisión 0');
 select is(pg_temp.get(5) #>> '{previous,source}', 'riber', 'viene de Riber Bulma');
 select is((pg_temp.get(5) #>> '{previous,day}')::date, (select d - 3 from k), 'del último cerrado');
 select is((pg_temp.get(5) ->> 'unclosed_day')::date, (select d - 2 from k), 'H1.6: avisa el que quedó sin cerrar');
+select is(jsonb_typeof(pg_temp.get(5, 2) -> 'unclosed_day'), 'null', 'sin borradores antes');
+reset role; set local role service_role;
+select pg_temp.riber('riberalta', 9, 'draft', '[]');
+reset role;
+select tests.login_as('00000000-0000-4000-8000-000000000003');
+select is(jsonb_typeof(pg_temp.get(5, 2) -> 'unclosed_day'), 'null', 'un borrador anterior al último cerrado ya no se avisa');
 select is(jsonb_array_length(pg_temp.get(5) -> 'items'), 1, 'lo que quedó en cero no aparece');
 select is(pg_temp.get(5) #> '{items,0}', pg_temp.eq('TECNO SPARK 3 4-128', 4), 'inicial = final + garantía + prestados, con todas las claves');
 select is(pg_temp.get(5) #> '{can_edit}', 'true'::jsonb, 'la encargada llena hoy');
@@ -84,6 +90,12 @@ select tests.login_as('00000000-0000-4000-8000-000000000005');
 select is((pg_temp.guarda(5, jsonb_build_array(pg_temp.eq('TECNO SPARK 3 4-128', 4)), 0, 'Nota') ->> 'revision')::int, 2, 'el supervisor también');
 select is(pg_temp.get(5) ->> 'note', 'Nota', 'observación');
 
+select is((public.kardex_save(5::smallint, (select d from k), 1, jsonb_build_array(pg_temp.eq('TECNO SPARK 3 4-128', 4)), 'Nota') ->> 'revision')::int, 2, 'si se perdió la respuesta, repetir lo mismo no es un choque');
+select is(pg_temp.falla($$ select public.kardex_save(5::smallint, (select d from k), 1, jsonb_build_array(pg_temp.eq('TECNO SPARK 3 4-128', 4)), 'Otra') $$), 'stale_revision', 'con otro contenido sí');
+select tests.login_as('00000000-0000-4000-8000-000000000003');
+select is(pg_temp.falla($$ select public.kardex_save(5::smallint, (select d from k), 1, jsonb_build_array(pg_temp.eq('TECNO SPARK 3 4-128', 4)), 'Nota') $$), 'stale_revision', 'y si lo guardó otra persona, también');
+select tests.login_as('00000000-0000-4000-8000-000000000005');
+
 -- Entradas inválidas: nunca a medias.
 select is(pg_temp.falla(format($$ select pg_temp.guarda(5, %L::jsonb) $$, v)), 'invalid_input/items', 'rechaza ' || n) from (values
   ('objeto', '{}'::jsonb), ('clase', jsonb_build_array(pg_temp.eq('AB', 1, '{"class":"moto"}'))), ('nombre corto', jsonb_build_array(pg_temp.eq(' A ', 1))),
@@ -92,9 +104,9 @@ select is(pg_temp.falla(format($$ select pg_temp.guarda(5, %L::jsonb) $$, v)), '
   ('null', jsonb_build_array(null)), ('motivo largo', jsonb_build_array(pg_temp.eq('AB', 1, jsonb_build_object('initial_reason', repeat('a', 201))))),
   ('demasiados', (select jsonb_agg(pg_temp.eq('EQUIPO ' || i, 1)) from generate_series(1, 501) i))) x(n, v);
 select is(pg_temp.falla($$ select pg_temp.guarda(5, null) $$), 'invalid_input/items', 'items null');
-select is(pg_temp.falla(format($$ select pg_temp.guarda(5, %L::jsonb) $$, jsonb_build_array(pg_temp.eq('AB', 1, v)))), 'invalid_input/branch', 'sucursal ' || v) from unnest(array[
+select is(pg_temp.falla(format($$ select pg_temp.guarda(5, %L::jsonb) $$, jsonb_build_array(pg_temp.eq('AB', 1, v)))), 'invalid_input/branch', 'sucursal ' || v::text) from unnest(array[
   '{"from_branch":999}', '{"to_branch":5}', '{"from_branch":"7"}']::jsonb[]) v;
-select is(pg_temp.falla(format($$ select pg_temp.guarda(5, %L::jsonb) $$, jsonb_build_array(pg_temp.eq('AB', 1, v)))), 'invalid_input/income', 'D10 ' || v) from unnest(array[
+select is(pg_temp.falla(format($$ select pg_temp.guarda(5, %L::jsonb) $$, jsonb_build_array(pg_temp.eq('AB', 1, v)))), 'invalid_input/income', 'D10 ' || v::text) from unnest(array[
   '{"collections":1}', '{"class":"phone_used","supplier":1}', '{"class":"minor","collections":1}', '{"class":"appliance_used","supplier":1}']::jsonb[]) v;
 select is(pg_temp.falla(format($$ select pg_temp.guarda(5, '[]', 0, %L) $$, repeat('a', 501))), 'invalid_input/note', 'observación larga');
 select is(pg_temp.rev(5), 2, 'nada de eso cambió el guardado');
@@ -195,6 +207,11 @@ select pg_temp.riber('trinidad', 0, 'closed', '[{"class":"phone","name":"primero
 reset role;
 select tests.login_as('00000000-0000-4000-8000-000000000002');
 select is(pg_temp.noche(7) -> 'differs', 'true'::jsonb, 'no coinciden');
+reset role; set local role service_role;
+select pg_temp.riber('trinidad', 0, 'closed', '[{"class":"phone","name":"primero","sold":0,"final":3,"warranty":0,"loaned":0},{"class":"minor","name":"AGOTADO","sold":0,"final":0,"warranty":0,"loaned":0}]');
+reset role;
+select tests.login_as('00000000-0000-4000-8000-000000000002');
+select is(pg_temp.noche(7) -> 'differs', 'false'::jsonb, 'un equipo en cero que solo está en uno no es diferencia');
 select is(pg_temp.get(7) #>> '{riber,status}', 'closed', 'H1.6: la pantalla sabe que hay otro');
 select is(pg_temp.get(7) #>> '{riber,closed_by}', 'Ana Riber', 'y de quién');
 
@@ -202,7 +219,7 @@ select is(pg_temp.get(7) #>> '{riber,closed_by}', 'Ana Riber', 'y de quién');
 reset role;
 insert into public.riber_reads (day, branch_id, read_at) select d, 7, now() from k;
 insert into public.riber_sales_daily (branch_id, day, class, payment, units) select 7, d, 'phone', p, 2 from k, unnest(array['credit', 'cash']) p;
-insert into public.shipments (branch_id, line, units, loaded_on, arrived_on, updated_by) select 7, 'phones', 6, d, d, '00000000-0000-4000-8000-000000000002' from k;
+insert into public.shipments (id, branch_id, line, units, loaded_on, arrived_on, updated_by) select gen_random_uuid(), 7, 'phones', 6, d, d, '00000000-0000-4000-8000-000000000002' from k;
 select tests.login_as('00000000-0000-4000-8000-000000000007');
 select is(pg_temp.get(7) -> 'sales', '{"phone":4,"phone_used":0,"major":0,"minor":0,"appliance_used":0}'::jsonb, 'con lectura, las cinco clases');
 select ok(pg_temp.get(7) ->> 'sales_read_at' is not null, 'y su hora');

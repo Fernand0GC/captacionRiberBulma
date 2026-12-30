@@ -10,12 +10,14 @@ const MENU_WIDTH = 288
 
 export function ColumnFilter({
   label,
+  shortLabel,
   active,
   valueLabel,
   onClear,
   children,
 }: {
   label: string
+  shortLabel?: string
   /** Hay un filtro aplicado en esta columna (título en blanco con punto dorado). */
   active: boolean
   /** Lo elegido, visible en el título (ej.: «Volanteo»). */
@@ -80,10 +82,24 @@ export function ColumnFilter({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
-        className={`flex w-full items-center gap-1.5 whitespace-nowrap px-4 py-3 text-left font-semibold hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-gold ${active ? 'text-white' : ''}`}
+        className={`flex w-full items-center ${shortLabel ? 'relative max-md:min-h-11 max-md:flex-col max-md:justify-center max-md:gap-0 max-md:px-0 max-md:py-0 max-md:text-xs' : ''} gap-1.5 whitespace-nowrap px-4 py-3 text-left font-semibold hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-gold ${active ? 'text-white' : ''}`}
       >
-        {active && <span className="h-2 w-2 shrink-0 rounded-full bg-gold ring-[3px] ring-gold/30" aria-hidden />}
-        {label}
+        {active && (
+          <span
+            className={`h-2 w-2 shrink-0 rounded-full bg-gold ring-[3px] ring-gold/30 ${shortLabel ? 'max-md:absolute max-md:bottom-2 max-md:right-1' : ''}`}
+            aria-hidden
+          />
+        )}
+        {shortLabel ? (
+          <>
+            <span className="max-md:sr-only">{label}</span>
+            <span aria-hidden className="md:hidden">
+              {shortLabel}
+            </span>
+          </>
+        ) : (
+          label
+        )}
         {active && valueLabel && (
           <span className="max-w-28 truncate text-xs font-normal text-gold-light">{valueLabel}</span>
         )}

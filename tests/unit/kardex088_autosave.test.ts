@@ -3,9 +3,10 @@ import { createAutosave, type SaveState } from '@/features/kardex/autosave'
 
 // Spec 088, H1.4 y D12: guarda solo a los 1,5 s, de a uno, sin perder ni pisar nada.
 type Draft = { n: number }
+type Save = (revision: number, d: Draft) => Promise<{ revision: number; updated_at: string }>
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
-const setup = (save: (revision: number, d: Draft) => Promise<{ revision: number; updated_at: string }>) => {
+const setup = (save: Save) => {
   const states: SaveState[] = []
   return { states, auto: createAutosave<Draft>({ revision: 0, save, onState: (s) => void states.push(s) }) }
 }
@@ -27,7 +28,7 @@ describe('088 · autoguardado', () => {
 
   it('lo escrito mientras guarda sale después, con la revisión nueva', async () => {
     const waiting: (() => void)[] = []
-    const save = vi.fn((r: number, _d: Draft) => new Promise<{ revision: number; updated_at: string }>((done) => waiting.push(() => done(ok(r + 1)))))
+    const save = vi.fn<Save>((r) => new Promise((done) => waiting.push(() => done(ok(r + 1)))))
     const { auto } = setup(save)
     auto.change({ n: 1 })
     await vi.advanceTimersByTimeAsync(1500)
@@ -41,7 +42,7 @@ describe('088 · autoguardado', () => {
 
   it('si falla conserva lo escrito y reintenta solo', async () => {
     let fail = true
-    const save = vi.fn(async (r: number, _d: Draft) => { if (fail) throw new Error('sin red'); return ok(r + 1) })
+    const save = vi.fn<Save>(async (r) => { if (fail) throw new Error('sin red'); return ok(r + 1) })
     const { auto, states } = setup(save)
     auto.change({ n: 1 })
     await vi.advanceTimersByTimeAsync(1500)
@@ -64,7 +65,7 @@ describe('088 · autoguardado', () => {
   })
 
   it('flush guarda ya lo pendiente, espera lo que está en camino y devuelve la revisión para cerrar', async () => {
-    const save = vi.fn(async (r: number, _d: Draft) => ok(r + 1))
+    const save = vi.fn<Save>(async (r) => ok(r + 1))
     const { auto } = setup(save)
     auto.change({ n: 1 })
     expect(await auto.flush()).toBe(1)

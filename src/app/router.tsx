@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { SsoLanding } from '@/features/auth/SsoLanding'
-import { canGrantPermissions, canSeeReferrals, canSeeRulebook, canSeeNight, canSeeTransit } from '@/features/auth/access'
+import { canFillKardex, canGrantPermissions, canSeeReferrals, canSeeRulebook, canSeeNight, canSeeTransit } from '@/features/auth/access'
 import {
   BRANCH_LEAD_ROLES,
   CAPTURE_ROLES,
@@ -191,6 +191,21 @@ const verifySharesRoute = createRoute({
   getParentRoute: () => verifyLayout,
   path: '/verificar-compartidas',
   component: lazyRouteComponent(() => import('@/features/verification/VerifySharesPage'), 'VerifySharesPage'),
+})
+
+const kardexLayout = createRoute({
+  getParentRoute: () => shellLayout,
+  id: 'kardex',
+  component: () => <RequireRole allow={canFillKardex}><ManagedOutlet /></RequireRole>,
+})
+const kardexRoute = createRoute({
+  getParentRoute: () => kardexLayout,
+  path: '/kardex',
+  validateSearch: (s: Record<string, unknown>): Record<string, string | undefined> => Object.fromEntries(
+    Object.entries(s).filter(([k, v]) => /^(dia|sucursal)$/.test(k)
+      && (typeof v === 'string' || typeof v === 'number')).map(([k, v]) => [k, String(v)]),
+  ),
+  component: lazyRouteComponent(() => import('@/features/kardex/KardexPage'), 'KardexPage'),
 })
 
 const nightLayout = createRoute({
@@ -417,6 +432,7 @@ const routeTree = rootRoute.addChildren([
     clientLayout.addChildren([clientRoute]),
     planningLayout.addChildren([planningRoute, planningHistoryRoute, calendarRoute]),
     goalsLayout.addChildren([goalsRoute, performanceRoute]),
+    kardexLayout.addChildren([kardexRoute]),
     nightLayout.addChildren([nightRoute]),
     transitLayout.addChildren([transitRoute]),
     verifyLayout.addChildren([verifySharesRoute]),

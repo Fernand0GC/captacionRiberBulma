@@ -29,7 +29,7 @@ export function KardexView({ report, data, detail }: { report: Report; data: Kar
         title="Kárdex por sucursal"
         note="Las diferencias son el kárdex menos el sistema. Esta consulta no corrige nada."
         groups={[
-          { title: 'Cierre', labels: ['Estado', 'Leído', 'Reaperturas', 'No cuadran'] },
+          { title: 'Cierre', labels: ['Estado', 'Llenado en', 'Leído', 'Reaperturas', 'No cuadran'] },
           ...classes.map((c) => ({ title: labels[c], labels: ['Dif. ventas', 'Dif. final'] })),
         ]}
         rows={rows.map((k) => ({
@@ -39,6 +39,9 @@ export function KardexView({ report, data, detail }: { report: Report; data: Kar
             k.status === 'closed'
               ? `Cerrado · ${k.closed_by || 'Sin dato'} · ${k.closed_at ? formatWhen(k.closed_at).slice(-5) : 'Sin dato'}`
               : statuses[k.status],
+            k.source === 'captacion'
+              ? k.differs ? 'Captación · Los dos cierres no coinciden' : 'Captación'
+              : k.source === 'riber' ? 'Riber Bulma' : null,
             reading(k, data.day),
             k.reopens,
             k.mismatches,
