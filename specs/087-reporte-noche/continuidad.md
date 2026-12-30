@@ -28,8 +28,14 @@ Actualizado: 2026-12-30. Responsable: Claude.
   QA final: pgTAP 115/115 y 110/110, anteriores iguales, Vitest 1163, tsc y lint 0, navegador 51/51, Puerta colgada: corta a los 100 s, anota la falla y conserva lo leído.
   El revisor no volvió a leer las correcciones: las verificó Claude con pruebas en rojo antes. `riber-sync` nunca se ejecutó contra Riber Bulma ni el kárdex reales.
   Demo local: `qa/datos-demo-noche.sql`, `qa/tour-noche.cjs`; se borra con `qa/borrar-demo-noche.sql`. Pase preparado en `pase/README.md`, sin ejecutar.
-- Pase (2026-12-30, «si» del usuario): precheck y poscheck-2 correctos, migraciones registradas, `main` `59e78f5`, Vercel correcto. `riber-sync` sin publicar ni secretos.
-- Falta para encender la lectura: llave de solo lectura en la Puerta, conexión al kárdex y una lectura real comparada con Visión antes de `pase/programar-lectura.sql`.
+- Pase (2026-12-30, «si» del usuario): precheck y poscheck-2 correctos, migraciones registradas, `main` `59e78f5`, Vercel correcto.
+- Lectura (2026-12-30, segundo «si»): llave propia en la Puerta (`rb-mcp-six.vercel.app`, entrada «Captación · reporte de la noche», solo base `riber`), Puerta republicada con el mismo código;
+  las otras llaves conservan sus herramientas. `riber-sync` publicada con cinco secretos propios. Copias privadas en `~/rb-llaves`, fuera de git.
+  Primera lectura real: 11 de 11 en 13 s. Ventas del 29/12 iguales a las de control (66, 41, 3, 4); del 1 al 29 de diciembre y julio, iguales a Visión (1.487, 997, 64; 1.427, 885, 61);
+  noviembre, 1.426 celulares contra 1.428 (probables devoluciones posteriores, sin comprobar). Las existencias del 29 no se pueden reconstruir.
+- Volver atrás la llave: `~/rb-llaves/RB_MCP_PERSONAS.antes-captacion-reporte.json` y republicar la Puerta.
+- Incidente: al probar, dos llaves personales de la Puerta se enviaron a `rb-mcp.vercel.app`, dominio ajeno que Vercel tiene desactivado. Rotarlas queda a decisión del usuario.
+- Falta: autorización para `pase/programar-lectura.sql` (horario apagado).
 - Paso 5: bloqueado hasta el aviso de Fernando y tres noches iguales.
 - Pendiente del usuario: crear la primera cuenta de Compras en producción.
 - Límites: no modificar los artefactos; sin push ni producción. No apagar nada en Visión hasta el paso 5.
