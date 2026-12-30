@@ -82,6 +82,44 @@ describe('088 · autoguardado', () => {
     expect(auto.pending()).toBe(true)
   })
 
+  it('si se perdió la respuesta y siguió escribiendo, primero repite lo mismo y después manda lo nuevo', async () => {
+    // Servidor real: guarda, pero la primera respuesta no llega. Solo acepta la revisión vigente o la repetición exacta.
+    let server = { revision: 0, d: '' }
+    let lost = true
+    const save = vi.fn<Save>(async (r, d) => {
+      const same = r === server.revision - 1 && JSON.stringify(d) === server.d
+      if (!same) {
+        if (r !== server.revision) throw new Error('stale_revision')
+        server = { revision: r + 1, d: JSON.stringify(d) }
+      }
+      if (lost) { lost = false; throw new Error('sin red') }
+      return ok(server.revision)
+    })
+    const { auto, states } = setup(save)
+    auto.change({ n: 1 })
+    await vi.advanceTimersByTimeAsync(1500)
+    auto.change({ n: 2 })
+    await vi.advanceTimersByTimeAsync(20000)
+    expect(states.some((s) => s.status === 'conflict')).toBe(false)
+    expect(server).toEqual({ revision: 2, d: '{"n":2}' })
+  })
+
+  it('un rechazo definitivo no se reintenta como si fuera la red; un cambio nuevo vuelve a probar', async () => {
+    let bad = true
+    const save = vi.fn<Save>(async (r) => { if (bad) throw new Error('invalid_input'); return ok(r + 1) })
+    const states: SaveState[] = []
+    const auto = createAutosave<Draft>({ revision: 0, save, onState: (s) => void states.push(s), isRejection: (e) => e instanceof Error && e.message === 'invalid_input' })
+    auto.change({ n: 1 })
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(states.at(-1)).toMatchObject({ status: 'rejected', error: new Error('invalid_input') })
+    expect(auto.pending()).toBe(true)
+    bad = false
+    auto.change({ n: 2 })
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(save.mock.calls.at(-1)).toEqual([0, { n: 2 }])
+  })
+
   it('stop corta los reintentos', async () => {
     const save = vi.fn(async () => { throw new Error('sin red') })
     const { auto } = setup(save)

@@ -49,6 +49,8 @@ select is(public.kardex_key('TECNO SPARK 3 4-128'), public.kardex_key('Tecno Spa
 select is(public.kardex_key('Honor 600 e 8 RAM - 256 GB'), public.kardex_key('HONOR 600E 8-256'), 'RAM');
 select is(public.kardex_key('Licuadora Básica'), public.kardex_key('LICUADORA BASICA'), 'tildes');
 select isnt(public.kardex_key('SPARK 3 4-128'), public.kardex_key('SPARK 4 3-128'), 'el orden de los números importa');
+select isnt(public.kardex_key(a), public.kardex_key(b), a || ' no es ' || b) from (values ('REDMI NOTE 14 PRO+ 8-256', 'REDMI NOTE 14 PRO 8-256'), ('SAMSUNG S24+ 8-256', 'SAMSUNG S24 8-256'), ('HONOR X9+', 'HONOR X9')) x(a, b);
+select is(public.kardex_key(a), public.kardex_key(b), a || ' es ' || b) from (values ('REDMI PRO+ 8-256', 'Redmi Pro Plus 8+256'), ('REDMI 14 8+ 256', 'REDMI 14 8-256'), ('REDMI 14 8GB+ 256GB', 'REDMI 14 8-256'), ('BLACK+DECKER X', 'BLACK DECKER X')) x(a, b);
 select isnt(public.kardex_key('A1 5-128'), public.kardex_key('A15 128'), 'los números no se pegan');
 
 -- Saldo anterior: el último cerrado de cualquiera (D8). Garantía y prestados suman al saldo (D7).
@@ -171,6 +173,20 @@ select lives_ok($$ select pg_temp.cierra(5, jsonb_build_array(pg_temp.eq('TECNO 
 select lives_ok($$ select public.kardex_reopen(5::smallint, (select d - 6 from k), pg_temp.rev(5, 6), 'Corregir conteo') $$, 'lo reabre');
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 select lives_ok($$ select pg_temp.guarda(5, jsonb_build_array(pg_temp.eq('TECNO SPARK 3 4-128', 3)), 6) $$, 'la encargada corrige lo que le reabrieron');
+
+-- El saldo anterior cambió después de cerrar (jefa llena y corrige días viejos de Trinidad).
+select tests.login_as('00000000-0000-4000-8000-000000000009');
+select lives_ok($$ select pg_temp.cierra(7, jsonb_build_array(pg_temp.eq('CADENA', 5)), 20) $$, 'día 20');
+select lives_ok($$ select pg_temp.cierra(7, jsonb_build_array(pg_temp.eq('CADENA', 5, '{"sold":1}')), 18) $$, 'día 18, con el 19 sin llenar');
+select is(pg_temp.get(7, 18) -> 'balance_changed', 'false'::jsonb, 'cuadra con el anterior');
+select is(pg_temp.get(7, 20) -> 'balance_changed', 'false'::jsonb, 'sin anterior no hay nada que comparar');
+select lives_ok($$ select pg_temp.cierra(7, jsonb_build_array(pg_temp.eq('CADENA', 5, '{"sold":4}')), 19) $$, 'después se llena el 19');
+select is(pg_temp.get(7, 18) -> 'balance_changed', 'true'::jsonb, 'el 18 quedó con un inicial viejo');
+select is(pg_temp.noche(7, 18) -> 'balance_changed', 'true'::jsonb, 'y el reporte lo dice');
+select is(pg_temp.noche(7, 19) -> 'balance_changed', 'false'::jsonb, 'solo en el que corresponde');
+select lives_ok($$ select public.kardex_reopen(7::smallint, (select d - 18 from k), pg_temp.rev(7, 18), 'Cambió el saldo') $$, 'se reabre');
+select lives_ok($$ select pg_temp.cierra(7, jsonb_build_array(pg_temp.eq('CADENA', 3, '{"initial_reason":"Conteo a mano"}')), 18) $$, 'y se cierra con motivo');
+select is(pg_temp.get(7, 18) -> 'balance_changed', 'false'::jsonb, 'con motivo ya no se avisa');
 
 -- Otros roles y sucursales.
 select tests.login_as('00000000-0000-4000-8000-000000000004');

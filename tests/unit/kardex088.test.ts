@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AppRole } from '@/features/auth/types'
 import { canFillKardex } from '@/features/auth/access'
 import {
-  addItem, finalOf, findSame, findSimilar, kardexKey, problems, salesCheck, tomorrow, type KardexItem,
+  addItem, balanceChanges, finalOf, findSame, findSimilar, kardexKey, problems, refreshInitials, salesCheck, tomorrow, type KardexItem,
 } from '@/features/kardex/logic'
 
 const eq = (name: string, initial: number, extra: Partial<KardexItem> = {}): KardexItem => ({
@@ -27,8 +27,13 @@ describe('088 · nombres (D11), igual que kardex_key en la base', () => {
     ['TECNO SPARK 3 4-128', 'Tecno Spark-3 4GB/128GB'],
     ['Honor 600 e 8 RAM - 256 GB', 'HONOR 600E 8-256'],
     ['Licuadora Básica', 'LICUADORA BASICA'],
+    ['REDMI PRO+ 8-256', 'Redmi Pro Plus 8+256'],
+    ['REDMI 14 8+ 256', 'REDMI 14 8-256'],
+    ['REDMI 14 8GB+ 256GB', 'REDMI 14 8-256'],
+    ['BLACK+DECKER X', 'BLACK DECKER X'],
   ])('%s = %s', (a, b) => expect(kardexKey(a)).toBe(kardexKey(b)))
-  it.each([['SPARK 3 4-128', 'SPARK 4 3-128'], ['A1 5-128', 'A15 128']])('%s ≠ %s', (a, b) =>
+  it.each([['SPARK 3 4-128', 'SPARK 4 3-128'], ['A1 5-128', 'A15 128'],
+    ['REDMI NOTE 14 PRO+ 8-256', 'REDMI NOTE 14 PRO 8-256'], ['SAMSUNG S24+ 8-256', 'SAMSUNG S24 8-256'], ['HONOR X9+', 'HONOR X9']])('%s ≠ %s', (a, b) =>
     expect(kardexKey(a)).not.toBe(kardexKey(b)))
   const items = [eq('SPARK 3 4-128', 1), eq('SPARK 3 4-128', 1, { class: 'phone_used' })]
   it('busca el mismo equipo solo en su sección', () => {
@@ -92,4 +97,24 @@ describe('088 · ventas del sistema (D9)', () => {
 it('088 · quién entra (H5)', () => {
   const roles: AppRole[] = ['admin', 'general_manager', 'sales_lead', 'branch_manager', 'field_supervisor', 'field_assistant', 'field_volunteer', 'collections', 'purchasing']
   expect(roles.filter((role) => canFillKardex({ role, permissions: [] }))).toEqual(['admin', 'general_manager', 'sales_lead', 'branch_manager', 'field_supervisor'])
+})
+
+describe('088 · el saldo anterior cambió con el borrador abierto', () => {
+  const prev = [{ class: 'phone' as const, name: 'A UNO', units: 1 }, { class: 'phone' as const, name: 'NUEVO DOS', units: 2 }]
+  const items = [eq('A UNO', 5, { sold: 1 }), eq('YA NO TRES', 3), eq('CON MOTIVO', 4, { initial_reason: 'Conteo a mano' }), eq('LLEGÓ HOY', 0, { supplier: 2 })]
+  it('nombra lo que cambió y respeta lo que tiene motivo', () => {
+    expect(balanceChanges(items, prev)).toEqual([
+      { class: 'phone', name: 'A UNO', from: 5, to: 1 }, { class: 'phone', name: 'YA NO TRES', from: 3, to: 0 }, { class: 'phone', name: 'NUEVO DOS', from: null, to: 2 },
+    ])
+    expect(balanceChanges(items, null)).toEqual([])
+  })
+  it('actualiza los iniciales sin tocar lo anotado hoy', () => {
+    const next = refreshInitials(items, prev)
+    expect(next.map((i) => [i.name, i.initial, i.sold])).toEqual([['A UNO', 1, 1], ['CON MOTIVO', 4, 0], ['LLEGÓ HOY', 0, 0], ['NUEVO DOS', 2, 0]])
+    expect(balanceChanges(next, prev)).toEqual([])
+    expect(items[0]!.initial).toBe(5)
+  })
+  it('si un equipo sin saldo tuvo movimiento hoy, no lo borra', () => {
+    expect(refreshInitials([eq('YA NO TRES', 3, { sold: 1 })], prev).find((i) => i.name === 'YA NO TRES')).toMatchObject({ initial: 0, sold: 1 })
+  })
 })

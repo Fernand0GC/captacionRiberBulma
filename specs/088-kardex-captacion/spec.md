@@ -32,9 +32,12 @@ solo anota lo que se movió. La jefa y Gerencia lo ven cerrado en «Reporte de l
 - **D9 · Las ventas del sistema se muestran al lado y avisan; no bloquean el cierre.** Se leen cada 30 minutos: una venta recién hecha
   dejaría a la sucursal sin poder cerrar.
 - **D10 · Usados**: el ingreso es «De cobros». En el resto, «De proveedor». «De otra sucursal» y «Enviados» piden cuál.
-- **D11 · Nombres repetidos.** Se comparan sin espacios, guiones, tildes ni GB/RAM. El mismo equipo dos veces no se puede cerrar. Si solo
+- **D11 · Nombres repetidos.** Se comparan sin espacios, guiones, tildes ni GB/RAM, pero un «+» de modelo sí cuenta («PRO+» no es «PRO»). El mismo equipo dos veces no se puede cerrar. Si solo
   cambia el orden de las palabras o los números, se avisa: «Spark 3 4-128» y «Spark 4 3-128» son distintos.
 - **D12 · Dos personas a la vez**: el segundo guardado se rechaza y se pide recargar. Nunca se pisa.
+- **D15 · Si cambia el saldo anterior** (se cierra o corrige un día previo), el borrador lo dice y ofrece «Actualizar iniciales» sin tocar lo anotado hoy;
+  un día ya cerrado muestra el aviso, también en el Reporte de la noche. No se recalcula solo.
+- **D16 · Lo no guardado queda en el teléfono** (por persona, sucursal y día) hasta que la base lo confirme, y se recupera al volver a abrir.
 - **D13 · Solo cantidades**: sin precios, clientes, series ni forma de pago (esa ya viene del sistema).
 - **D14 · «En cobros»** sigue en Metas › Ventas del día. **Estrategias** sigue como en la 086: encargada y supervisor solo ven (usuario).
 
@@ -67,14 +70,14 @@ enteros de 0 a 9999, `*_branch` id o null, motivos hasta 200 letras, nombre de 2
 - Tablas con RLS y sin privilegios directos: `kardex_entries (day, branch_id, status draft|closed, revision, items, note, updated_by, updated_at, acting_by, closed_by, closed_at, reopens)` y
   `kardex_entry_events (id, day, branch_id, action close|reopen, at, actor, acting_by, reason, items)`.
 - `kardex_get(p_branch smallint, p_day date) → jsonb`: `{day, today, branch_id, in_report, status none|draft|closed, revision (0 si no hay), items, note, updated_by_name, updated_at, closed_by_name, closed_at, reopens,
-  can_edit, can_reopen, previous {day, source, items:[{class,name,units}]}|null, unclosed_day|null, sales {clase:n}|null, sales_read_at, riber {status, closed_by, closed_at}|null, incoming:[{branch, class, name, units}], arrived {phones, appliances}}`.
+  can_edit, can_reopen, previous {day, source, items:[{class,name,units}]}|null, unclosed_day|null, sales {clase:n}|null, sales_read_at, riber {status, closed_by, closed_at}|null, incoming:[{branch, class, name, units}], arrived {phones, appliances}, balance_changed}`.
   Sin kárdex guardado, `items` viene armado desde `previous`.
 - `kardex_catalog(p_branch smallint) → jsonb`: `[{class, name}]` de los últimos 60 días en todas las sucursales, sin repetidos.
 - `kardex_save(p_branch, p_day, p_revision int, p_items jsonb, p_note text) → {revision, updated_at}`: borrador; admite negativos y campos sin completar.
 - `kardex_close(p_branch, p_day, p_revision int, p_items jsonb, p_note text) → {revision, closed_at}`: guarda y cierra en una transacción.
 - `kardex_reopen(p_branch, p_day, p_revision int, p_reason text) → {revision}`.
 - `kardex_key(text)`: interna, inmutable; misma regla que `kardexKey` en la app.
-- `night_kardex` suma `source` (`captacion`|`riber`|null) y `differs` (null salvo que los dos estén cerrados).
+- `night_kardex` suma `source` (`captacion`|`riber`|null) y `differs` (null salvo que los dos estén cerrados), y `balance_changed` (cerrado en Captación, con un inicial sin motivo distinto del saldo anterior de hoy, o un equipo con saldo que falta).
 
 Errores: `forbidden`; `day_closed` (fuera de plazo); `already_closed`; `not_closed`; `stale_revision`; `invalid_input` con `detail`:
 `day`, `branch`, `items`, `income`, `note`, y al cerrar `empty`, `duplicate`, `negative`, `from_branch`, `to_branch`, `reason`, `adjusted_reason`, `missing_item`
