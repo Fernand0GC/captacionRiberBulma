@@ -1,0 +1,10 @@
+# Relevo · Spec 088, kárdex que se llena en Captación
+
+**PARCIAL**: terminada y probada en local (2026-12-30). Falta el sí del usuario para producción.
+
+- Worktree `worktrees/captacion-087`, rama `feat/088-kardex-captacion`, sobre `main` `59e78f5` más 3 commits de documentación de la 087. Sin push.
+- Migración `20270105000100_kardex_entry.sql`, aplicada en la base local. Pase y vuelta atrás: `pase/README.md`.
+- QA: `qa/datos-demo-kardex.sql` (inventados, Trinidad y Verdolago), `qa/qa-kardex.cjs`, `qa/tour-kardex.cjs`. App local: puerto 5187, config de la 087.
+- Si otra sesión carga la máquina, los recorridos fallan al ingresar: esperar y repetir.
+- Los datos demo de la 088 borran el estado «Falta» que usa el QA de la 087: recargar los de la 087 antes de correrlo.
+- Pendiente: validar con Jessica D9 (la diferencia con ventas avisa, no bloquea) y D5 (encargada: hoy y ayer).
