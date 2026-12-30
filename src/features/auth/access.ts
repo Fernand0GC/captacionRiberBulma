@@ -75,3 +75,7 @@ export function canManageTransit(p: Who): boolean {
 export function canSeeTransit(p: Who): boolean {
   return canManageTransit(p) || p.role === 'sales_lead' || p.role === 'branch_manager'
 }
+
+export function canSeeNight(p: Who): boolean {
+  return GLOBAL_ROLES.includes(p.role) || p.role === 'sales_lead'
+}

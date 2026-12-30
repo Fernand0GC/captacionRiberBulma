@@ -14,11 +14,12 @@ import {
   MdMenuBook,
   MdPeopleAlt,
   MdPersonAdd,
+  MdNightlightRound,
   MdPhone,
   MdShare,
   MdSwapHoriz,
 } from 'react-icons/md'
-import { canGrantPermissions, canSeeReferrals, canSeeRulebook, canSeeTransit } from '@/features/auth/access'
+import { canGrantPermissions, canSeeReferrals, canSeeRulebook, canSeeNight, canSeeTransit } from '@/features/auth/access'
 import {
   BRANCH_LEAD_ROLES,
   CAPTURE_ROLES,
@@ -52,6 +53,7 @@ const MANAGE_GROUPS: NavGroup[] = [
     items: [
       { to: '/panel', label: 'Panel', icon: <MdDashboard />, roles: BRANCH_LEAD_ROLES },
       { to: '/gestion', label: 'Captaciones', icon: <MdPeopleAlt />, roles: BRANCH_LEAD_ROLES },
+      { to: '/reporte-noche', label: 'Reporte de la noche', icon: <MdNightlightRound />, allow: canSeeNight },
       { to: '/transito', label: 'Tránsito', icon: <MdLocalShipping />, allow: canSeeTransit },
       { to: '/seguimiento', label: 'Mis contactos', icon: <MdPhone />, roles: FOLLOWUP_ROLES },
       { to: '/registrar', label: 'Registrar', icon: <MdPersonAdd />, roles: CAPTURE_ROLES },

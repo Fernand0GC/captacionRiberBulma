@@ -18,6 +18,7 @@ import {
   type SalesLine,
 } from './sales'
 import { SalesDialog } from './SalesDialog'
+import { HeldUnits } from './HeldUnits'
 import { inputCls } from './styles'
 
 function ShiftCard({
@@ -200,6 +201,7 @@ export function DailySalesTab({
               />
             ))}
           </div>
+          <HeldUnits key={`${branch}|${day}`} branch={branch} day={day} />
           {dialogShift && (
             <SalesDialog
               key={`${branch}|${day}|${dialogShift}`}

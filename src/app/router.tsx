@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { SsoLanding } from '@/features/auth/SsoLanding'
-import { canGrantPermissions, canSeeReferrals, canSeeRulebook, canSeeTransit } from '@/features/auth/access'
+import { canGrantPermissions, canSeeReferrals, canSeeRulebook, canSeeNight, canSeeTransit } from '@/features/auth/access'
 import {
   BRANCH_LEAD_ROLES,
   CAPTURE_ROLES,
@@ -191,6 +191,21 @@ const verifySharesRoute = createRoute({
   getParentRoute: () => verifyLayout,
   path: '/verificar-compartidas',
   component: lazyRouteComponent(() => import('@/features/verification/VerifySharesPage'), 'VerifySharesPage'),
+})
+
+const nightLayout = createRoute({
+  getParentRoute: () => shellLayout,
+  id: 'night',
+  component: () => <RequireRole allow={canSeeNight}><ManagedOutlet /></RequireRole>,
+})
+const nightRoute = createRoute({
+  getParentRoute: () => nightLayout,
+  path: '/reporte-noche',
+  validateSearch: (s: Record<string, unknown>): Record<string, string | undefined> => Object.fromEntries(
+    Object.entries(s).filter(([k, v]) => /^(dia|sucursal|vista|linea|modo|agrupar|todos|detalle|[a-z]+_(q|orden|dir|f[0-9]+))$/.test(k)
+      && (typeof v === 'string' || typeof v === 'number')).map(([k, v]) => [k, String(v)]),
+  ),
+  component: lazyRouteComponent(() => import('@/features/night/NightPage'), 'NightPage'),
 })
 
 const transitLayout = createRoute({
@@ -402,6 +417,7 @@ const routeTree = rootRoute.addChildren([
     clientLayout.addChildren([clientRoute]),
     planningLayout.addChildren([planningRoute, planningHistoryRoute, calendarRoute]),
     goalsLayout.addChildren([goalsRoute, performanceRoute]),
+    nightLayout.addChildren([nightRoute]),
     transitLayout.addChildren([transitRoute]),
     verifyLayout.addChildren([verifySharesRoute]),
     permissionsLayout.addChildren([permissionsRoute]),

@@ -2,7 +2,7 @@
 
 Actualizado: 2026-12-30. Responsable: Claude.
 
-- Objetivo y criterios: `spec.md`. Estado: PARCIAL. Spec aprobada por el usuario el 2026-12-30 («si»), para el paso 1 en local. Sin commit.
+- Objetivo y criterios: `spec.md`. Estado: PARCIAL (paso 1 de 5 en producción). Spec aprobada por el usuario el 2026-12-30 («si»), para el paso 1.
 - Worktree `RB-union/worktrees/captacion-087`, rama `feat/087-reporte-noche`, base `ac127fe` (`origin/main`, que ya trae la 086).
 - Decisiones del usuario (2026-12-30): Captación guarda y muestra, Visión solo pregunta; D1 a D4. El resto son propuestas de Claude.
 - Evidencia: producción de Captación en solo lectura (`qa/diagnostico-ventas-metas.sql`), specs 148–150 de Visión y los dos artefactos.
@@ -17,5 +17,18 @@ Actualizado: 2026-12-30. Responsable: Claude.
   101 archivos anteriores iguales, Vitest 1122/1122, tsc y lint 0, navegador 44/44, reversión comprobada. La corrección la verificó Claude con pruebas; el revisor independiente no la volvió a leer.
 - Demostración local: `qa/datos-demo.sql`, `qa/tour087.cjs`; se borra con `qa/borrar-demo.sql`.
 - Al convertir en Compras una cuenta con clientes asignados, estos quedan a su nombre: repartirlos antes o crear una cuenta nueva.
-- Próximo paso: visto bueno del usuario, commit (lo ejecuta él) y paso 2.
+- Pase (2026-12-30, «ok súbelo» del usuario): precheck y poscheck correctos, base con las dos migraciones registradas, `main` `d815b7f`.
+  `admin-users` v6 publicada con confirmación del usuario; trae también el bloqueo de «Actuar como» de la 027, que faltaba en producción.
+  Sin probar en producción: crear una cuenta de Compras.
+- Pasos 2 a 5 (2026-12-30): el usuario pidió hacerlos seguidos, en local. Pruebas en rojo: `night_087_test.sql`, `riber087.test.ts`, `night087.test.ts`.
+  Parte A lista (`codex/paso-2.md`, 111.140 tokens): pgTAP 104/104, Vitest 1158, tsc y lint 0, anteriores iguales. Parte B entregada (`codex/paso-3.md`, pantallas).
+  QA: pgTAP 104/104 y 110/110, anteriores iguales, Vitest 1159, tsc y lint 0, navegador 51/51 (`qa/qa-noche.cjs`), reversión con esquema idéntico,
+  `riber-sync` ejecutada con Deno contra una Puerta falsa: primera carga 10,5 s, siguientes 6 s, sucursal caída conserva lo anterior, sin clave 401.
+  Correcciones de presentación (`codex/paso-3-correcciones.md`) y de la revisión independiente, 8 defectos (`codex/paso-3-correcciones-2.md`), hechas por Codex.
+  QA final: pgTAP 115/115 y 110/110, anteriores iguales, Vitest 1163, tsc y lint 0, navegador 51/51, Puerta colgada: corta a los 100 s, anota la falla y conserva lo leído.
+  El revisor no volvió a leer las correcciones: las verificó Claude con pruebas en rojo antes. `riber-sync` nunca se ejecutó contra Riber Bulma ni el kárdex reales.
+  Demo local: `qa/datos-demo-noche.sql`, `qa/tour-noche.cjs`; se borra con `qa/borrar-demo-noche.sql`. Pase preparado en `pase/README.md`, sin ejecutar.
+- Falta para publicar: el sí del usuario, llave de solo lectura en la Puerta, conexión al kárdex y una lectura real comparada con Visión antes de `pase/programar-lectura.sql`.
+- Paso 5: bloqueado hasta el aviso de Fernando y tres noches iguales.
+- Pendiente del usuario: crear la primera cuenta de Compras en producción.
 - Límites: no modificar los artefactos; sin push ni producción. No apagar nada en Visión hasta el paso 5.

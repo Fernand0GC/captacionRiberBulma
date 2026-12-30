@@ -154,3 +154,34 @@ export function useDailySalesOverview(day: string, enabled: boolean) {
     queryFn: () => rpc<DailySalesOverview>('daily_sales_overview', { p_day: day }),
   })
 }
+
+type Held = {
+  in_report: boolean
+  phones: number | null
+  appliances: number | null
+  updated_by_name: string | null
+  updated_at: string | null
+  can_edit: boolean
+}
+
+export function useHeldUnits(branch: number, day: string) {
+  const client = useQueryClient()
+  const queryKey = ['held', branch, day]
+  const args = { p_branch: branch, p_day: day }
+  const query = useQuery({
+    queryKey,
+    queryFn: () => rpc<Held>('held_units_get', args),
+    staleTime: 0,
+  })
+  const save = useMutation({
+    mutationFn: (values: { p_phones: number; p_appliances: number }) =>
+      rpc<void>('held_units_save', { ...args, ...values }),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey }),
+        client.invalidateQueries({ queryKey: ['night_report', day] }),
+      ])
+    },
+  })
+  return { query, save }
+}

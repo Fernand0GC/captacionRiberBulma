@@ -418,3 +418,6 @@ enabled = true
 # Cuenta única (specs/002-cuenta-unica-portal): la llama el navegador sin sesión de Supabase (redirecciones OIDC).
 [functions.cuenta-unica]
 verify_jwt = false
+
+[functions.riber-sync]
+verify_jwt = false
