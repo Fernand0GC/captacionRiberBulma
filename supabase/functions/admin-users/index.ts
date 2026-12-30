@@ -4,9 +4,9 @@ import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
 import { parseCi } from '../_shared/ci.ts'
 
 const USERNAME_DOMAIN = 'captacion.riberbulma.local'
-const ROLES = ['field_volunteer', 'field_assistant', 'field_supervisor', 'branch_manager', 'sales_lead', 'general_manager', 'admin']
+const ROLES = ['field_volunteer', 'field_assistant', 'field_supervisor', 'branch_manager', 'sales_lead', 'general_manager', 'admin', 'purchasing']
 // Sin sucursal propia: gerencia y Sistemas ven todas; el jefe de ventas trabaja con su lista (branch_ids).
-const NO_BRANCH = ['general_manager', 'admin', 'sales_lead']
+const NO_BRANCH = ['general_manager', 'admin', 'sales_lead', 'purchasing']
 
 const cors = {
   'Access-Control-Allow-Origin': '*',

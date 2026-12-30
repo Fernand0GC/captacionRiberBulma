@@ -67,3 +67,11 @@ export function permissionsFrom(r: { data: { permission: string }[] | null; erro
   return r.data.map((row) => row.permission).filter((p): p is Permission =>
     p === 'plan' || p === 'replan_past' || p === 'referrals' || p === 'rulebook')
 }
+
+export function canManageTransit(p: Who): boolean {
+  return p.role === 'purchasing' || GLOBAL_ROLES.includes(p.role)
+}
+
+export function canSeeTransit(p: Who): boolean {
+  return canManageTransit(p) || p.role === 'sales_lead' || p.role === 'branch_manager'
+}

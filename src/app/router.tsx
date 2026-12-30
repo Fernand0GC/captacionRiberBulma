@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { SsoLanding } from '@/features/auth/SsoLanding'
-import { canGrantPermissions, canSeeReferrals, canSeeRulebook } from '@/features/auth/access'
+import { canGrantPermissions, canSeeReferrals, canSeeRulebook, canSeeTransit } from '@/features/auth/access'
 import {
   BRANCH_LEAD_ROLES,
   CAPTURE_ROLES,
@@ -191,6 +191,21 @@ const verifySharesRoute = createRoute({
   getParentRoute: () => verifyLayout,
   path: '/verificar-compartidas',
   component: lazyRouteComponent(() => import('@/features/verification/VerifySharesPage'), 'VerifySharesPage'),
+})
+
+const transitLayout = createRoute({
+  getParentRoute: () => shellLayout,
+  id: 'transit',
+  component: () => <RequireRole allow={canSeeTransit}><ManagedOutlet /></RequireRole>,
+})
+const transitRoute = createRoute({
+  getParentRoute: () => transitLayout,
+  path: '/transito',
+  validateSearch: (s: Record<string, unknown>): Record<string, string | undefined> => Object.fromEntries(
+    Object.entries(s).filter(([k, v]) => /^(dia|q|orden|dir|sucursal|linea|cantidad|estado|llegada|proveedor|transporte)$/.test(k)
+      && (typeof v === 'string' || typeof v === 'number')).map(([k, v]) => [k, String(v)]),
+  ),
+  component: lazyRouteComponent(() => import('@/features/transit/TransitPage'), 'TransitPage'),
 })
 
 const manageLayout = createRoute({
@@ -387,6 +402,7 @@ const routeTree = rootRoute.addChildren([
     clientLayout.addChildren([clientRoute]),
     planningLayout.addChildren([planningRoute, planningHistoryRoute, calendarRoute]),
     goalsLayout.addChildren([goalsRoute, performanceRoute]),
+    transitLayout.addChildren([transitRoute]),
     verifyLayout.addChildren([verifySharesRoute]),
     permissionsLayout.addChildren([permissionsRoute]),
     rulebookLayout.addChildren([rulebookRoute, rulebookEditRoute]),

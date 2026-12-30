@@ -14,21 +14,24 @@ const titles = (role: AppRole, permissions: Permission[] = [], acting = false) =
 
 const sorted = (xs: string[]) => [...xs].sort((a, b) => a.localeCompare(b))
 
-// ── C3 · Caracterización: el conjunto de opciones por rol es el de main 8019650/c7e43d2, más «Estrategias» (spec 086, D15) ──
+// ── C3 · Caracterización: el conjunto de opciones por rol es el de main 8019650/c7e43d2, más «Estrategias» (086) y «Tránsito» (087) ──
 const BASE_LEAD = ['Panel', 'Captaciones', 'Repartir', 'Planificación', 'Estrategias', 'Calendario', 'Metas', 'Rendimiento', 'Mi equipo']
 
+const TRANSIT_LEAD = [...BASE_LEAD, 'Tránsito']
+
 const TODAY: [string, AppRole, Permission[], boolean, string[]][] = [
-  ['Sistemas', 'admin', [], false, [...BASE_LEAD, 'Referidos', 'Verificar compartidas', 'Mis contactos', 'Registrar', 'Usuarios', 'Catálogo', 'Permisos', 'Reglas']],
-  ['Gerente', 'general_manager', [], false, [...BASE_LEAD, 'Referidos', 'Verificar compartidas', 'Mis contactos', 'Registrar', 'Permisos', 'Reglas']],
-  ['Jefe de ventas', 'sales_lead', [], false, [...BASE_LEAD, 'Referidos', 'Mis contactos', 'Registrar', 'Permisos']],
-  ['Jefe de ventas con «Reglas»', 'sales_lead', ['rulebook'], false, [...BASE_LEAD, 'Referidos', 'Mis contactos', 'Registrar', 'Permisos', 'Reglas']],
-  ['Encargada', 'branch_manager', [], false, [...BASE_LEAD, 'Mis contactos', 'Registrar']],
-  ['Encargada con «Referidos» y «Reglas»', 'branch_manager', ['referrals', 'rulebook'], false, [...BASE_LEAD, 'Referidos', 'Mis contactos', 'Registrar', 'Reglas']],
+  ['Sistemas', 'admin', [], false, [...TRANSIT_LEAD, 'Referidos', 'Verificar compartidas', 'Mis contactos', 'Registrar', 'Usuarios', 'Catálogo', 'Permisos', 'Reglas']],
+  ['Gerente', 'general_manager', [], false, [...TRANSIT_LEAD, 'Referidos', 'Verificar compartidas', 'Mis contactos', 'Registrar', 'Permisos', 'Reglas']],
+  ['Jefe de ventas', 'sales_lead', [], false, [...TRANSIT_LEAD, 'Referidos', 'Mis contactos', 'Registrar', 'Permisos']],
+  ['Jefe de ventas con «Reglas»', 'sales_lead', ['rulebook'], false, [...TRANSIT_LEAD, 'Referidos', 'Mis contactos', 'Registrar', 'Permisos', 'Reglas']],
+  ['Encargada', 'branch_manager', [], false, [...TRANSIT_LEAD, 'Mis contactos', 'Registrar']],
+  ['Encargada con «Referidos» y «Reglas»', 'branch_manager', ['referrals', 'rulebook'], false, [...TRANSIT_LEAD, 'Referidos', 'Mis contactos', 'Registrar', 'Reglas']],
   ['Supervisor', 'field_supervisor', [], false, [...BASE_LEAD, 'Mis contactos', 'Registrar']],
   ['Supervisor con «Referidos»', 'field_supervisor', ['referrals'], false, [...BASE_LEAD, 'Referidos', 'Mis contactos', 'Registrar']],
-  ['Sistemas actuando como encargada', 'branch_manager', [], true, [...BASE_LEAD, 'Mis contactos', 'Registrar', 'Permisos']],
+  ['Sistemas actuando como encargada', 'branch_manager', [], true, [...TRANSIT_LEAD, 'Mis contactos', 'Registrar', 'Permisos']],
   ['Auxiliar', 'field_assistant', [], false, ['Mis contactos', 'Registrar', 'Mis registros', 'Mi plan', 'Calendario']],
   ['Volantera', 'field_volunteer', [], false, ['Registrar']],
+  ['Compras', 'purchasing', [], false, ['Tránsito']],
   ['Cobros', 'collections', [], false, ['Verificar compartidas']],
   ['Sistemas actuando como volantera', 'field_volunteer', [], true, ['Registrar', 'Permisos']],
 ]
@@ -59,7 +62,7 @@ describe('C2 · grupos con título en el menú de gestión', () => {
     const g = navGroupsFor(person('admin'), false)
     expect(g.map((x) => x.title)).toEqual(GROUPS)
     expect(g.map((x) => x.items.map((i) => i.label))).toEqual([
-      ['Panel', 'Captaciones', 'Mis contactos', 'Registrar'],
+      ['Panel', 'Captaciones', 'Tránsito', 'Mis contactos', 'Registrar'],
       ['Planificación', 'Estrategias', 'Calendario', 'Metas', 'Rendimiento'],
       ['Repartir', 'Mi equipo', 'Referidos', 'Verificar compartidas'],
       ['Permisos', 'Reglas', 'Usuarios', 'Catálogo'],
@@ -70,7 +73,7 @@ describe('C2 · grupos con título en el menú de gestión', () => {
     const routes = navGroupsFor(person('admin'), false).flatMap((g) => g.items.map((i) => `${i.label}=${i.to}`))
     expect(sorted(routes)).toEqual(
       sorted([
-        'Panel=/panel', 'Captaciones=/gestion', 'Mis contactos=/seguimiento', 'Registrar=/registrar',
+        'Panel=/panel', 'Captaciones=/gestion', 'Tránsito=/transito', 'Mis contactos=/seguimiento', 'Registrar=/registrar',
         'Planificación=/planificacion', 'Estrategias=/estrategias', 'Calendario=/calendario', 'Metas=/metas', 'Rendimiento=/rendimiento',
         'Repartir=/repartir', 'Mi equipo=/equipo', 'Referidos=/referidos', 'Verificar compartidas=/verificar-compartidas',
         'Permisos=/permisos', 'Reglas=/reglas', 'Usuarios=/admin/usuarios', 'Catálogo=/admin/catalogo',

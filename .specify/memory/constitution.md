@@ -28,7 +28,8 @@ se modela como una máquina de estados con transiciones permitidas definidas en 
 Supabase con Row Level Security en todas las tablas; el frontend nunca es la barrera de permisos.
 - La identidad sale del JWT verificado; rol, sucursal y estado activo se leen en el servidor a partir de esa
   identidad en cada operación (una baja aplica de inmediato).
-- Roles: volantero, auxiliar, supervisor, encargado, jefe de ventas, gerente, administrador y Cobros.
+- Roles: volantero, auxiliar, supervisor, encargado, jefe de ventas, gerente, administrador, Cobros y Compras.
+- Compras solo accede a mercadería en tránsito y al parte del día. No accede a clientes.
 - Cobros solo verifica las compartidas de las asignaciones de sus sucursales (cantidad verificada y comentario, con
   autor y fecha); no accede a datos de clientes ni al resto de la app.
 - El personal de campo (volantero, auxiliar, supervisor) solo crea captaciones: no las ve, no las edita ni las elimina.
@@ -51,6 +52,8 @@ Cada feature pasa por spec → plan → tasks antes de escribir código (Spec Ki
 - Hosting estático (Vercel o Cloudflare Pages) con previews por rama.
 - Nombres en código y BD en inglés; la UI en español (Bolivia).
 - Sin conexión a las bases de riber-bulma (Firebase/Supabase) salvo integración definida en una spec y autorizada.
+- La spec 087 autoriza únicamente la lectura de cantidades de ventas, existencias y kárdex de Riber Bulma Web
+  a través de la Puerta (rb-mcp), con una llave propia de solo lectura, sin dinero, clientes, garantes ni series.
 
 ## Flujo de desarrollo
 
@@ -64,4 +67,4 @@ Cada feature pasa por spec → plan → tasks antes de escribir código (Spec Ki
 Esta constitución manda por encima de otras prácticas. Para cambiarla hace falta aprobación del usuario,
 subir la versión (semver) y anotar el motivo. `CLAUDE.md` tiene la guía operativa del día a día.
 
-**Version**: 1.3.0 | **Ratified**: 2026-10-27 | **Last Amended**: 2026-11-18 (v1.3.0 principio IV: rol Cobros, que verifica las compartidas a pedido de ventas y no accede a datos de clientes, spec 006; v1.2.1: la etapa 4 se llama "cliente potencial"; v1.2.0 principio III: recaptación vuelve como etapa 2, definida por el encargado de ventas; v1.1.0: principio IV, permisos por rol)
+**Version**: 1.4.0 | **Ratified**: 2026-10-27 | **Last Amended**: 2026-12-30 (v1.4.0: aislar Compras y evitar la transcripción manual del reporte nocturno mediante lectura limitada, spec 087; v1.3.0 principio IV: rol Cobros, que verifica las compartidas a pedido de ventas y no accede a datos de clientes, spec 006; v1.2.1: la etapa 4 se llama "cliente potencial"; v1.2.0 principio III: recaptación vuelve como etapa 2, definida por el encargado de ventas; v1.1.0: principio IV, permisos por rol)

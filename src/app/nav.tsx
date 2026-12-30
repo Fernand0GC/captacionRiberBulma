@@ -9,6 +9,7 @@ import {
   MdInsights,
   MdKey,
   MdListAlt,
+  MdLocalShipping,
   MdManageAccounts,
   MdMenuBook,
   MdPeopleAlt,
@@ -17,7 +18,7 @@ import {
   MdShare,
   MdSwapHoriz,
 } from 'react-icons/md'
-import { canGrantPermissions, canSeeReferrals, canSeeRulebook } from '@/features/auth/access'
+import { canGrantPermissions, canSeeReferrals, canSeeRulebook, canSeeTransit } from '@/features/auth/access'
 import {
   BRANCH_LEAD_ROLES,
   CAPTURE_ROLES,
@@ -51,6 +52,7 @@ const MANAGE_GROUPS: NavGroup[] = [
     items: [
       { to: '/panel', label: 'Panel', icon: <MdDashboard />, roles: BRANCH_LEAD_ROLES },
       { to: '/gestion', label: 'Captaciones', icon: <MdPeopleAlt />, roles: BRANCH_LEAD_ROLES },
+      { to: '/transito', label: 'Tránsito', icon: <MdLocalShipping />, allow: canSeeTransit },
       { to: '/seguimiento', label: 'Mis contactos', icon: <MdPhone />, roles: FOLLOWUP_ROLES },
       { to: '/registrar', label: 'Registrar', icon: <MdPersonAdd />, roles: CAPTURE_ROLES },
     ],
@@ -100,7 +102,7 @@ function visible(item: NavItem, profile: NavProfile, acting: boolean): boolean {
 }
 
 export function navGroupsFor(profile: NavProfile, acting: boolean): NavGroup[] {
-  if (BRANCH_LEAD_ROLES.includes(profile.role)) {
+  if (BRANCH_LEAD_ROLES.includes(profile.role) || profile.role === 'purchasing') {
     return MANAGE_GROUPS.map(({ title, items }) => ({
       title,
       items: items.filter((item) => visible(item, profile, acting)),

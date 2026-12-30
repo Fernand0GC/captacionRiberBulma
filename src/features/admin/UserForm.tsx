@@ -29,9 +29,10 @@ const ROLES: AppRole[] = [
   'sales_lead',
   'general_manager',
   'admin',
+  'purchasing',
 ]
 // Sin sucursal propia. Cobros (spec 006) tiene sus sucursales, pero se asignan con «Hacer Cobros» en la lista.
-const GLOBAL: AppRole[] = ['general_manager', 'admin', 'sales_lead', 'collections']
+const GLOBAL: AppRole[] = ['general_manager', 'admin', 'sales_lead', 'collections', 'purchasing']
 
 export function UserForm({
   initial,

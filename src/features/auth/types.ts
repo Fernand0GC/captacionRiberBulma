@@ -8,6 +8,7 @@ export type AppRole =
   | 'admin'
   /** Cobros (spec 006): solo verifica compartidas de sus sucursales; sin datos de clientes. */
   | 'collections'
+  | 'purchasing'
 
 /** Permisos por persona (specs 029, 048 y 053): encargada y supervisor, solo en su sucursal. */
 export type Permission = 'plan' | 'replan_past' | 'referrals' | 'rulebook'
@@ -39,6 +40,7 @@ export const ROLE_LABEL: Record<AppRole, string> = {
   general_manager: 'Gerente',
   admin: 'Sistemas',
   collections: 'Cobros',
+  purchasing: 'Compras',
 }
 
 export const FIELD_ROLES: AppRole[] = ['field_volunteer', 'field_assistant', 'field_supervisor']
@@ -66,6 +68,7 @@ export const VERIFY_SHARES_ROLES: AppRole[] = ['collections', ...GLOBAL_ROLES]
 export const MULTI_BRANCH_ROLES: AppRole[] = ['sales_lead', 'collections']
 
 export function homePath(role: AppRole): string {
+  if (role === 'purchasing') return '/transito'
   if (role === 'collections') return '/verificar-compartidas'
   if (MANAGER_ROLES.includes(role)) return '/panel'
   // Auxiliar y supervisor trabajan sobre todo la recaptación: entran a Mis contactos.
