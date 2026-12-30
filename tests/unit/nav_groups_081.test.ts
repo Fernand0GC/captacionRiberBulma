@@ -14,8 +14,8 @@ const titles = (role: AppRole, permissions: Permission[] = [], acting = false) =
 
 const sorted = (xs: string[]) => [...xs].sort((a, b) => a.localeCompare(b))
 
-// ── C3 · Caracterización: el conjunto de opciones por rol es el de main 8019650/c7e43d2 ──
-const BASE_LEAD = ['Panel', 'Captaciones', 'Repartir', 'Planificación', 'Calendario', 'Metas', 'Rendimiento', 'Mi equipo']
+// ── C3 · Caracterización: el conjunto de opciones por rol es el de main 8019650/c7e43d2, más «Estrategias» (spec 086, D15) ──
+const BASE_LEAD = ['Panel', 'Captaciones', 'Repartir', 'Planificación', 'Estrategias', 'Calendario', 'Metas', 'Rendimiento', 'Mi equipo']
 
 const TODAY: [string, AppRole, Permission[], boolean, string[]][] = [
   ['Sistemas', 'admin', [], false, [...BASE_LEAD, 'Referidos', 'Verificar compartidas', 'Mis contactos', 'Registrar', 'Usuarios', 'Catálogo', 'Permisos', 'Reglas']],
@@ -60,7 +60,7 @@ describe('C2 · grupos con título en el menú de gestión', () => {
     expect(g.map((x) => x.title)).toEqual(GROUPS)
     expect(g.map((x) => x.items.map((i) => i.label))).toEqual([
       ['Panel', 'Captaciones', 'Mis contactos', 'Registrar'],
-      ['Planificación', 'Calendario', 'Metas', 'Rendimiento'],
+      ['Planificación', 'Estrategias', 'Calendario', 'Metas', 'Rendimiento'],
       ['Repartir', 'Mi equipo', 'Referidos', 'Verificar compartidas'],
       ['Permisos', 'Reglas', 'Usuarios', 'Catálogo'],
     ])
@@ -71,7 +71,7 @@ describe('C2 · grupos con título en el menú de gestión', () => {
     expect(sorted(routes)).toEqual(
       sorted([
         'Panel=/panel', 'Captaciones=/gestion', 'Mis contactos=/seguimiento', 'Registrar=/registrar',
-        'Planificación=/planificacion', 'Calendario=/calendario', 'Metas=/metas', 'Rendimiento=/rendimiento',
+        'Planificación=/planificacion', 'Estrategias=/estrategias', 'Calendario=/calendario', 'Metas=/metas', 'Rendimiento=/rendimiento',
         'Repartir=/repartir', 'Mi equipo=/equipo', 'Referidos=/referidos', 'Verificar compartidas=/verificar-compartidas',
         'Permisos=/permisos', 'Reglas=/reglas', 'Usuarios=/admin/usuarios', 'Catálogo=/admin/catalogo',
       ]),

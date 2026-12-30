@@ -45,6 +45,18 @@ import {
   usesFreelancers,
   type GoalFlags,
 } from './logic'
+import {
+  applyGuide,
+  editField,
+  editMinutes,
+  emptyDraft,
+  guideIssue,
+  guideMinutes,
+  resetDraft,
+  splitMinutes,
+  type Draft,
+  type GuideField,
+} from './strategyGuide'
 
 type Form = {
   shift: Shift
@@ -56,12 +68,6 @@ type Form = {
   start_time: string
   end_time: string
   place: string
-  /** Metas cuando no hay subcanal (o al editar). */
-  call_list: string
-  goal: string
-  share_goal: string
-  /** Indicaciones (spec 006): también al crear; en una carga múltiple van a todas. */
-  notes: string
 }
 
 const NOTES_MAX = 300
@@ -115,11 +121,35 @@ export function AssignmentDialog({
       assignment?.end_time ?? task?.end_time ?? '',
     ),
     place: assignment?.place ?? '',
-    call_list: asText(assignment?.call_list),
-    goal: asText(assignment?.goal),
-    share_goal: asText(assignment?.share_goal),
-    notes: assignment?.notes ?? '',
   })
+  // Al editar se conserva la instantánea guardada, incluso si cambió la guía o el horario.
+  const [savedDraft, setSingle] = useState<Draft>(() => {
+    if (!assignment) return emptyDraft()
+    const values = {
+      call_list: asText(assignment.call_list),
+      goal: asText(assignment.goal),
+      share_goal: asText(assignment.share_goal),
+      notes: assignment.notes ?? '',
+    }
+    const auto = assignment.auto_fields ?? []
+    const manual = (Object.keys(values) as GuideField[]).filter(
+      (k) =>
+        !auto.includes(k) &&
+        (values[k] ||
+          (k === 'goal' && assignment.goal_na) ||
+          (k === 'share_goal' && assignment.share_goal_na)),
+    )
+    return { values, auto, manual }
+  })
+  // Aplicar el tope al mostrar y guardar, sin perder la meta al teclear la primera cifra de la lista.
+  const single = { ...savedDraft, values: { ...savedDraft.values } }
+  if (
+    single.manual.includes('call_list') &&
+    single.auto.includes('goal') &&
+    single.values.call_list &&
+    Number(single.values.goal) > Number(single.values.call_list)
+  )
+    single.values.goal = single.values.call_list
   // Volanteras que van (spec 006, US3): ids marcados.
   const [flyers, setFlyers] = useState<string[]>(assignment?.flyer_ids ?? [])
   // spec 035: selección y alta de freelancers desde la asignación.
@@ -138,7 +168,7 @@ export function AssignmentDialog({
     share: assignment?.share_goal_na ?? false,
   })
   const [subNa, setSubNa] = useState<Record<number, { goal: boolean; share: boolean }>>({})
-  const [goals, setGoals] = useState<Record<number, Goals>>({})
+  const [drafts, setDrafts] = useState<Record<number, Draft>>({})
   // Si la persona escribe las horas a mano, el horario sugerido ya no las pisa.
   const [timesTouched, setTimesTouched] = useState(!!(assignment?.start_time || task?.start_time))
   const [adding, setAdding] = useState<string | null>(null) // null = cerrado; texto = nombre que se escribe
@@ -222,6 +252,28 @@ export function AssignmentDialog({
   const needsSub = hasSubchannels(cat, v.channel_id)
   // Ubicación según la estrategia; metas según el subcanal (o el canal si no hay subcanal).
   const show = formFields(cat, v.strategy_id, v.channel_id, editing ? v.subchannel_id : undefined)
+  const current = subById(Number(v.subchannel_id))
+  const duration = guideMinutes(v.start_time, v.end_time)
+  const selected = picked.map(subById).filter((s): s is Subchannel => !!s)
+  const shares = splitMinutes(duration, selected)
+  // Al crear solo guardamos las correcciones. Lo sugerido se deriva del horario y la selección actuales.
+  const guided = new Map(
+    selected.map((s, i) => [s.id, applyGuide(drafts[s.id] ?? emptyDraft(), s, shares[i] ?? null)]),
+  )
+  const checks = selected.map((s) => ({
+    name: s.name,
+    notes: guided.get(s.id)?.values.notes ?? '',
+    placeRequired: show.place && !!s.place_required,
+  }))
+  if (!checks.length)
+    checks.push({
+      name: current?.name ?? channels.find((c) => String(c.id) === v.channel_id)?.name ?? 'la tarea',
+      notes: single.values.notes,
+      placeRequired: show.place && !!current?.place_required,
+    })
+  const issue = guideIssue(checks, v.place)
+  const needsPlace = checks.some((c) => c.placeRequired)
+  const editSingle = (key: GuideField, value: string) => setSingle((d) => editField(d, key, value, current))
   // La persona asignada sigue en la lista aunque ya no esté activa.
   const people = [...(staff.data ?? [])]
   if (assignment && !people.some((p) => p.id === assignment.profile_id))
@@ -250,8 +302,17 @@ export function AssignmentDialog({
     // Canal con un solo subcanal activo: queda marcado y propone su horario (spec 008, FR-002).
     const only = k === 'channel_id' ? onlySubchannel(cat, value) : null
     if (k === 'strategy_id' || k === 'channel_id' || k === 'subchannel_id') {
-      setNa({ goal: false, share: false })
+      if (!editing) setNa({ goal: false, share: false })
       setSubNa({})
+      setDrafts({})
+      if (editing) {
+        const sub = subById(Number(k === 'subchannel_id' ? value : only))
+        const times = withTimes(v, sub?.id)
+        const minutes = sub
+          ? editMinutes(guideMinutes(times.start_time, times.end_time), sub, assignment, sameDay, cat)
+          : null
+        setSingle((draft) => applyGuide(draft, sub, minutes))
+      } else setSingle(emptyDraft())
     }
     if (k === 'strategy_id' || k === 'channel_id') {
       setPicked(only !== null && !editing ? [only] : [])
@@ -273,15 +334,26 @@ export function AssignmentDialog({
   /** Marca o desmarca un subcanal; el primero marcado propone el horario (US2, escenario 3). */
   function toggle(id: number, on: boolean) {
     const next = on ? (picked.includes(id) ? picked : [...picked, id]) : picked.filter((x) => x !== id)
+    if (!on) {
+      setDrafts((prev) => {
+        const rest = { ...prev }
+        delete rest[id]
+        return rest
+      })
+      setSubNa((prev) => {
+        const rest = { ...prev }
+        delete rest[id]
+        return rest
+      })
+    }
     setPicked(next)
     if (next[0] !== picked[0]) setV((s) => withTimes(s, next[0]))
   }
 
-  const setGoal = (id: number, k: keyof Goals, value: string) =>
-    setGoals((g) => ({
-      ...g,
-      [id]: { ...{ call_list: '', goal: '', share_goal: '' }, ...g[id], [k]: value },
-    }))
+  function setGoal(id: number, key: GuideField, value: string) {
+    const draft = guided.get(id) ?? emptyDraft()
+    setDrafts((prev) => ({ ...prev, [id]: editField(draft, key, value, subById(id)) }))
+  }
 
   async function confirmAdd() {
     if (adding === null || !v.channel_id) return
@@ -357,8 +429,11 @@ export function AssignmentDialog({
     if (!v.start_time || !v.end_time) return fail('Escribe la hora de inicio y la de fin.', 'times')
     if (v.end_time <= v.start_time)
       return fail('La hora de fin tiene que ser después de la de inicio.', 'times')
-    if (v.notes.trim().length > NOTES_MAX)
-      return fail(`Las indicaciones admiten hasta ${NOTES_MAX} caracteres.`, 'notes')
+    const long = checks.findIndex((c) => c.notes.trim().length > NOTES_MAX)
+    const notesField = (index: number) => (picked.length ? `notes-${picked[index]}` : 'notes')
+    if (long >= 0) return fail(`Las indicaciones admiten hasta ${NOTES_MAX} caracteres.`, notesField(long))
+    if (!editing && issue)
+      return fail(issue.message, issue.field === 'place' ? 'place' : notesField(issue.index))
     if (duplicate)
       return fail(
         `Ya existe una asignación igual para esta persona: ${dupNames.join(', ')}. Cambia el horario o el subcanal.`,
@@ -374,7 +449,8 @@ export function AssignmentDialog({
       strategy_id: Number(v.strategy_id),
       channel_id: Number(v.channel_id),
       place: show.place ? v.place : '',
-      notes: v.notes.trim(),
+      notes: single.values.notes.trim(),
+      auto_fields: single.auto,
       flyer_ids: withFlyers ? flyers : [],
       freelancer_ids: withFreelancers ? freelancers : [],
     }
@@ -384,7 +460,7 @@ export function AssignmentDialog({
     if (editing || picked.length === 0) {
       const g = readGoals(
         { ...show, calls: usesCallList(cat, v.channel_id, editing ? v.subchannel_id : undefined) },
-        v,
+        single.values,
         na,
       )
       if ('message' in g) return fail(g.message, g.field)
@@ -396,15 +472,17 @@ export function AssignmentDialog({
       }
     } else {
       for (const id of picked) {
+        const draft = guided.get(id)
+        if (!draft) return fail('Vuelve a elegir el subcanal.', 'subchannels')
         const g = readGoals(
           { ...goalFlags(cat, v.channel_id, id), calls: usesCallList(cat, v.channel_id, id) },
-          goals[id] ?? { call_list: '', goal: '', share_goal: '' },
+          draft.values,
           subNa[id] ?? { goal: false, share: false },
           ` de «${subById(id)?.name ?? ''}»`,
           `-${id}`,
         )
         if ('message' in g) return fail(g.message, g.field)
-        items.push({ subchannel_id: id, ...g })
+        items.push({ subchannel_id: id, ...g, notes: draft.values.notes.trim(), auto_fields: draft.auto })
       }
     }
     saving.current = true
@@ -429,7 +507,6 @@ export function AssignmentDialog({
   }
 
   const busy = saveOne.isPending || saveMany.isPending || freelancerBusy
-  const notesOver = v.notes.trim().length > NOTES_MAX
   return (
     <Dialog
       open
@@ -620,7 +697,11 @@ export function AssignmentDialog({
                     }))
                     setGoal(s.id, k === 'goal' ? 'goal' : 'share_goal', '')
                   }}
-                  goals={goals[s.id] ?? { call_list: '', goal: '', share_goal: '' }}
+                  draft={guided.get(s.id) ?? emptyDraft()}
+                  onReset={() => {
+                    setDrafts((prev) => ({ ...prev, [s.id]: emptyDraft() }))
+                    setSubNa((prev) => ({ ...prev, [s.id]: { goal: false, share: false } }))
+                  }}
                   fieldSuffix={`-${s.id}`}
                   onToggle={(on) => toggle(s.id, on)}
                   onGoal={(k, x) => setGoal(s.id, k, x)}
@@ -728,10 +809,11 @@ export function AssignmentDialog({
           </p>
         )}
         {show.place && (
-          <Field label="Ubicación / lugar" optional>
+          <Field label="Ubicación / lugar" required={needsPlace && !editing} optional={!needsPlace}>
             {(id) => (
               <TextInput
                 id={id}
+                data-field="place"
                 value={v.place}
                 maxLength={200}
                 placeholder="Ej.: Barrio Litoral"
@@ -748,11 +830,12 @@ export function AssignmentDialog({
             na={na}
             onNa={(k, on) => {
               setNa((s) => ({ ...s, [k]: on }))
-              change(k === 'goal' ? 'goal' : 'share_goal', '')
+              editSingle(k === 'goal' ? 'goal' : 'share_goal', '')
             }}
-            goals={v}
+            goals={single.values}
+            auto={single.auto}
             fieldSuffix=""
-            onGoal={(k, x) => change(k, x)}
+            onGoal={editSingle}
             noGoalText={
               editing && v.subchannel_id ? 'Este subcanal no lleva meta.' : 'Este canal no lleva meta.'
             }
@@ -786,27 +869,24 @@ export function AssignmentDialog({
             )}
           </fieldset>
         )}
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink/80" data-field="notes">
-          <span>
-            Indicaciones <span className="font-normal text-ink/40">(opcional)</span>
-          </span>
-          <textarea
-            value={v.notes}
-            rows={2}
-            onChange={(e) => change('notes', e.target.value)}
-            placeholder="Ej.: Llevar banner y volantes"
-            aria-invalid={notesOver || undefined}
-            className={`rounded-2xl border bg-white px-4 py-3 text-base font-normal outline-none focus:border-gold focus:ring-4 focus:ring-gold/20 ${notesOver ? 'border-rb-red' : 'border-ink/15'}`}
+        {(editing || (v.channel_id && !needsSub)) && !picked.length && (
+          <NotesField
+            draft={single}
+            editing={editing}
+            onChange={(x) => editSingle('notes', x)}
+            onReset={
+              current && hasGuide(current)
+                ? () => {
+                    setSingle(resetDraft(current, editMinutes(duration, current, assignment, sameDay, cat)))
+                    setNa({ goal: false, share: false })
+                  }
+                : undefined
+            }
           />
-          <span
-            className={`text-right text-xs font-normal tabular-nums ${notesOver ? 'text-rb-red' : 'text-ink/40'}`}
-          >
-            {v.notes.trim().length}/{NOTES_MAX}
-          </span>
-        </label>
-        {!editing && picked.length > 1 && v.notes.trim() && (
-          <p className="-mt-3 text-sm text-ink/55">
-            La indicación va en todas las asignaciones de esta carga.
+        )}
+        {editing && issue && (
+          <p role="alert" className="text-sm text-amber-900">
+            {issue.message}
           </p>
         )}
         {/* Pie fijo: el error queda siempre a la vista junto a los botones (spec 007, FR-006). */}
@@ -840,6 +920,7 @@ export function AssignmentDialog({
 
 /** Campos de meta según la marca efectiva: captación y compartidas obligatorias si aplican (spec 030). */
 function GoalFields({
+  auto,
   flags,
   goals,
   na,
@@ -849,6 +930,7 @@ function GoalFields({
   onGoal,
   noGoalText,
 }: {
+  auto: GuideField[]
   flags: GoalFlags & { calls?: boolean }
   goals: Goals
   na: { goal: boolean; share: boolean }
@@ -873,7 +955,7 @@ function GoalFields({
     return (
       <div className="min-w-0">
         <Field
-          label={label}
+          label={auto.includes(k) ? label + ' · Sugerido' : label}
           required={required && !marked}
           optional={!required || marked}
           error={error?.field === `${k}${fieldSuffix}` ? error.message : undefined}
@@ -881,6 +963,7 @@ function GoalFields({
           {(id, describedBy) => (
             <TextInput
               id={id}
+              className={auto.includes(k) ? suggestedClass : undefined}
               data-field={`${k}${fieldSuffix}`}
               aria-describedby={describedBy}
               invalid={error?.field === `${k}${fieldSuffix}`}
@@ -921,7 +1004,8 @@ function GoalFields({
 function SubchannelOption({
   sub,
   on,
-  goals,
+  draft,
+  onReset,
   na,
   onNa,
   fieldSuffix,
@@ -931,17 +1015,18 @@ function SubchannelOption({
 }: {
   sub: Subchannel
   on: boolean
-  goals: Goals
+  draft: Draft
+  onReset: () => void
   na: { goal: boolean; share: boolean }
   onNa: (k: 'goal' | 'share', on: boolean) => void
   fieldSuffix: string
   error?: FormError
   onToggle: (on: boolean) => void
-  onGoal: (k: keyof Goals, v: string) => void
+  onGoal: (k: GuideField, v: string) => void
 }) {
   return (
     <div className={`rounded-2xl p-2 ring-1 ${on ? 'bg-white ring-gold/50' : 'ring-ink/10'}`}>
-      <label className="flex min-h-9 items-center gap-2 text-base">
+      <label className="flex min-h-11 items-center gap-2 text-base">
         <input
           type="checkbox"
           className="h-5 w-5 accent-ink"
@@ -957,13 +1042,78 @@ function SubchannelOption({
             flags={{ goal: sub.uses_goal, share: sub.uses_share_goal, calls: sub.uses_call_list }}
             na={na}
             onNa={onNa}
-            goals={goals}
+            goals={draft.values}
+            auto={draft.auto}
             fieldSuffix={fieldSuffix}
             onGoal={onGoal}
             noGoalText="Este subcanal no lleva meta."
           />
+          <NotesField
+            draft={draft}
+            suffix={fieldSuffix}
+            onChange={(x) => onGoal('notes', x)}
+            onReset={hasGuide(sub) ? onReset : undefined}
+          />
         </div>
       )}
     </div>
+  )
+}
+
+const suggestedClass = 'border-gold! bg-gold/10!'
+const hasGuide = (s: Subchannel) =>
+  !!(
+    s.instructions ||
+    s.list_per_hour ||
+    s.goal_per_hour ||
+    s.goal_fixed ||
+    s.share_per_hour ||
+    s.share_fixed
+  )
+
+function NotesField({
+  draft,
+  suffix = '',
+  editing,
+  onChange,
+  onReset,
+}: {
+  draft: Draft
+  suffix?: string
+  editing?: boolean
+  onChange: (value: string) => void
+  onReset?: () => void
+}) {
+  const suggested = draft.auto.includes('notes')
+  const length = draft.values.notes.trim().length
+  const over = length > NOTES_MAX
+  return (
+    <>
+      <label
+        className="mt-2 flex flex-col gap-1 text-sm font-semibold text-ink/80"
+        data-field={`notes${suffix}`}
+      >
+        <span>
+          Indicaciones{editing ? '' : ' *'}
+          {suggested && ' · Sugerido'}
+        </span>
+        <textarea
+          value={draft.values.notes}
+          rows={2}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Ej.: Llevar banner y volantes"
+          aria-invalid={over || undefined}
+          className={`rounded-2xl border px-4 py-3 text-base font-normal focus:ring-4 focus:ring-gold/20 ${suggested ? suggestedClass : 'bg-white border-ink/15'}`}
+        />
+        <span className={`text-right text-xs font-normal ${over ? 'text-rb-red' : 'text-ink/55'}`}>
+          {length}/{NOTES_MAX}
+        </span>
+      </label>
+      {onReset && (editing || draft.manual.length > 0) && (
+        <Button variant="ghost" onClick={onReset}>
+          Volver a lo sugerido
+        </Button>
+      )}
+    </>
   )
 }

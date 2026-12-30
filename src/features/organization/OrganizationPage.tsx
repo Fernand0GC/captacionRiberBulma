@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { MdFileDownload, MdHistory, MdNightsStay, MdWbSunny } from 'react-icons/md'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -6,12 +7,14 @@ import { GLOBAL_ROLES } from '@/features/auth/types'
 import { useBranches } from '@/features/prospects/api'
 import { laPazDate } from '@/lib/dates'
 import { Button } from '@/ui/Button'
+import { Dialog } from '@/ui/Dialog'
 import { PageTitle } from '@/ui/PageTitle'
 import { useToast } from '@/ui/Toast'
 import { AssignmentDialog } from './AssignmentDialog'
 import {
   copyDay,
   deleteAssignment,
+  orgListOptions,
   SHIFT_LABEL,
   useOrgList,
   useOrgMutation,
@@ -412,6 +415,17 @@ function OrganizationContent() {
   const [resultOf, setResultOf] = useState<Assignment | null>(null)
   const del = useOrgMutation(deleteAssignment)
   const copy = useOrgMutation(copyDay)
+  const qc = useQueryClient()
+  const [reviewCopy, setReviewCopy] = useState<{ day: string; branch: number; message: string } | null>(null)
+  const toReview =
+    reviewCopy && !q.isPlaceholderData
+      ? rows.filter(
+          (r) =>
+            r.work_date === reviewCopy.day &&
+            r.branch_id === reviewCopy.branch &&
+            (r.call_list != null || r.place?.trim()),
+        )
+      : []
   const [exporting, setExporting] = useState(false)
 
   const scopeName =
@@ -436,19 +450,32 @@ function OrganizationContent() {
       )
     )
       return
+    let result
     try {
-      const result = await copy.mutateAsync({
+      result = await copy.mutateAsync({
         branch: targetBranch,
         from: fromDay,
         to: toDay,
       })
-      const { copied, skipped, overlap } = result
-      const { text, tone } = copyDayMessage(result, msg)
-      toast(text, tone)
-      if (copied + skipped + overlap > 0) setDay(toDay)
     } catch (e) {
       toast((e as Error).message, 'error')
+      return
     }
+
+    const { copied, skipped, overlap } = result
+    const { text, tone } = copyDayMessage(result, msg)
+    toast(text, tone)
+    setReviewCopy(null)
+    if (copied + skipped + overlap > 0) setDay(toDay)
+    if (!copied) return
+
+    const destination = await qc
+      .fetchQuery({ ...orgListOptions(toDay, toDay, picked), staleTime: 0 })
+      .catch(() => null)
+    if (
+      destination?.rows.some((r) => r.branch_id === targetBranch && (r.call_list != null || r.place?.trim()))
+    )
+      setReviewCopy({ day: toDay, branch: targetBranch, message: text })
   }
 
   async function doDelete(r: Assignment) {
@@ -1031,6 +1058,38 @@ function OrganizationContent() {
         </>
       )}
 
+      {canManage && reviewCopy && toReview.length > 0 && (
+        <Dialog
+          open
+          title="Revisa la lista y el lugar"
+          description={reviewCopy.message}
+          onOpenChange={() => setReviewCopy(null)}
+        >
+          <div className="max-h-[60vh] overflow-y-auto">
+            {toReview.map((r) => (
+              <div key={r.id} className="border-b border-ink/10 py-3 break-words">
+                <strong>
+                  {r.person} · {r.start_time?.slice(0, 5)}–{r.end_time?.slice(0, 5)}
+                </strong>
+                <p>{r.subchannel ?? r.channel}</p>
+                <p>
+                  Lista: {r.call_list ?? '—'} · Lugar: {r.place || '—'}
+                </p>
+                <Button
+                  variant="secondary"
+                  disabled={!r.can_replan}
+                  onClick={() => setEdit({ shift: r.shift, assignment: r, branch: r.branch_id })}
+                >
+                  Editar
+                </Button>
+              </div>
+            ))}
+          </div>
+          <Button className="mt-3 w-full" onClick={() => setReviewCopy(null)}>
+            Listo
+          </Button>
+        </Dialog>
+      )}
       {canManage && edit && (
         <AssignmentDialog
           branch={edit.branch}

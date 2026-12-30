@@ -8,7 +8,9 @@ export function Dialog({
   description,
   children,
   size = 'md',
+  interceptCancel = false,
 }: {
+  interceptCancel?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
@@ -37,9 +39,19 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      onCancel={
+        interceptCancel
+          ? (event) => {
+              if (event.target !== event.currentTarget) return
+              event.preventDefault()
+              onOpenChange(false)
+            }
+          : undefined
+      }
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      onClose={() => {
+      onClose={(event) => {
+        if (event.target !== event.currentTarget) return
         if (closingByApp.current) closingByApp.current = false
         else onOpenChange(false)
       }}

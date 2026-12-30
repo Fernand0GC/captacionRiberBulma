@@ -1,5 +1,7 @@
 begin;
 select plan(23);
+-- Spec 086 (D13): la copia completa las indicaciones vacías con la guía; esta prueba mira la copia sin guías.
+update public.org_subchannels set instructions = null where instructions is not null;
 
 -- Spec 064: «Copiar del día» lleva las Indicaciones (org_assignments.notes) y completa las vacías del destino.
 -- Usuarios del seed: 2 gerente (planifica), 4 aux.verdolago (sucursal 5, sin «Planificar»).

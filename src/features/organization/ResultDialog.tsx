@@ -5,7 +5,7 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Field, TextInput } from '@/ui/Field'
 import { useToast } from '@/ui/Toast'
-import { setAssignmentResult, useOrgMutation, type Assignment } from './api'
+import { setAssignmentResult, useOrgCatalog, useOrgMutation, type Assignment } from './api'
 import { resultFields } from './logic'
 
 const NOTES_MAX = 300
@@ -24,6 +24,7 @@ const parseResult = (raw: string): number | null | undefined => {
  * Spec 040: las tareas por cumplimiento solo piden «¿Se hizo?», salvo números ya guardados.
  */
 export function ResultDialog({ assignment: a, onClose }: { assignment: Assignment; onClose: () => void }) {
+  const example = useOrgCatalog().data?.subchannels.find((s) => s.id === a.subchannel_id)?.result_example
   const toast = useToast()
   const save = useOrgMutation(setAssignmentResult)
   const calls = isCallTask(a)
@@ -79,6 +80,7 @@ export function ResultDialog({ assignment: a, onClose }: { assignment: Assignmen
     >
       <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto">
         {a.notes && <p className="text-sm text-ink/70">Indicaciones: {a.notes}</p>}
+        {example && <p className="text-sm text-ink/70">Ejemplo: {example}</p>}
         {showDone && !calls && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-semibold text-ink/80">¿Se hizo?</legend>

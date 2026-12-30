@@ -10,6 +10,7 @@ import {
   MdKey,
   MdListAlt,
   MdManageAccounts,
+  MdMenuBook,
   MdPeopleAlt,
   MdPersonAdd,
   MdPhone,
@@ -58,6 +59,7 @@ const MANAGE_GROUPS: NavGroup[] = [
     title: 'Planificación',
     items: [
       { to: '/planificacion', label: 'Planificación', icon: <MdEventNote />, roles: BRANCH_LEAD_ROLES },
+      { to: '/estrategias', label: 'Estrategias', icon: <MdMenuBook />, roles: BRANCH_LEAD_ROLES },
       { to: '/calendario', label: 'Calendario', icon: <MdCalendarMonth />, roles: BRANCH_LEAD_ROLES },
       { to: '/metas', label: 'Metas', icon: <MdFlag />, roles: BRANCH_LEAD_ROLES },
       { to: '/rendimiento', label: 'Rendimiento', icon: <MdInsights />, roles: BRANCH_LEAD_ROLES },

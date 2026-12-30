@@ -1,5 +1,7 @@
 begin;
 select plan(39);
+-- Spec 086 (D13): la copia completa las indicaciones vacías con la guía; esta prueba mira la copia sin guías.
+update public.org_subchannels set instructions = null where instructions is not null;
 -- Spec 056 (D7): sin la marca «lista de llamadas», Llamadas pide la meta como antes; la transacción se deshace.
 update public.org_channels set uses_call_list = false;
 update public.org_subchannels set uses_call_list = false;

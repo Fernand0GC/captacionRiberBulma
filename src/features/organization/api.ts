@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toAppError } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
 import { resultsPendingMessage } from './logic'
+import type { GuideField, GuideSource } from './strategyGuide'
 
 // Organización comercial (spec 003, ajustes de la 004 y la 006). Contratos en specs/003-organizacion-comercial/contracts/rpc.md,
 // specs/004-ajustes-organizacion-ventas/contracts/rpc.md y specs/006-ajustes-ventas-2/contracts/rpc.md.
@@ -11,6 +12,7 @@ export type Shift = 'morning' | 'afternoon'
 export const SHIFT_LABEL: Record<Shift, string> = { morning: 'Mañana', afternoon: 'Tarde' }
 
 export type Assignment = {
+  auto_fields?: GuideField[]
   id: string
   branch_id: number
   branch: string
@@ -104,17 +106,18 @@ export type Channel = {
   uses_freelancers?: boolean
   uses_flyers: boolean
 }
-export type Subchannel = {
+export type Subchannel = GuideSource & {
+  result_example?: string | null
+  when_due?: string | null
+  place_required?: boolean
+  revision?: number
+  updated_by?: string | null
+  updated_at?: string | null
   id: number
   channel_id: number
   name: string
   sort: number
   active: boolean
-  /** Pide meta de captación (contactos). */
-  uses_call_list?: boolean
-  uses_goal: boolean
-  /** Pide meta de compartidas. */
-  uses_share_goal: boolean
   /** Quién lo agregó desde el formulario (null = catálogo de Sistemas). */
   added_by: string | null
   added_at: string | null
@@ -129,6 +132,7 @@ export type StaffMember = { id: string; full_name: string; role: string }
 
 /** Datos que se mandan al crear o editar (sin resultado). Desde la 006, con observaciones y volanteras. */
 export type AssignmentInput = {
+  auto_fields?: GuideField[]
   id?: string
   branch_id: number
   work_date: string
@@ -156,6 +160,8 @@ export type AssignmentInput = {
 export type AssignmentBatchInput = Omit<AssignmentInput, 'id' | 'subchannel_id' | 'goal' | 'share_goal'> & {
   /** Vacío = una asignación solo con el canal, con las metas de goal/share_goal. */
   items: {
+    notes?: string
+    auto_fields?: GuideField[]
     goal_na?: boolean
     share_goal_na?: boolean
     call_list?: number | null
@@ -194,10 +200,27 @@ const INVALID_DETAIL: Record<string, string> = {
   flyers: 'Las volanteras tienen que estar activas y ser de esta sucursal.',
 }
 
+const GUIDE_ERRORS: Record<string, string> = {
+  name_taken: 'Ya hay una estrategia con ese nombre en ese canal.',
+  channel: 'Elige un canal activo.',
+  channel_locked: 'Para usarla en otro canal, duplícala.',
+  instructions: 'Escribe cómo se realiza.',
+  result_example: 'El ejemplo admite hasta 160 caracteres.',
+  when_due: 'Cuándo toca admite hasta 80 caracteres.',
+  goal: 'Escribe la meta en número.',
+  share_goal: 'Escribe la meta en número.',
+  list: 'Escribe cuántos clientes en lista por hora.',
+}
+
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args)
   if (error) {
     const detail = (error as { details?: string | null }).details ?? ''
+    if (fn === 'org_strategy_save') {
+      if (error.message === 'stale_revision')
+        throw new Error('Otra persona cambió esta estrategia. Vuelve a abrirla.')
+      if (error.message === 'invalid_input' && GUIDE_ERRORS[detail]) throw new Error(GUIDE_ERRORS[detail])
+    }
     // spec 032, obs. 8: conservar el mensaje de pendientes en el formulario y al copiar el día.
     // spec 039: explicar el bloqueo sin cerrar el diálogo.
     if (error.message === 'result_locked')
@@ -213,14 +236,16 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   return data as T
 }
 
-export function useOrgList(from: string, to: string, branches: number[], enabled = true) {
-  return useQuery({
+export function orgListOptions(from: string, to: string, branches: number[]) {
+  return {
     queryKey: ['org', 'list', from, to, branches],
-    enabled,
-    placeholderData: keepPreviousData,
     queryFn: () =>
       rpc<OrgList>('org_list', { p_from: from, p_to: to, p_branches: branches.length ? branches : null }),
-  })
+  }
+}
+
+export function useOrgList(from: string, to: string, branches: number[], enabled = true) {
+  return useQuery({ ...orgListOptions(from, to, branches), enabled, placeholderData: keepPreviousData })
 }
 
 async function selectAll<T>(table: string): Promise<T[]> {
@@ -233,7 +258,7 @@ async function selectAll<T>(table: string): Promise<T[]> {
 export function useOrgCatalog() {
   return useQuery({
     queryKey: ['org', 'catalog'],
-    staleTime: 5 * 60_000,
+    staleTime: 0,
     queryFn: async (): Promise<Catalog> => {
       const [strategies, channels, subchannels] = await Promise.all([
         selectAll<Strategy>('org_strategies'),
@@ -308,7 +333,14 @@ export const addSubchannel = (v: { branch: number; channel: number; name: string
 export const deleteAssignment = (id: string) => rpc<null>('org_delete', { p_id: id })
 /** Copia un día sin duplicar: salta las asignaciones iguales que ya están en el destino (spec 007, FR-001/FR-002). */
 export const copyDay = (v: { branch: number; from: string; to: string }) =>
-  rpc<{ copied: number; skipped: number; overlap: number; notes_filled?: number }>('org_copy_day_v2', {
+  rpc<{
+    copied: number
+    skipped: number
+    overlap: number
+    notes_filled?: number
+    paused?: number
+    paused_names?: string[]
+  }>('org_copy_day_v2', {
     p_branch: v.branch,
     p_from: v.from,
     p_to: v.to,
@@ -360,3 +392,20 @@ export function useFreelancerCount(branch: number | undefined, enabled: boolean)
 
 export const addFreelancer = (v: { branch: number; name: string; ci: string }) =>
   rpc<{ id: number; existed: boolean }>('org_add_freelancer', { p_branch: v.branch, p_name: v.name, p_ci: v.ci })
+
+export type StrategyInput = GuideSource &
+  Pick<
+    Subchannel,
+    'name' | 'channel_id' | 'active' | 'place_required' | 'result_example' | 'when_due' | 'revision'
+  > & { id?: number }
+
+export const saveStrategy = (p: StrategyInput) =>
+  rpc<{ id: number; revision: number }>('org_strategy_save', { p })
+
+type Version = { revision: number; actor: string | null; at: string; old: Subchannel | null; new: Subchannel }
+export function useStrategyHistory(id: number) {
+  return useQuery({
+    queryKey: ['org', 'strategy-history', id],
+    queryFn: () => rpc<Version[]>('org_strategy_history', { p_id: id }),
+  })
+}

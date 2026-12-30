@@ -202,6 +202,21 @@ const manageLayout = createRoute({
     </RequireRole>
   ),
 })
+const strategiesRoute = createRoute({
+  getParentRoute: () => manageLayout,
+  path: '/estrategias',
+  validateSearch: (search: Record<string, unknown>): Record<string, string> =>
+    Object.fromEntries(
+      Object.entries(search)
+        .filter(
+          ([key, value]) =>
+            /^(q|orden|dir|nombre|donde|canal|cuando|meta|estado|cambio)$/.test(key) &&
+            (typeof value === 'string' || typeof value === 'number'),
+        )
+        .map(([key, value]) => [key, String(value)]),
+    ),
+  component: lazyRouteComponent(() => import('@/features/organization/StrategiesPage'), 'StrategiesPage'),
+})
 const manageRoute = createRoute({
   getParentRoute: () => manageLayout,
   path: '/gestion',
@@ -377,6 +392,7 @@ const routeTree = rootRoute.addChildren([
     rulebookLayout.addChildren([rulebookRoute, rulebookEditRoute]),
     referralsLayout.addChildren([referralsRoute]),
     manageLayout.addChildren([
+      strategiesRoute,
       dashboardRoute,
       manageRoute,
       distributeRoute,
