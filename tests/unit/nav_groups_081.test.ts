@@ -17,7 +17,9 @@ const sorted = (xs: string[]) => [...xs].sort((a, b) => a.localeCompare(b))
 // ── C3 · Caracterización: el conjunto de opciones por rol es el de main 8019650/c7e43d2, más «Estrategias» (086), «Tránsito» y «Reporte de la noche» (087) ──
 const BASE_LEAD = ['Panel', 'Captaciones', 'Repartir', 'Planificación', 'Estrategias', 'Calendario', 'Metas', 'Rendimiento', 'Mi equipo']
 
-const TRANSIT_LEAD = [...BASE_LEAD, 'Tránsito']
+// «Kárdex» (088): lo llenan encargada y supervisor; la jefa y gerencia también entran.
+const KARDEX_LEAD = [...BASE_LEAD, 'Kárdex']
+const TRANSIT_LEAD = [...KARDEX_LEAD, 'Tránsito']
 // «Reporte de la noche» (087, D3): solo gerencia, Sistemas y jefas.
 const NIGHT_LEAD = [...TRANSIT_LEAD, 'Reporte de la noche']
 
@@ -28,8 +30,8 @@ const TODAY: [string, AppRole, Permission[], boolean, string[]][] = [
   ['Jefe de ventas con «Reglas»', 'sales_lead', ['rulebook'], false, [...NIGHT_LEAD, 'Referidos', 'Mis contactos', 'Registrar', 'Permisos', 'Reglas']],
   ['Encargada', 'branch_manager', [], false, [...TRANSIT_LEAD, 'Mis contactos', 'Registrar']],
   ['Encargada con «Referidos» y «Reglas»', 'branch_manager', ['referrals', 'rulebook'], false, [...TRANSIT_LEAD, 'Referidos', 'Mis contactos', 'Registrar', 'Reglas']],
-  ['Supervisor', 'field_supervisor', [], false, [...BASE_LEAD, 'Mis contactos', 'Registrar']],
-  ['Supervisor con «Referidos»', 'field_supervisor', ['referrals'], false, [...BASE_LEAD, 'Referidos', 'Mis contactos', 'Registrar']],
+  ['Supervisor', 'field_supervisor', [], false, [...KARDEX_LEAD, 'Mis contactos', 'Registrar']],
+  ['Supervisor con «Referidos»', 'field_supervisor', ['referrals'], false, [...KARDEX_LEAD, 'Referidos', 'Mis contactos', 'Registrar']],
   ['Sistemas actuando como encargada', 'branch_manager', [], true, [...TRANSIT_LEAD, 'Mis contactos', 'Registrar', 'Permisos']],
   ['Auxiliar', 'field_assistant', [], false, ['Mis contactos', 'Registrar', 'Mis registros', 'Mi plan', 'Calendario']],
   ['Volantera', 'field_volunteer', [], false, ['Registrar']],
@@ -64,7 +66,7 @@ describe('C2 · grupos con título en el menú de gestión', () => {
     const g = navGroupsFor(person('admin'), false)
     expect(g.map((x) => x.title)).toEqual(GROUPS)
     expect(g.map((x) => x.items.map((i) => i.label))).toEqual([
-      ['Panel', 'Captaciones', 'Reporte de la noche', 'Tránsito', 'Mis contactos', 'Registrar'],
+      ['Panel', 'Captaciones', 'Kárdex', 'Reporte de la noche', 'Tránsito', 'Mis contactos', 'Registrar'],
       ['Planificación', 'Estrategias', 'Calendario', 'Metas', 'Rendimiento'],
       ['Repartir', 'Mi equipo', 'Referidos', 'Verificar compartidas'],
       ['Permisos', 'Reglas', 'Usuarios', 'Catálogo'],
@@ -75,7 +77,7 @@ describe('C2 · grupos con título en el menú de gestión', () => {
     const routes = navGroupsFor(person('admin'), false).flatMap((g) => g.items.map((i) => `${i.label}=${i.to}`))
     expect(sorted(routes)).toEqual(
       sorted([
-        'Panel=/panel', 'Captaciones=/gestion', 'Reporte de la noche=/reporte-noche', 'Tránsito=/transito', 'Mis contactos=/seguimiento', 'Registrar=/registrar',
+        'Panel=/panel', 'Captaciones=/gestion', 'Kárdex=/kardex', 'Reporte de la noche=/reporte-noche', 'Tránsito=/transito', 'Mis contactos=/seguimiento', 'Registrar=/registrar',
         'Planificación=/planificacion', 'Estrategias=/estrategias', 'Calendario=/calendario', 'Metas=/metas', 'Rendimiento=/rendimiento',
         'Repartir=/repartir', 'Mi equipo=/equipo', 'Referidos=/referidos', 'Verificar compartidas=/verificar-compartidas',
         'Permisos=/permisos', 'Reglas=/reglas', 'Usuarios=/admin/usuarios', 'Catálogo=/admin/catalogo',

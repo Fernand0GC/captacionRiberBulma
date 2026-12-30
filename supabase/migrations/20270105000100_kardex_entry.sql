@@ -1,0 +1,1 @@
+-- Spec 088: kárdex que se llena en Captación.

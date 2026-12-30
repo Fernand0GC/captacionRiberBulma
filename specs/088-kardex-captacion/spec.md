@@ -1,0 +1,90 @@
+# Especificación: Kárdex diario que se llena en Captación
+
+**Rama**: `feat/088-kardex-captacion` (sobre la 087, worktree `RB-union/worktrees/captacion-087`) · **Creada**: 2026-12-30 ·
+**Estado**: En desarrollo local. Nada en producción.
+
+**Origen**: pedido de Jessica Cortez (2026-12-30) y artefacto «Kardex y reporte diario», pantalla «Kardex». Modelo de cálculo:
+`dailyKardex` de Riber Bulma Web (solo lectura).
+
+## Qué resuelve
+
+La encargada o el supervisor llena el kárdex de su sucursal en Captación, sin entrar a otra aplicación. Parte del saldo de ayer y
+solo anota lo que se movió. La jefa y Gerencia lo ven cerrado en «Reporte de la noche».
+
+## Evidencia (kárdex reales del 14 al 29/12, solo lectura)
+
+- El inicial del día siguiente es `final + garantía + prestados`: 756 de 756 casos con garantía o prestados, y 3.985 de 3.993 sin ellos.
+- Un kárdex tiene hasta 92 equipos; los nombres, hasta 119 letras. La mayoría no se mueve en el día.
+- Cinco sucursales lo llenan a diario; Trinidad, San Ignacio, Reyes y Mutualista, a medias; San José, nunca.
+
+## Decisiones
+
+- **D1 · Se puede llenar en Riber Bulma o en Captación** (usuario, 2026-12-30). Cambia D1 y D12 de la 087. Captación no escribe en Riber Bulma.
+- **D2 · Vale uno por sucursal y día.** Cerrado gana a borrador; si empatan, gana Captación. Si están los dos cerrados y no coinciden, se avisa.
+- **D3 · Llenan y cierran la encargada y el supervisor de su sucursal**, también la jefa (sus sucursales) y Gerencia/Sistemas (usuario).
+- **D4 · Reabren solo jefa de ventas, Gerencia y Sistemas**, con motivo (usuario). Lo reabierto lo puede corregir la encargada.
+- **D5 · Plazo.** Encargada y supervisor: hoy y ayer (para cerrar el que quedó abierto) y lo que les reabran. Los demás, cualquier día pasado.
+- **D6 · No hay cierre automático a medianoche.** Un kárdex sin revisar no debe figurar como cerrado; se ve «En borrador».
+- **D7 · Cuenta de Riber Bulma**, no la del artefacto:
+  `final = inicial + ingresos − vendidos − enviados − ajustes − garantía − prestados`; saldo para mañana = `final + garantía + prestados`.
+- **D8 · Inicial precargado** del último kárdex cerrado de cualquiera de las dos aplicaciones. Cambiarlo pide motivo. El primero de una
+  sucursal es libre. Un equipo con saldo no se puede quitar. Garantía y prestados se anotan cada día, como en Riber Bulma.
+- **D9 · Las ventas del sistema se muestran al lado y avisan; no bloquean el cierre.** Se leen cada 30 minutos: una venta recién hecha
+  dejaría a la sucursal sin poder cerrar.
+- **D10 · Usados**: el ingreso es «De cobros». En el resto, «De proveedor». «De otra sucursal» y «Enviados» piden cuál.
+- **D11 · Nombres repetidos.** Se comparan sin espacios, guiones, tildes ni GB/RAM. El mismo equipo dos veces no se puede cerrar. Si solo
+  cambia el orden de las palabras o los números, se avisa: «Spark 3 4-128» y «Spark 4 3-128» son distintos.
+- **D12 · Dos personas a la vez**: el segundo guardado se rechaza y se pide recargar. Nunca se pisa.
+- **D13 · Solo cantidades**: sin precios, clientes, series ni forma de pago (esa ya viene del sistema).
+- **D14 · «En cobros»** sigue en Metas › Ventas del día. **Estrategias** sigue como en la 086: encargada y supervisor solo ven (usuario).
+
+## Historias y criterios
+
+**H1 · Llenar.** Encargada, celular de 360 px, menú «Kárdex».
+1. Abre en hoy y en su sucursal, con todos los equipos con saldo y su inicial ya puesto; dice de qué día viene.
+2. Secciones: Celulares nuevos, Celulares usados, Electro mayor, Electro menor, Electro usados. Cada una con vendidos cargados contra el sistema.
+3. Toca un equipo, se abren sus campos, escribe y ve el final al instante. No hay que tocar los equipos que no se movieron.
+4. Se guarda solo a los 1,5 s y dice «Guardado 19:05». Sin conexión conserva lo escrito, lo dice y reintenta. Salir de la pantalla no pierde nada.
+5. Agrega un equipo buscándolo en los ya usados o escribiéndolo. Si ya está en la lista, lo lleva a él; si se parece, avisa.
+6. Avisos: envíos que otra sucursal cargó hoy hacia esta; mercadería de Compras marcada llegada hoy; kárdex de hoy ya empezado en Riber Bulma; el de un día anterior sin cerrar.
+7. Abrir y mirar no crea un kárdex: se crea con el primer cambio, o al cerrar un día sin movimientos.
+
+**H2 · Cerrar.** El botón lista lo que falta, y cada punto lleva al equipo: final negativo, sucursal sin elegir, motivo que falta (mínimo 5
+letras), equipo repetido, equipo con saldo quitado. Con diferencias contra el sistema pide confirmar. Cerrado queda solo lectura, con quién y hora.
+
+**H3 · Reabrir.** Jefa o gerencia, con motivo. Queda el historial con la copia de lo que estaba cerrado.
+
+**H4 · Reporte de la noche › Kárdex.** Suma «Llenado en» (Captación o Riber Bulma) y avisa si los dos cerrados no coinciden. El resto no cambia.
+
+**H5 · Permisos.** Auxiliar, volantera, Cobros y Compras no ven la pantalla y la base los rechaza. Encargada y supervisor no ven otra sucursal ni el Reporte de la noche.
+
+## Contratos (`supabase/migrations/20270105000100_kardex_entry.sql`)
+
+Clases: `phone`, `phone_used`, `major`, `minor`, `appliance_used`. Equipo guardado, siempre con estas claves:
+`{class, name, initial, initial_reason, supplier, collections, other_branch, from_branch, sold, sent, to_branch, adjusted, adjusted_reason, warranty, loaned}`;
+enteros de 0 a 9999, `*_branch` id o null, motivos hasta 200 letras, nombre de 2 a 160.
+
+- Tablas con RLS y sin privilegios directos: `kardex_entries (day, branch_id, status draft|closed, revision, items, note, updated_by, updated_at, acting_by, closed_by, closed_at, reopens)` y
+  `kardex_entry_events (id, day, branch_id, action close|reopen, at, actor, acting_by, reason, items)`.
+- `kardex_get(p_branch smallint, p_day date) → jsonb`: `{day, today, branch_id, in_report, status none|draft|closed, revision (0 si no hay), items, note, updated_by_name, updated_at, closed_by_name, closed_at, reopens,
+  can_edit, can_reopen, previous {day, source, items:[{class,name,units}]}|null, unclosed_day|null, sales {clase:n}|null, sales_read_at, riber {status, closed_by, closed_at}|null, incoming:[{branch, class, name, units}], arrived {phones, appliances}}`.
+  Sin kárdex guardado, `items` viene armado desde `previous`.
+- `kardex_catalog(p_branch smallint) → jsonb`: `[{class, name}]` de los últimos 60 días en todas las sucursales, sin repetidos.
+- `kardex_save(p_branch, p_day, p_revision int, p_items jsonb, p_note text) → {revision, updated_at}`: borrador; admite negativos y campos sin completar.
+- `kardex_close(p_branch, p_day, p_revision int, p_items jsonb, p_note text) → {revision, closed_at}`: guarda y cierra en una transacción.
+- `kardex_reopen(p_branch, p_day, p_revision int, p_reason text) → {revision}`.
+- `kardex_key(text)`: interna, inmutable; misma regla que `kardexKey` en la app.
+- `night_kardex` suma `source` (`captacion`|`riber`|null) y `differs` (null salvo que los dos estén cerrados).
+
+Errores: `forbidden`; `day_closed` (fuera de plazo); `already_closed`; `not_closed`; `stale_revision`; `invalid_input` con `detail`:
+`day`, `branch`, `items`, `income`, `note`, y al cerrar `empty`, `duplicate`, `negative`, `from_branch`, `to_branch`, `reason`, `adjusted_reason`, `missing_item`
+(con el nombre del equipo en `hint`).
+
+## Fuera de alcance
+
+Escribir en Riber Bulma, traer los borradores de allá, foto del kárdex e informe en PDF.
+
+## Por validar con el área
+
+1. D9: si prefieren que la diferencia con las ventas bloquee el cierre.
+2. D5: si «ayer» alcanza para cerrar lo olvidado.

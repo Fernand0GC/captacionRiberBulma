@@ -34,6 +34,7 @@ Consulta: `qa/diagnostico-ventas-metas.sql`.
 ## Decisiones
 
 - **D1 · El kárdex se sigue llenando y cerrando en Riber Bulma Web** (usuario). Captación lo lee.
+  *Cambiada el 2026-12-30 por la spec 088: se puede llenar en las dos aplicaciones.*
 - **D2 · El reporte usa las ventas del sistema y muestra la diferencia con lo cargado a mano** (usuario). El Panel no cambia.
 - **D3 · Ven el reporte Gerencia, Sistemas y jefas de ventas**, estas solo sus sucursales (usuario). Encargada y supervisor, no.
 - **D4 · «En cobros» lo carga la encargada** (usuario), en «Ventas del día», que ya usa cada día: no ve el reporte.
@@ -46,6 +47,7 @@ Consulta: `qa/diagnostico-ventas-metas.sql`.
 - **D10 · El mes anterior sale del sistema.** El artefacto lo pedía a mano porque no podía leerlo.
 - **D11 · Un envío llega cuando alguien lo marca**, no al pasar la fecha, igual que en el artefacto.
 - **D12 · No se porta** la carga manual del kárdex, la lista de equipos, el cierre a medianoche ni la pestaña «Para Sistemas».
+  *La carga manual del kárdex sí se hace, en la spec 088.*
 - **D13 · Los devueltos sin verificar no cuentan como vendidos**, como en Riber Bulma Web. Por eso noviembre da 1.482 y no 1.497.
 
 ## Historias
