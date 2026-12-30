@@ -28,7 +28,8 @@ Actualizado: 2026-12-30. Responsable: Claude.
   QA final: pgTAP 115/115 y 110/110, anteriores iguales, Vitest 1163, tsc y lint 0, navegador 51/51, Puerta colgada: corta a los 100 s, anota la falla y conserva lo leído.
   El revisor no volvió a leer las correcciones: las verificó Claude con pruebas en rojo antes. `riber-sync` nunca se ejecutó contra Riber Bulma ni el kárdex reales.
   Demo local: `qa/datos-demo-noche.sql`, `qa/tour-noche.cjs`; se borra con `qa/borrar-demo-noche.sql`. Pase preparado en `pase/README.md`, sin ejecutar.
-- Falta para publicar: el sí del usuario, llave de solo lectura en la Puerta, conexión al kárdex y una lectura real comparada con Visión antes de `pase/programar-lectura.sql`.
+- Pase (2026-12-30, «si» del usuario): precheck y poscheck-2 correctos, migraciones registradas, `main` `59e78f5`, Vercel correcto. `riber-sync` sin publicar ni secretos.
+- Falta para encender la lectura: llave de solo lectura en la Puerta, conexión al kárdex y una lectura real comparada con Visión antes de `pase/programar-lectura.sql`.
 - Paso 5: bloqueado hasta el aviso de Fernando y tres noches iguales.
 - Pendiente del usuario: crear la primera cuenta de Compras en producción.
 - Límites: no modificar los artefactos; sin push ni producción. No apagar nada en Visión hasta el paso 5.
