@@ -1,7 +1,7 @@
 # Especificación: Reporte de la noche, mercadería en tránsito, comparativas y kárdex
 
 **Rama**: `feat/087-reporte-noche` (desde `origin/main` `0bd3a07`, worktree `RB-union/worktrees/captacion-087`) ·
-**Creada**: 2026-12-30 · **Estado**: Paso 1 en producción (2026-12-30). Pasos 2 a 4 en producción (2026-12-30) con la lectura publicada y validada a mano; horario apagado. Paso 5 pendiente.
+**Creada**: 2026-12-30 · **Estado**: Paso 1 en producción (2026-12-30). Pasos 2 a 4 en producción (2026-12-30) con la lectura automática encendida. Paso 5 pendiente.
 
 **Origen**: artefactos «Kardex y reporte diario» (`713e0730-ab0e-4e80-9080-49253f2b5c18`) y «Mercadería en tránsito»
 (`48bfc289-92ac-43f6-a510-c7e16b2814fe`). Son el modelo: no se modifican. Lo mismo ya existe en Visión (specs 148, 149 y 150,

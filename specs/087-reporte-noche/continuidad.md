@@ -35,7 +35,9 @@ Actualizado: 2026-12-30. Responsable: Claude.
   noviembre, 1.426 celulares contra 1.428 (probables devoluciones posteriores, sin comprobar). Las existencias del 29 no se pueden reconstruir.
 - Volver atrás la llave: `~/rb-llaves/RB_MCP_PERSONAS.antes-captacion-reporte.json` y republicar la Puerta.
 - Incidente: al probar, dos llaves personales de la Puerta se enviaron a `rb-mcp.vercel.app`, dominio ajeno que Vercel tiene desactivado. Rotarlas queda a decisión del usuario.
-- Falta: autorización para `pase/programar-lectura.sql` (horario apagado).
+- Horario encendido (2026-12-30, 16:52, «hazlo todo» del usuario): `pg_cron`, `pg_net`, dos secretos en Vault y tareas `riber-sync` y `riber-sync-cierre`. Disparo desde la base: 200, 11 de 11.
+- Pendiente del usuario: cuenta de Compras, cinco metas de diciembre (los valores están en «Configurar metas» de Riber Bulma; las otras seis coinciden), «En cobros» y rotación de llaves.
+- Siguiente: comparar tres noches con Visión (primera, 30/12).
 - Paso 5: bloqueado hasta el aviso de Fernando y tres noches iguales.
 - Pendiente del usuario: crear la primera cuenta de Compras en producción.
 - Límites: no modificar los artefactos; sin push ni producción. No apagar nada en Visión hasta el paso 5.
