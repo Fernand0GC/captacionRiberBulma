@@ -37,7 +37,7 @@ export function KardexView({ report, data, detail }: { report: Report; data: Kar
           detail: hasKardex(k) ? k.branch_id : undefined,
           values: [
             k.status === 'closed'
-              ? `Cerrado · ${k.closed_by || 'Sin dato'} · ${k.closed_at ? formatWhen(k.closed_at).slice(-5) : 'Sin dato'}`
+              ? `Cerrado · ${k.closed_by || 'Sin dato'} · ${k.closed_at ? formatWhen(k.closed_at).slice(-5) : 'Sin dato'}${k.balance_changed ? ' · Cambió el saldo anterior' : ''}`
               : statuses[k.status],
             k.source === 'captacion'
               ? k.differs ? 'Captación · Los dos cierres no coinciden' : 'Captación'

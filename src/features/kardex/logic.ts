@@ -28,6 +28,7 @@ function tokens(name: string) {
   return (
     plain
       .replace(/(\d)\s*(gb|ram)(?![a-z])/g, '$1 ')
+      .replace(/([a-z][a-z0-9]*)\+(?![a-z0-9])/g, '$1 plus')
       .match(/[a-z]+|\d+/g)
       ?.join(' ') ?? ''
   )
@@ -109,4 +110,50 @@ export function salesCheck(items: KardexItem[], sales: Record<Kind, number> | nu
     const system = sales?.[c] ?? null
     return { class: c, loaded, system, difference: system === null ? null : loaded - system }
   })
+}
+
+function balanceKey(i: Model) {
+  return i.class + ':' + kardexKey(i.name)
+}
+export function balanceChanges(items: KardexItem[], previous: Balance[] | null) {
+  const changes: (Model & { from: number | null; to: number })[] = []
+  if (!previous) return changes
+  const balances = new Map(previous.map((i) => [balanceKey(i), i.units]))
+  const seen = new Set<string>()
+  for (const i of items) {
+    const key = balanceKey(i)
+    seen.add(key)
+    const to = balances.get(key) ?? 0
+    if (i.initial !== to && !clean(i.initial_reason))
+      changes.push({ class: i.class, name: i.name, from: i.initial, to })
+  }
+  for (const i of previous)
+    if (!seen.has(balanceKey(i))) changes.push({ class: i.class, name: i.name, from: null, to: i.units })
+  return changes
+}
+
+export function refreshInitials(items: KardexItem[], previous: Balance[] | null) {
+  const changes = balanceChanges(items, previous)
+  const amounts = new Map(changes.map((i) => [balanceKey(i), i.to]))
+  let next = items.flatMap((i) => {
+    const initial = amounts.get(balanceKey(i))
+    if (initial === undefined || clean(i.initial_reason) || i.initial === initial) return [i]
+    if (
+      !initial &&
+      !income(i) &&
+      !outgoing(i) &&
+      !i.sold &&
+      !i.adjusted_reason &&
+      !i.from_branch &&
+      !i.to_branch
+    )
+      return []
+    return [{ ...i, initial }]
+  })
+  for (const c of changes)
+    if (c.from === null) {
+      next = addItem(next, c.class, c.name)
+      next[next.length - 1]!.initial = c.to
+    }
+  return next
 }

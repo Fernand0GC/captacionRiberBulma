@@ -19,7 +19,7 @@ const T = 'TECNO SPARK 40 4-128'
   const visible = process.env.VISIBLE === '1'
   const browser = await chromium.launch({ headless: !visible, slowMo: visible ? 500 : 0 })
   const errors = []
-  const tope = visible ? null : setTimeout(() => { console.error('FALLA tope de 110 s'); cargar(); process.exit(1) }, 110000)
+  const tope = visible ? null : setTimeout(() => { console.error('FALLA tope de 170 s'); cargar(); process.exit(1) }, 170000)
   const entrar = async (user, width = 1366, height = 860) => {
     const ctx = await browser.newContext({ viewport: { width, height } })
     const p = await ctx.newPage(); p.setDefaultTimeout(7000)
@@ -28,7 +28,7 @@ const T = 'TECNO SPARK 40 4-128'
     await p.goto(B + '/login')
     await p.getByLabel('Usuario').fill(user); await p.getByLabel('Contraseña').fill('Captacion.2026')
     await p.getByRole('button', { name: /ingresar|entrar/i }).click()
-    await p.waitForURL((u) => !u.pathname.startsWith('/login'))
+    await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000, waitUntil: 'commit' })
     return { ctx, p }
   }
   const foto = (p, n, fullPage = true) => p.screenshot({ path: `${OUT}/${n}.png`, fullPage })
@@ -40,7 +40,7 @@ const T = 'TECNO SPARK 40 4-128'
   const campo = (p, l) => p.locator('fieldset').getByLabel(l, { exact: true })
   const seccion = (p, s) => p.locator('section').filter({ hasText: s }).first()
   try {
-    const { p, ctx } = await entrar('enc.trinidad', 360, 780)
+    let { p, ctx } = await entrar('enc.trinidad', 360, 780)
     await bloque('Llenar', async () => {
       await abrir(p)
       ok(await p.getByText('Sin empezar').isVisible(), 'H1.1: abre en hoy, sin empezar')
@@ -138,9 +138,44 @@ const T = 'TECNO SPARK 40 4-128'
       j.once('dialog', (d) => d.accept()); await j.getByRole('button', { name: 'Recargar' }).click(); await j.waitForTimeout(800)
       ok(!(await j.getByText('Otra persona lo cambió').count()), 'recargar destraba')
     })
+    const vendidos = (n) => sql(`select i->>'sold' from kardex_entries, jsonb_array_elements(items) i where branch_id=7 and day='${HOY}' and i->>'name'='${n}'`)
+    await bloque('Señal mala y sigue escribiendo', async () => {
+      await abrir(p); await equipo(p, 'HONOR X7 8-256').click()
+      let corte = true
+      await p.route('**/rpc/kardex_save', async (r) => { if (corte) { corte = false; await r.fetch(); return r.abort() } return r.continue() })
+      await campo(p, 'Vendidos').fill('1'); await p.getByText('Sin guardar · reintentando').waitFor(); await campo(p, 'Vendidos').fill('2')
+      await p.waitForTimeout(9000); await p.unroute('**/rpc/kardex_save')
+      ok(vendidos('HONOR X7 8-256') === '2' && !(await p.getByText('Otra persona lo cambió').count()), 'no pierde lo escrito después del corte')
+    })
+    await bloque('Recuperar', async () => {
+      await p.route('**/rpc/kardex_save', (r) => r.abort())
+      await campo(p, 'Vendidos').fill('3'); await p.getByText('Sin guardar · reintentando').waitFor()
+      const q = await ctx.newPage(); await p.close({ runBeforeUnload: false }); q.setDefaultTimeout(7000)
+      await q.goto(B + '/kardex'); await q.getByText(/Recuperamos lo que no se había guardado/).waitFor(); await q.getByText(/^Guardado/).waitFor()
+      ok(vendidos('HONOR X7 8-256') === '3', 'D16: el teléfono cerró la pestaña y se recuperó')
+      await q.reload(); await q.getByText('Celulares nuevos ·').waitFor(); await q.waitForTimeout(500); ok(!(await q.getByText(/Recuperamos/).count()), 'una vez guardado no vuelve a ofrecerlo')
+      ok(await q.evaluate(() => !Object.keys(localStorage).some((k) => /kardex/i.test(k))), 'y no deja copia en el teléfono')
+      p = q
+    })
+    await bloque('Rechazo', async () => {
+      let n = 0
+      await p.route('**/rpc/kardex_save', (r) => { n++; return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'P0001', message: 'day_closed', details: null, hint: null }) }) })
+      await equipo(p, 'HONOR X7 8-256').click(); await campo(p, 'Vendidos').fill('2'); await p.getByText(/plazo/).first().waitFor(); await p.waitForTimeout(6000)
+      ok(n === 1 && !(await p.getByText(/reintentando/).count()), 'un rechazo se explica y no se reintenta')
+      await p.unroute('**/rpc/kardex_save'); await campo(p, 'Vendidos').fill('1'); await guardado(p); ok(vendidos('HONOR X7 8-256') === '1', 'un cambio nuevo vuelve a probar')
+    })
+    await bloque('Saldo anterior cambiado', async () => {
+      sql(`update kardex_daily set items=(select jsonb_agg(case when i->>'name'='HONOR X7 8-256' then i||'{"final":9}' else i end) from jsonb_array_elements(items) i) where branch_id=7 and day='${AYER}'`)
+      await abrir(p); await p.getByRole('button', { name: 'Actualizar iniciales' }).click(); await p.waitForTimeout(400); await p.getByText(/^Guardado/).waitFor()
+      await p.waitForTimeout(1800)
+      ok(sql(`select (i->>'initial')||(i->>'sold') from kardex_entries, jsonb_array_elements(items) i where branch_id=7 and day='${HOY}' and i->>'name'='HONOR X7 8-256'`) === '91', 'D15: actualiza el inicial y respeta lo vendido')
+      ok(!(await p.getByRole('button', { name: 'Actualizar iniciales' }).count()), 'y deja de avisar'); await foto(p, '9-final-360')
+    })
     await bloque('Permisos', async () => {
       const [{ p: s }, { p: a }] = await Promise.all([entrar('sup.verdolago'), entrar('aux.verdolago')])
       await abrir(s, '?sucursal=7'); ok(await s.getByText('VERDOLAGO').first().isVisible() && !(await s.getByLabel('Sucursal').count()), 'el supervisor solo ve la suya')
+      await s.clock.install({ time: new Date(HOY + 'T23:58:00-04:00') }); await abrir(s); await s.clock.fastForward('05:00'); await s.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await s.getByRole('button', { name: 'Ir a hoy' }).waitFor(); ok(true, 'pasada la medianoche avisa y deja ir al día nuevo')
       await a.goto(B + '/kardex'); await a.waitForTimeout(800); ok(!/kardex/.test(a.url()), 'el auxiliar no entra')
     })
     ok(!errors.length, 'sin errores en consola ' + errors.slice(0, 3).join(' | '))

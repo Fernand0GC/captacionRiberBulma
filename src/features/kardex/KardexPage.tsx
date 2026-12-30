@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useBlocker, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/AuthProvider'
@@ -8,37 +8,72 @@ import { laPazDate } from '@/lib/dates'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { PageTitle } from '@/ui/PageTitle'
-import { request, explain, type Branch, type Draft, type Entry } from './api'
-import { createAutosave, saveOnHide, type SaveState } from './autosave'
-import { addItem, clean, findSame, problems, salesCheck, type Kind, type Problem } from './logic'
+import { request, explain, type Branch, type Entry } from './api'
+import { useDraft } from './useDraft'
+import { storageKey } from './recovery'
+import {
+  addItem,
+  balanceChanges,
+  refreshInitials,
+  clean,
+  findSame,
+  problems,
+  salesCheck,
+  type Kind,
+  type Problem,
+} from './logic'
 import { input } from './Equipment'
 import { Section, titles } from './Section'
 
+const shortDay = (day: string) => formatDay(day).slice(0, 5)
+function useToday() {
+  const [today, setToday] = useState(() => laPazDate(new Date()))
+  useEffect(() => {
+    function check() {
+      setToday(laPazDate(new Date()))
+    }
+    const timer = window.setInterval(check, 30000)
+    window.addEventListener('focus', check)
+    window.addEventListener('pageshow', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', check)
+      window.removeEventListener('pageshow', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [])
+  return today
+}
+
 export function KardexPage() {
-  const { profile } = useAuth()
+  const { profile, session } = useAuth()
   const { options, branches } = useBranchScope()
   const search = useSearch({ from: '/app/kardex/kardex' })
   const navigate = useNavigate({ from: '/kardex' })
-  const [today] = useState(() => laPazDate(new Date()))
+  const today = useToday()
   const d = search.dia
-  const day =
-    d &&
-    /^\d{4}-\d\d-\d\d$/.test(d) &&
-    d <= today &&
-    Number.isFinite(Date.parse(d)) &&
-    new Date(d).toISOString().startsWith(d)
+  // Sin parámetro, conservar el día que se abrió aunque pase la medianoche.
+  const day = useMemo(() => {
+    const opened = laPazDate(new Date())
+    return d &&
+      /^\d{4}-\d\d-\d\d$/.test(d) &&
+      d <= opened &&
+      Number.isFinite(Date.parse(d)) &&
+      new Date(d).toISOString().startsWith(d)
       ? d
-      : today
+      : opened
+  }, [d])
   const branch = options?.find((b) => String(b.id) === search.sucursal) ?? options?.[0]
   const [version, setVersion] = useState(0)
-  const key = [profile?.id, branch?.id, day, version]
+  const key = [session?.user.id, profile?.id, branch?.id, day, version]
   const query = useQuery({
     queryKey: ['kardex_get', ...key],
-    enabled: !!branch,
+    enabled: !!branch && !!session && !!profile,
     gcTime: 0,
     staleTime: 0,
     queryFn: () => request('kardex_get', { p_branch: branch?.id, p_day: day }),
-    refetchInterval: day === today ? 300000 : false,
+    refetchInterval: 300000,
   })
   function change(patch: Record<string, string>) {
     void navigate({ search: { dia: day, sucursal: String(branch?.id), ...patch }, replace: true })
@@ -76,6 +111,14 @@ export function KardexPage() {
           </label>
         )}
       </div>
+      {day !== today && (
+        <p>
+          Ya es {shortDay(today)} · Estás en el kárdex del {shortDay(day)}{' '}
+          <Button variant="secondary" onClick={() => change({ dia: today })}>
+            Ir a hoy
+          </Button>
+        </p>
+      )}
       {(branches.isError && !branches.data) || (query.isError && !query.data) ? (
         <div role="alert">
           {explain(query.error)}{' '}
@@ -85,9 +128,10 @@ export function KardexPage() {
         </div>
       ) : !branch && !branches.isPending ? (
         <p>No tienes una sucursal asignada.</p>
-      ) : query.data && branches.data ? (
+      ) : query.data && branches.data && session && profile ? (
         <Editor
           key={key.join('/')}
+          localKey={storageKey(session.user.id, profile.id, query.data)}
           data={query.data}
           branches={branches.data.filter((b) => b.id !== branch?.id)}
           reload={() => setVersion((v) => v + 1)}
@@ -160,47 +204,20 @@ function Notices({ data }: { data: Entry }) {
   )
 }
 
-function useDraft(entry: Entry) {
-  const [draft, setDraft] = useState<Draft>({ items: entry.items, note: entry.note })
-  const [state, setState] = useState<SaveState | null>(
-    entry.updated_at ? { status: 'saved', at: entry.updated_at } : null,
-  )
-  const auto = useRef<ReturnType<typeof createAutosave<Draft>> | null>(null)
-  const client = useQueryClient()
-  useEffect(() => {
-    const current = createAutosave<Draft>({
-      revision: entry.revision,
-      onState: setState,
-      save: async (revision, d) => {
-        const result = await request('kardex_save', {
-          p_branch: entry.branch_id,
-          p_day: entry.day,
-          p_revision: revision,
-          p_items: d.items,
-          p_note: d.note,
-        })
-        void client.invalidateQueries({ queryKey: ['night_kardex', entry.day] })
-        return result
-      },
-    })
-    auto.current = current
-    const unsubscribe = saveOnHide(current)
-    return () => {
-      unsubscribe()
-      current.stop()
-    }
-  }, [entry, client])
-  function update(next: Draft) {
-    setDraft(next)
-    auto.current?.change(next)
-  }
-  return { draft, state, auto, update }
-}
-
-function Editor({ data, branches, reload }: { data: Entry; branches: Branch[]; reload: () => void }) {
-  // La revisión y los iniciales pertenecen a la copia abierta. Solo se refrescan avisos y ventas.
+function Editor({
+  data,
+  branches,
+  reload,
+  localKey,
+}: {
+  localKey: string
+  data: Entry
+  branches: Branch[]
+  reload: () => void
+}) {
+  // Se conserva la copia abierta y se compara con el saldo de cada relectura.
   const [entry] = useState(data)
-  const { draft, state, auto, update } = useDraft(entry)
+  const { draft, state, auto, update, choice, discard, recovered } = useDraft(entry, localKey)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [conflict, setConflict] = useState(false)
@@ -213,11 +230,12 @@ function Editor({ data, branches, reload }: { data: Entry; branches: Branch[]; r
   const [reset, setReset] = useState(0)
   const client = useQueryClient()
   const { items, note } = draft
-  const previous = entry.previous?.items ?? null
+  const previous = data.previous?.items ?? null
+  const changed = balanceChanges(items, previous).length
   const checks = salesCheck(items, data.sales)
   const differences = checks.filter((c) => c.difference)
   const stale = conflict || state?.status === 'conflict'
-  const locked = !entry.can_edit || busy || stale
+  const locked = !entry.can_edit || !data.can_edit || busy || stale || !!choice
   useBlocker({
     enableBeforeUnload: () => busy || !!auto.current?.pending(),
     shouldBlockFn: async () => {
@@ -227,7 +245,9 @@ function Editor({ data, branches, reload }: { data: Entry; branches: Branch[]; r
         await auto.current.flush()
         return false
       } catch {
-        return !window.confirm('No se pudo guardar. ¿Salir y descartar los cambios pendientes?')
+        if (!window.confirm('No se pudo guardar. ¿Salir y descartar los cambios pendientes?')) return true
+        discard()
+        return false
       }
     },
   })
@@ -287,7 +307,11 @@ function Editor({ data, branches, reload }: { data: Entry; branches: Branch[]; r
     }
   }
   function refresh() {
-    if (!auto.current?.pending() || window.confirm('¿Descartar los cambios sin guardar y recargar?')) reload()
+    if (auto.current?.pending()) {
+      if (!window.confirm('¿Descartar los cambios sin guardar y recargar?')) return
+      discard()
+    }
+    reload()
   }
   return (
     <>
@@ -310,7 +334,50 @@ function Editor({ data, branches, reload }: { data: Entry; branches: Branch[]; r
             </Button>
           </p>
         )}
-        <Notices data={{ ...data, previous: entry.previous }} />
+        {state?.status === 'rejected' && <p role="alert">Sin guardar · {explain(state.error)}</p>}
+        {recovered && <p>Recuperamos lo que no se había guardado</p>}
+        {choice && (
+          <div>
+            <p>
+              Hay cambios sin guardar de las {formatWhen(new Date(choice.pending.at).toISOString()).slice(-5)}
+              .{' '}
+              {choice.action === 'locked'
+                ? data.status === 'closed'
+                  ? 'El kárdex está cerrado.'
+                  : 'Ya no puedes editar este día.'
+                : 'La versión guardada cambió.'}
+            </p>
+            {choice.action === 'ask' && data.can_edit && (
+              <Button onClick={() => update(choice.pending.draft)}>Usar lo mío</Button>
+            )}
+            <Button variant="secondary" onClick={discard}>
+              Descartar
+            </Button>
+          </div>
+        )}
+        <Notices data={data} />
+        {data.balance_changed && data.previous && (
+          <p>
+            El saldo del {shortDay(data.previous.day)} cambió después de cerrar
+            {!data.can_reopen && ' · Pide a tu jefa de ventas que lo reabra'}
+          </p>
+        )}
+        {changed > 0 && data.can_edit && !choice && (
+          <p>
+            En {changed} {changed === 1 ? 'equipo' : 'equipos'} el inicial no coincide con el saldo anterior.{' '}
+            <Button
+              variant="secondary"
+              disabled={locked}
+              onClick={() => {
+                clear()
+                setIssues([])
+                update({ items: refreshInitials(items, previous), note })
+              }}
+            >
+              Actualizar iniciales
+            </Button>
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <input

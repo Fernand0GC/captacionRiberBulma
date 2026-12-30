@@ -11,6 +11,7 @@ export type Entry = Draft & {
   closed_by_name: string | null
   closed_at: string | null
   updated_at: string | null
+  balance_changed: boolean
   can_edit: boolean
   can_reopen: boolean
   previous: { day: string; source: 'riber' | 'captacion'; items: Balance[] } | null
@@ -29,6 +30,9 @@ type Responses = {
   kardex_reopen: { revision: number }
 }
 const messages: Record<string, string> = {
+  session_expired: 'Tu sesión venció. Vuelve a iniciar sesión.',
+  income: 'Revisa los ingresos de proveedor y de cobros.',
+  note: 'Revisa la observación del día.',
   forbidden: 'No tienes permiso para esta sucursal.',
   day_closed: 'Se venció el plazo de edición.',
   already_closed: 'El kárdex ya se cerró. Recarga para verlo.',
@@ -46,9 +50,17 @@ export class EntryError extends Error {
     code: string,
     readonly detail: string,
     readonly hint: string,
+    readonly status = 0,
   ) {
     super(code)
   }
+}
+export function isRejection(error: unknown) {
+  return (
+    error instanceof EntryError &&
+    (['forbidden', 'day_closed', 'invalid_input', 'session_expired'].includes(error.message) ||
+      (error.status >= 400 && error.status < 500 && error.status !== 408 && error.status !== 429))
+  )
 }
 export function explain(error: unknown) {
   if (error instanceof EntryError) {
@@ -58,8 +70,12 @@ export function explain(error: unknown) {
   return 'No se pudo completar la operación. Revisa la conexión e inténtalo de nuevo.'
 }
 export async function request<K extends keyof Responses>(name: K, args: Record<string, unknown>) {
-  const { data, error } = await supabase.rpc(name, args)
-  if (error) throw new EntryError(error.message, error.details, error.hint)
+  const { data, error, status } = await supabase.rpc(name, args)
+  if (error) {
+    if (status === 401 || ['PGRST301', 'PGRST303'].includes(error.code) || /jwt expired/i.test(error.message))
+      throw new EntryError('session_expired', '', '', status)
+    throw new EntryError(status === 403 ? 'forbidden' : error.message, error.details, error.hint, status)
+  }
   if (!data) throw new Error()
   return data as Responses[K]
 }

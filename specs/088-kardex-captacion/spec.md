@@ -1,7 +1,7 @@
 # Especificación: Kárdex diario que se llena en Captación
 
 **Rama**: `feat/088-kardex-captacion` (sobre la 087, worktree `RB-union/worktrees/captacion-087`) · **Creada**: 2026-12-30 ·
-**Estado**: En desarrollo local. Nada en producción.
+**Estado**: Implementada en local (2026-12-30). Falta el pase a producción.
 
 **Origen**: pedido de Jessica Cortez (2026-12-30) y artefacto «Kardex y reporte diario», pantalla «Kardex». Modelo de cálculo:
 `dailyKardex` de Riber Bulma Web (solo lectura).
@@ -91,3 +91,11 @@ Escribir en Riber Bulma, traer los borradores de allá, foto del kárdex e infor
 
 1. D9: si prefieren que la diferencia con las ventas bloquee el cierre.
 2. D5: si «ayer» alcanza para cerrar lo olvidado.
+
+## Evidencia (local, 2026-12-30)
+
+- Base: 152/152 en `kardex_088_test.sql`; los otros 103 archivos dan lo mismo que antes. Lógica: 1.211/1.211. `tsc` y `eslint` limpios. JS inicial 115 KB de 170.
+- Navegador: `qa/qa-kardex.cjs` 51/51 dos veces seguidas (360 px y escritorio) y `qa-noche.cjs` de la 087 51/51.
+- Reversión: deja el esquema idéntico al anterior.
+- Revisión independiente: 8 hallazgos. Corregidos 7, con prueba. El 8 (avisar si coincide el saldo pero no el reparto entre final, garantía y prestados) no se hace: el saldo es el mismo.
+- Sin probar: el kárdex en un teléfono real y con cuentas reales.

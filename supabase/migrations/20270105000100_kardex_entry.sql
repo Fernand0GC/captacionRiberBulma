@@ -26,8 +26,9 @@ revoke all on public.kardex_entries, public.kardex_entry_events from public, ano
 create function public.kardex_key(p_name text) returns text
 language sql immutable security definer set search_path='' as $$
   select regexp_replace(coalesce(string_agg(token[1], ' ' order by n),''),'([a-z]) (?=[a-z])', '\1','g')
-  from regexp_matches(regexp_replace(translate(lower(p_name),'áéíóúüñ','aeiouun'),
-    '([0-9])[[:space:]]*(gb|ram)(?![a-z])','\1 ','g'),'[a-z]+|[0-9]+','g') with ordinality t(token,n)
+  from regexp_matches(regexp_replace(regexp_replace(translate(lower(p_name),'áéíóúüñ','aeiouun'),
+    '([0-9])[[:space:]]*(gb|ram)(?![a-z])','\1 ','g'),
+    '([a-z][a-z0-9]*)[+](?![a-z0-9])','\1 plus','g'),'[a-z]+|[0-9]+','g') with ordinality t(token,n)
 $$;
 
 create function public._kardex_text(v text) returns text
@@ -105,6 +106,17 @@ language sql stable security definer set search_path='' as $$
   from public._kardex_pick(p_branch,p_day,'previous') p
 $$;
 
+-- D15 · El primer conteo es libre. Se respetan los iniciales justificados.
+create function public._kardex_balance_changed(data jsonb,prev jsonb) returns boolean
+language sql immutable security definer set search_path='' as $$
+  select prev is not null and exists (
+    select from jsonb_array_elements(data) i
+    full join jsonb_array_elements(prev->'items') b
+      on i->>'class'=b->>'class' and public.kardex_key(i->>'name')=public.kardex_key(b->>'name')
+    where i is null or (i->>'initial_reason'='' and (i->>'initial')::bigint<>coalesce((b->>'units')::bigint,0))
+  )
+$$;
+
 create function public.kardex_get(p_branch smallint,p_day date) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare
@@ -126,6 +138,7 @@ begin
     'closed_by_name',(select full_name from public.profiles where id=e.closed_by),
     'can_edit',included and e.status is distinct from 'closed' and public._kardex_term(p_day,coalesce(e.reopens,0)),
     'can_reopen',coalesce(e.status='closed',false) and public.app_role() in ('admin','general_manager','sales_lead'),
+    'balance_changed',case when e.status='closed' then public._kardex_balance_changed(e.items,prev) else false end,
     'previous',prev,'unclosed_day',(select day from public._kardex_pick(p_branch,p_day,'draft')
       where prev is null or day>(prev->>'day')::date),
     'sales_read_at',reading,'sales',case when reading is not null then (
@@ -344,6 +357,8 @@ begin
     'classes',case when e.day is not null then public._kardex_classes(w.items) else k.classes end,
     'read_at',coalesce(e.updated_at,k.read_at),'failed_at',case when e.day is null then k.failed_at end,
     'items',case when p_branch is not null then coalesce(w.items,k.items) end,
+    'balance_changed',case when e.day is not null then e.status='closed'
+      and public._kardex_balance_changed(e.items,public._kardex_previous(b.id,p_day)) end,
     'differs',case when e.status='closed' and k.status in ('closed','reopen_requested') then exists(
       select from public._kardex_totals(w.items) a full join public._kardex_totals(k.items) r using(class,key)
       where coalesce(a.units,0)<>coalesce(r.units,0) or coalesce(a.sold,0)<>coalesce(r.sold,0)) end
@@ -364,6 +379,7 @@ revoke all on function
   public._kardex_pick(smallint,date,text),
   public._kardex_totals(jsonb),
   public._kardex_previous(smallint,date),
+  public._kardex_balance_changed(jsonb,jsonb),
   public.kardex_get(smallint,date),
   public.kardex_catalog(smallint),
   public._kardex_lock(smallint,date,int,boolean),

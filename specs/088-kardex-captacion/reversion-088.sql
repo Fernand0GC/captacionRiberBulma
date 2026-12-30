@@ -1,3 +1,5 @@
+-- Primero volver a la versión anterior de la app.
+begin;
 -- 088 · Respaldar conteos e historial antes de revertir.
 do $$
 begin
@@ -29,6 +31,7 @@ drop function public._kardex_clean(smallint,jsonb);
 drop function public._kardex_lock(smallint,date,int,boolean);
 drop function public.kardex_catalog(smallint);
 drop function public.kardex_get(smallint,date);
+drop function public._kardex_balance_changed(jsonb,jsonb);
 drop function public._kardex_previous(smallint,date);
 drop function public._kardex_totals(jsonb);
 drop function public._kardex_pick(smallint,date,text);
@@ -38,3 +41,5 @@ drop function public._kardex_scope(smallint,date,boolean);
 drop function public._kardex_text(text);
 drop function public.kardex_key(text);
 drop table public.kardex_entry_events, public.kardex_entries;
+
+commit;
