@@ -41,3 +41,8 @@ Actualizado: 2026-12-30. Responsable: Claude.
 - Paso 5: bloqueado hasta el aviso de Fernando y tres noches iguales.
 - Pendiente del usuario: crear la primera cuenta de Compras en producción.
 - Límites: no modificar los artefactos; sin push ni producción. No apagar nada en Visión hasta el paso 5.
+- Paso 5A (2026-12-31): PARCIAL, terminado en local y sin push. Rama `feat/087-paso-5`, worktree `worktrees/captacion-union-mcp`. `night_summary` porque el conector
+  corta en 50.000 caracteres y `night_report` pesa 73.724; el resumen, 10.993. Codex 47.538 tokens. QA: pgTAP 40/40, los otros archivos iguales; 3.344 cifras
+  comparadas en ocho fechas contra suma directa, 0 distintas; reversión comprobada. Sin refactor. Falta el sí para producción (`pase/README.md`).
+- 082 y 083 unidas a `main` el 2026-12-31 (`c1542e1`, «si hazlo» del usuario): lógica 1.244, base sin fallas nuevas, Vercel correcto.
+- Siguiente: 5B en Visión. Reservar antes el número en `specs/LETRAS.md` de `visionRB` (pide un pull request).

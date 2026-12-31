@@ -22,3 +22,8 @@ Primero la app y la función anteriores; exportar `shipments` y `shipment_events
 
 ## Volver atrás
 Apagar las dos tareas programadas, volver la app anterior, exportar `held_units` y las lecturas, y después `../reversion-087-paso-2.sql`.
+
+# Paso 5A · Resumen compacto
+
+1. `precheck-5a.sql`. 2. `20270106000100_night_summary.sql` en una transacción. 3. `poscheck-5a.sql`. 4. Registrar la versión y subir a `main`.
+No cambia datos ni pantallas. Volver atrás: `../reversion-087-paso-5a.sql`.
