@@ -31,7 +31,7 @@ const N = (q) => Number(sql(q))
     await p.getByLabel('Usuario').fill(user); await p.getByLabel('Contraseña').fill('Captacion.2026')
     await p.getByRole('button', { name: /ingresar|entrar/i }).click()
     await p.waitForURL((u) => !u.pathname.startsWith('/login'))
-    await p.locator('aside a, nav a').first().waitFor({ state: 'attached' }); if (width > 900) await p.locator('aside a, nav a').first().waitFor()
+    await p.locator('aside a, nav a').first().waitFor({ state: 'attached' }); if (width > 900) await p.locator('nav[aria-label="Secciones"] a').first().waitFor()
     return { ctx, p }
   }
   const foto = (p, n) => p.screenshot({ path: `${OUT}/${n}.png`, fullPage: true })

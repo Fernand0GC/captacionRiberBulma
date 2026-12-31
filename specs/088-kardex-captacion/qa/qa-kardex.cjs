@@ -173,7 +173,7 @@ const T = 'TECNO SPARK 40 4-128'
     })
     await bloque('Permisos', async () => {
       const [{ p: s }, { p: a }] = await Promise.all([entrar('sup.verdolago'), entrar('aux.verdolago')])
-      await abrir(s, '?sucursal=7'); ok(await s.getByText('VERDOLAGO').first().isVisible() && !(await s.getByLabel('Sucursal').count()), 'el supervisor solo ve la suya')
+      await abrir(s, '?sucursal=7'); ok(await s.getByRole('main').getByText('VERDOLAGO', { exact: true }).isVisible() && !(await s.getByLabel('Sucursal').count()), 'el supervisor solo ve la suya')
       await s.clock.install({ time: new Date(HOY + 'T23:58:00-04:00') }); await abrir(s); await s.clock.fastForward('05:00'); await s.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
       await s.getByRole('button', { name: 'Ir a hoy' }).waitFor(); ok(true, 'pasada la medianoche avisa y deja ir al día nuevo')
       await a.goto(B + '/kardex'); await a.waitForTimeout(800); ok(!/kardex/.test(a.url()), 'el auxiliar no entra')
