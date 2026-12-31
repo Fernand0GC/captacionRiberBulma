@@ -1,0 +1,1 @@
+-- Spec 087, paso 5: resumen compacto del Reporte de la noche.

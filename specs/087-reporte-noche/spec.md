@@ -137,6 +137,20 @@ Cada paso: pruebas en rojo por la razón correcta → encargo a Codex → QA →
 | 4 | Kárdex (H4) | Vitest: cuadre, duplicados, estado desconocido. pgTAP: permisos |
 | 5 | Preguntas y cambio (H5) | Contrato de la Puerta, aislamiento por sucursal y comparación de tres noches |
 
+### Paso 5 en partes
+
+Hallazgo (2026-12-31, base local): `night_report` completo pesa 73.724 caracteres y `night_comparison` 116.587; el conector corta en 50.000.
+Visión recibiría la respuesta recortada.
+
+| Parte | Entrega | Pruebas | Depende de |
+|---|---|---|---|
+| 5A | **RF-8717** `night_summary(p_day date, p_branch smallint default null) returns jsonb`: lo que Visión responde, ya sumado y por sucursal | `supabase/tests/night_summary_087_test.sql` | Nadie |
+| 5B | Visión responde con 5A y filtra por las sucursales de la cuenta | `node --test` en `visionRB` | 5A en producción y reservar el número en `specs/LETRAS.md` |
+| 5C | Comparar tres noches | 30/12, 31/12 y 1/1 | Nadie |
+| 5D | Pasar envíos y existencias guardadas en Visión, y apagar sus dos pantallas | Conteo antes y después | 5B, 5C y el aviso de Fernando |
+
+La llave del conector es de Gerencia: **el recorte por sucursal de una cuenta de equipo lo tiene que hacer Visión** (H5.2), y es la prueba principal de 5B.
+
 El menú y las rutas se tocan al final de cada paso. **Cambio de contrato**: `nav_groups_081.test.ts` ahora espera «Reporte de la noche» después de «Captaciones» para Sistemas, gerente y jefa. **La 087 se une después de la 086**, que cambia esos dos archivos.
 
 ### Cifras de control del 29/12/2026
