@@ -1,7 +1,7 @@
 # Especificación: el Reporte de la noche lee del sistema nuevo (v3)
 
 **Rama**: `feat/089-fuente-v3` (worktree `RB-union/worktrees/captacion-union-mcp`) · **Creada**: 2026-12-31 ·
-**Estado**: Propuesta. Sin código. **v3 en pausa por decisión del usuario (2026-12-31): por ahora solo las fuentes de hoy.** Vigente: paso 1.
+**Estado**: Paso 1 aprobado por el usuario (2026-12-31, «si te doy mi si») y en desarrollo. **v3 en pausa por decisión del usuario (2026-12-31): por ahora solo las fuentes de hoy.** Vigente: paso 1.
 
 **Origen**: riesgo «14/01/2027» de la spec 087. Pedido del usuario, 2026-12-31.
 
@@ -50,7 +50,11 @@ Gerencia y jefas deben seguir viendo cada noche ventas, existencias y kárdex, s
 **H1 · Protección (P1, no depende de nadie).**
 1. **Dado** un corte guardado para el 09/01, **cuando** corre la lectura el 10/01 con fuente `firestore`, **entonces** no lee ni guarda nada.
 2. **Entonces** el reporte del 10/01 avisa que falta conectar, y el del 09/01 se ve completo.
-3. Solo Gerencia general y Sistemas cambian el ajuste; queda quién y cuándo.
+3. Solo Gerencia general y Sistemas cambian el ajuste, desde el Reporte de la noche; queda quién y cuándo.
+4. **Dado** que la fecha se anota tarde, **entonces** lo ya guardado de días posteriores al corte no se muestra ni suma: dice «sin dato», nunca cero. No se borra: si la
+   fecha estaba mal, se corrige y vuelve.
+5. El kárdex llenado en Captación sigue igual después del corte, y no avisa diferencias contra ventas que ya no llegan.
+6. «Día del corte» es el **último día** con datos del sistema actual.
 
 **H2 · Lectura desde v3 (en pausa, D0).**
 1. **Cuando** la fuente es `v3`, **entonces** guarda ventas, existencias, garantías y kárdex con la misma forma de hoy; las pantallas no cambian.
@@ -66,6 +70,7 @@ Gerencia y jefas deben seguir viendo cada noche ventas, existencias y kárdex, s
 ## Requisitos
 
 - **RF-8901** `night_source` (una fila): `source` (solo `firestore` en el paso 1), `cutover_day date`, `updated_by`, `updated_at`. RLS y sin acceso directo.
+- **RF-8908** `night_report`, `night_comparison`, `night_kardex` y `kardex_get` ignoran lecturas de Riber Bulma posteriores al corte. `night_summary` lo hereda.
 - **RF-8902** `night_cutover_set(p_cutover_day date) returns jsonb`: `general_manager` y `admin`. Errores: `forbidden`, `invalid_input`.
 - **RF-8903** `riber_sync_plan()` suma `source`; `last_day` sale del ajuste: el día del corte.
 - **RF-8904** `riber_sync_save` y `kardex_sync_save` rechazan un día posterior al corte si la fuente es `firestore`, aunque la función publicada sea la vieja.
