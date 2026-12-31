@@ -43,7 +43,7 @@ const T = 'TECNO SPARK 40 4-128'
     let { p, ctx } = await entrar('enc.trinidad', 360, 780)
     await bloque('Llenar', async () => {
       await abrir(p)
-      ok(await p.getByText('Sin empezar').isVisible(), 'H1.1: abre en hoy, sin empezar')
+      ok(await p.getByRole('main').getByText('Sin empezar').isVisible(), 'H1.1: abre en hoy, sin empezar')
       ok(await p.getByText(/Saldo del .*Riber Bulma/).isVisible(), 'dice de dónde viene el inicial')
       ok(await p.getByText(/VERDOLAGO te envió 2 TECNO SPARK 40 4-128/).isVisible(), 'H1.6: aviso de envío')
       ok(await p.getByText(/Vendidos: 0 · Sistema: 3/).isVisible(), 'H1.2: vendidos contra sistema')
@@ -108,7 +108,7 @@ const T = 'TECNO SPARK 40 4-128'
       await p.getByRole('button', { name: 'Cerrar kárdex' }).click()
       const d = p.getByRole('dialog'); await d.getByText('Las ventas no coinciden').waitFor(); await foto(p, '5-diferencia-360', false)
       ok(true, 'D9: avisa la diferencia con el sistema')
-      await d.getByRole('button', { name: 'Confirmar cierre' }).click(); await p.getByText(/^Cerrado ·/).waitFor()
+      await d.getByRole('button', { name: 'Confirmar cierre' }).click(); await p.getByRole('main').getByText(/^Cerrado ·/).waitFor()
       ok(fila('status') === 'closed', 'cierra'); ok(await p.getByRole('button', { name: 'Reabrir' }).count() === 0, 'D4: la encargada no reabre')
       await equipo(p, T).click(); ok(await campo(p, 'Vendidos').isDisabled(), 'cerrado: solo lectura'); await foto(p, '6-cerrado-360')
       await p.goto(B + '/reporte-noche'); await p.waitForTimeout(800); ok(!/reporte-noche/.test(p.url()), 'H5: no entra al reporte')
@@ -166,7 +166,7 @@ const T = 'TECNO SPARK 40 4-128'
     })
     await bloque('Saldo anterior cambiado', async () => {
       sql(`update kardex_daily set items=(select jsonb_agg(case when i->>'name'='HONOR X7 8-256' then i||'{"final":9}' else i end) from jsonb_array_elements(items) i) where branch_id=7 and day='${AYER}'`)
-      await abrir(p); await p.getByRole('button', { name: 'Actualizar iniciales' }).click(); await p.waitForTimeout(400); await p.getByText(/^Guardado/).waitFor()
+      await abrir(p); await p.getByRole('button', { name: 'Actualizar iniciales' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Actualizar igual' }).click(); await p.waitForTimeout(400); await p.getByText(/^Guardado/).waitFor()
       await p.waitForTimeout(1800)
       ok(sql(`select (i->>'initial')||(i->>'sold') from kardex_entries, jsonb_array_elements(items) i where branch_id=7 and day='${HOY}' and i->>'name'='HONOR X7 8-256'`) === '91', 'D15: actualiza el inicial y respeta lo vendido')
       ok(!(await p.getByRole('button', { name: 'Actualizar iniciales' }).count()), 'y deja de avisar'); await foto(p, '9-final-360')

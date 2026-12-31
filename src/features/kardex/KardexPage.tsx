@@ -22,6 +22,8 @@ import {
   type Kind,
   type Problem,
 } from './logic'
+import { movedChanges, resetItems, resetSummary } from './reset'
+import { KardexPrint } from './KardexPrint'
 import { input } from './Equipment'
 import { Section, titles } from './Section'
 
@@ -128,11 +130,12 @@ export function KardexPage() {
         </div>
       ) : !branch && !branches.isPending ? (
         <p>No tienes una sucursal asignada.</p>
-      ) : query.data && branches.data && session && profile ? (
+      ) : query.data && branch && branches.data && session && profile ? (
         <Editor
           key={key.join('/')}
           localKey={storageKey(session.user.id, profile.id, query.data)}
           data={query.data}
+          branch={branch.name}
           branches={branches.data.filter((b) => b.id !== branch?.id)}
           reload={() => setVersion((v) => v + 1)}
         />
@@ -206,12 +209,14 @@ function Notices({ data }: { data: Entry }) {
 
 function Editor({
   data,
+  branch,
   branches,
   reload,
   localKey,
 }: {
   localKey: string
   data: Entry
+  branch: string
   branches: Branch[]
   reload: () => void
 }) {
@@ -223,6 +228,8 @@ function Editor({
   const [conflict, setConflict] = useState(false)
   const [issues, setIssues] = useState<Problem[]>([])
   const [dialog, setDialog] = useState<'close' | 'reopen' | null>(null)
+  const [action, setAction] = useState<'reset' | 'refresh' | null>(null)
+  const [undo, setUndo] = useState<typeof draft.items | null>(null)
   const [reason, setReason] = useState('')
   const [selected, select] = useState<number | null>(null)
   const [query, setQuery] = useState('')
@@ -236,6 +243,12 @@ function Editor({
   const differences = checks.filter((c) => c.difference)
   const stale = conflict || state?.status === 'conflict'
   const locked = !entry.can_edit || !data.can_edit || busy || stale || !!choice
+  const summary = useMemo(() => resetSummary(items, previous), [items, previous])
+  const closed =
+    entry.status === 'closed'
+      ? 'Cerrado · ' + entry.closed_by_name + ' · ' + formatWhen(entry.closed_at!)
+      : null
+  const started = entry.status === 'draft' || state !== null
   useBlocker({
     enableBeforeUnload: () => busy || !!auto.current?.pending(),
     shouldBlockFn: async () => {
@@ -257,6 +270,18 @@ function Editor({
     setReset((n) => n + 1)
     select(null)
   }
+  function changeItems(next: typeof items, restore: typeof items | null = null) {
+    if (locked) return
+    setUndo(restore)
+    setIssues([])
+    setError('')
+    update({ items: next, note })
+  }
+  function applyInitials() {
+    clear()
+    setAction(null)
+    changeItems(refreshInitials(items, previous))
+  }
   function choose(kind: Kind, name: string, duplicate = false) {
     const next = addItem(items, kind, name)
     const item = duplicate
@@ -268,9 +293,8 @@ function Editor({
     if (!item) return
     if (next !== items) {
       if (locked) return
-      setIssues([])
       item.initial = findSame(previous ?? [], kind, name)?.units ?? 0
-      update({ items: next, note })
+      changeItems(next)
     }
     clear()
     const index = next.indexOf(item)
@@ -315,14 +339,15 @@ function Editor({
   }
   return (
     <>
+      <KardexPrint
+        branch={branch}
+        branches={branches}
+        day={entry.day}
+        status={closed ?? (started ? 'BORRADOR' : 'SIN EMPEZAR')}
+        {...draft}
+      />
       <div className="space-y-1 rounded-2xl bg-white p-4 text-sm [overflow-wrap:anywhere]" aria-live="polite">
-        <strong className="text-base">
-          {entry.status === 'closed'
-            ? 'Cerrado · ' + entry.closed_by_name + ' · ' + formatWhen(entry.closed_at!)
-            : entry.status === 'draft' || state !== null
-              ? 'En borrador'
-              : 'Sin empezar'}
-        </strong>
+        <strong className="text-base">{closed ?? (started ? 'En borrador' : 'Sin empezar')}</strong>
         {state?.status === 'saving' && <p>Guardando…</p>}
         {state?.status === 'saved' && <p>Guardado {formatWhen(state.at).slice(-5)}</p>}
         {state?.status === 'error' && <p className="text-rb-red">Sin guardar · reintentando</p>}
@@ -369,9 +394,8 @@ function Editor({
               variant="secondary"
               disabled={locked}
               onClick={() => {
-                clear()
-                setIssues([])
-                update({ items: refreshInitials(items, previous), note })
+                if (movedChanges(items, previous)) setAction('refresh')
+                else applyInitials()
               }}
             >
               Actualizar iniciales
@@ -405,7 +429,29 @@ function Editor({
         <Button variant="ghost" onClick={clear}>
           Limpiar filtros
         </Button>
+        {!locked && summary && (
+          <Button variant="secondary" onClick={() => setAction('reset')}>
+            Empezar de nuevo
+          </Button>
+        )}
+        <Button variant="secondary" onClick={() => window.print()}>
+          Imprimir
+        </Button>
       </div>
+      {undo && !locked && (
+        <p role="status">
+          Se borró lo cargado.{' '}
+          <Button
+            variant="secondary"
+            onClick={() => {
+              clear()
+              changeItems(undo)
+            }}
+          >
+            Deshacer
+          </Button>
+        </p>
+      )}
       {checks.map((check) => (
         <Section
           key={check.class + reset}
@@ -420,10 +466,7 @@ function Editor({
           moving={moving}
           selected={selected}
           select={select}
-          update={(next) => {
-            update({ items: next, note })
-            setIssues([])
-          }}
+          update={changeItems}
           choose={choose}
         />
       ))}
@@ -474,6 +517,61 @@ function Editor({
           Reabrir
         </Button>
       )}
+      <Dialog
+        open={!!action && !locked && !!summary}
+        title={
+          action === 'refresh' ? 'Ya hay movimientos cargados' : 'Empezar de nuevo el ' + formatDay(entry.day)
+        }
+        onOpenChange={(open) => {
+          if (!open) setAction(null)
+        }}
+      >
+        {action === 'refresh' ? (
+          <p>
+            Si estos movimientos son del día anterior, al actualizar los iniciales se contarían dos veces los
+            ingresos y se descontarían dos veces las salidas.
+          </p>
+        ) : (
+          summary && (
+            <>
+              <p>Se borrarán los movimientos, los motivos y las sucursales elegidas.</p>
+              <p>
+                Vendidos: {summary.sold} · Ingresos: {summary.income} · Otras salidas: {summary.outgoing}
+              </p>
+              {summary.removed > 0 && <p>Equipos que se quitarán: {summary.removed}</p>}
+              <p className="mt-2">
+                {data.previous
+                  ? 'Se usarán los iniciales del cierre del ' + formatDay(data.previous.day) + '.'
+                  : 'No hay cierre anterior. Se conservarán los equipos y sus iniciales.'}{' '}
+                Se conservará la observación.
+              </p>
+            </>
+          )
+        )}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setAction(null)}>
+            Cancelar
+          </Button>
+          {action === 'refresh' ? (
+            <>
+              <Button variant="secondary" onClick={applyInitials}>
+                Actualizar igual
+              </Button>
+              <Button onClick={() => setAction('reset')}>Empezar de nuevo</Button>
+            </>
+          ) : (
+            <Button
+              onClick={() => {
+                clear()
+                setAction(null)
+                changeItems(resetItems(items, previous), items)
+              }}
+            >
+              Borrar y empezar de nuevo
+            </Button>
+          )}
+        </div>
+      </Dialog>
       <Dialog
         open={!!dialog}
         title={dialog === 'reopen' ? 'Reabrir kárdex' : 'Las ventas no coinciden'}

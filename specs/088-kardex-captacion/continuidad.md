@@ -12,3 +12,9 @@
 ## D17 · Fila «Total» (2026-12-31)
 **PARCIAL**: terminada en local, rama `feat/088-total-kardex`, sin push. Falta el sí del usuario para producción. Solo pantalla: sin migraciones; se vuelve atrás con la app anterior.
 Evidencia: Vitest 1.250/1.250, tipos y lint 0, `qa/qa-total.cjs` 15/15, `qa/qa-kardex.cjs` 51/51, 114,42 KB de 170.
+
+## D18 a D20 · Empezar de nuevo, aviso de doble descuento e imprimir (2026-12-31)
+**PARCIAL**: terminado en local, sin commit ni push. Falta el sí del usuario para producción. Worktree `worktrees/captacion-088-reinicio`, rama `feat/088-kardex-reinicio`, sobre `main` `1f5579e`.
+Solo pantalla, sin migraciones. Código: `reset.ts`, `print.ts`, `KardexPrint.tsx`, `KardexPage.tsx`, `index.css`. App local: puerto 5188.
+Caso que lo originó: en Verdolago cargaron las ventas del 30/12 en el 31/12. Arreglo puntual: `RB-union/borrar-borrador-kardex-verdolago-produccion.sql` (lo ejecuta el usuario; ensayado en local; no confirmado en producción).
+La hoja impresa está siempre en el DOM, oculta: en QA, buscar los textos de estado dentro de `main`.

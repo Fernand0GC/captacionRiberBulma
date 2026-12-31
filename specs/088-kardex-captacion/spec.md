@@ -44,6 +44,12 @@ solo anota lo que se movió. La jefa y Gerencia lo ven cerrado en «Reporte de l
   Cambia al escribir y también se ve en los cerrados. Sin equipos no hay fila. Solo pantalla: la base no cambia.
 - **D14 · «En cobros»** sigue en Metas › Ventas del día. **Estrategias** sigue como en la 086: encargada y supervisor solo ven (usuario).
 
+- **D18 · «Empezar de nuevo»** (usuario, 2026-12-31: cargó las ventas del 30 en el 31). Vuelve a los iniciales del último cierre y deja en cero ingresos,
+  vendidos y otras salidas; quita los equipos sin saldo y conserva la observación. Sin cierre anterior, conserva equipos e iniciales. Pide confirmar y ofrece «Deshacer»
+  hasta el siguiente cambio de equipos, porque un borrador no guarda historial.
+- **D19 · «Actualizar iniciales» avisa** si algún equipo que cambia ya tiene movimientos: podrían descontarse dos veces.
+- **D20 · Imprimir** (usuario, 2026-12-31): hoja con todos los equipos, sin importar filtros ni secciones plegadas, con el detalle de las salidas y el total por sección. Un borrador sale marcado «BORRADOR».
+
 ## Historias y criterios
 
 **H1 · Llenar.** Encargada, celular de 360 px, menú «Kárdex».
@@ -63,6 +69,17 @@ letras), equipo repetido, equipo con saldo quitado. Con diferencias contra el si
 **H4 · Reporte de la noche › Kárdex.** Suma «Llenado en» (Captación o Riber Bulma) y avisa si los dos cerrados no coinciden. El resto no cambia.
 
 **H5 · Permisos.** Auxiliar, volantera, Cobros y Compras no ven la pantalla y la base los rechaza. Encargada y supervisor no ven otra sucursal ni el Reporte de la noche.
+
+**H6 · Corregir y volver a empezar (D18, D19).**
+1. Dado un borrador editable con movimientos o iniciales distintos, cuando toca «Empezar de nuevo», se abre un diálogo con el día y las cantidades que se borran. Cancelar no cambia nada.
+2. Al confirmar, los iniciales son los del último cierre, todo lo demás queda en cero, la observación sigue y se guarda solo.
+3. «Deshacer» devuelve los equipos como estaban. Desaparece al cambiar un equipo, cerrar o recargar.
+4. No aparece si está cerrado, fuera de plazo, si otra persona lo cambió o si no hay nada que borrar.
+5. Sin conexión: conserva el cambio y reintenta, igual que cualquier otro.
+6. «Actualizar iniciales» con movimientos en esos equipos ofrece «Empezar de nuevo», «Actualizar igual» y «Cancelar». Sin movimientos, actualiza directo.
+
+**H7 · Imprimir (D20).** Botón «Imprimir» para quien puede ver el kárdex, abierto o cerrado. La hoja lleva sucursal, día, estado, quién cerró, secciones con equipos y observación;
+no lleva menú, botones ni filtros. Imprimir no crea ni cambia el kárdex.
 
 ## Contratos (`supabase/migrations/20270105000100_kardex_entry.sql`)
 

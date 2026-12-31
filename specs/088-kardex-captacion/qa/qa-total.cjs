@@ -58,7 +58,7 @@ const T = 'TECNO SPARK 40 4-128'
     if (vacia) { const b = vacia.locator('button[aria-expanded]').first(); if ((await b.getAttribute('aria-expanded')) === 'false') await b.click() }
     ok(vacia && await vacia.getByText('Sin equipos para mostrar.').isVisible() && !(await vacia.locator('tfoot').count()), 'sección sin equipos: sin total')
 
-    await p.getByRole('button', { name: 'Cerrar kárdex' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Confirmar cierre' }).click(); await p.getByText(/^Cerrado ·/).waitFor()
+    await p.getByRole('button', { name: 'Cerrar kárdex' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Confirmar cierre' }).click(); await p.getByRole('main').getByText(/^Cerrado ·/).waitFor()
     ok(igual(await total(p), lleno), 'en el kárdex cerrado también se ve'); ok(!errores.length, 'sin errores ' + errores.join(' | '))
   } catch (e) { ok(false, String(e).split('\n').slice(0, 4).join(' ')) } finally {
     cargar(); await browser.close(); console.log(`${res.filter(Boolean).length}/${res.length}`); process.exit(res.every(Boolean) ? 0 : 1)

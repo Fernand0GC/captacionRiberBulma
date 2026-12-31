@@ -34,7 +34,7 @@ const PASOS = [
   { antes: async (p) => { await p.getByRole('button', { name: /Elige la sucursal de origen/ }).click(); await p.locator('fieldset label').filter({ hasText: /^Desde/ }).locator('select').selectOption({ label: 'VERDOLAGO' });
       await p.getByRole('button', { name: 'Cerrar kárdex' }).click(); await p.getByText('Las ventas no coinciden').waitFor() },
     loc: (p) => p.getByRole('dialog'), titulo: 'Avisa si las ventas no coinciden', texto: 'Muestra las diferencias y pide confirmar. El sistema se lee cada 30 minutos: una venta recién hecha puede no estar.' },
-  { antes: async (p) => { await p.getByRole('dialog').getByRole('button', { name: 'Confirmar cierre' }).click(); await p.getByText(/^Cerrado ·/).waitFor() }, loc: (p) => p.getByText(/^Cerrado ·/),
+  { antes: async (p) => { await p.getByRole('dialog').getByRole('button', { name: 'Confirmar cierre' }).click(); await p.getByRole('main').getByText(/^Cerrado ·/).waitFor() }, loc: (p) => p.getByRole('main').getByText(/^Cerrado ·/),
     titulo: 'Cerrado', texto: 'Queda quién lo cerró y a qué hora. La encargada ya no lo puede cambiar.' },
   { antes: async (p) => { await cambiar(p, 'gerente'); await p.goto(B + '/reporte-noche?vista=kardex'); await p.getByRole('table', { name: 'Kárdex por sucursal' }).waitFor() },
     loc: (p) => p.getByRole('table', { name: 'Kárdex por sucursal' }).locator('tbody tr').filter({ hasText: 'TRINIDAD' }), titulo: 'Gerencia lo ve en el Reporte de la noche',

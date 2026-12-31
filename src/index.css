@@ -69,3 +69,77 @@ body {
   0% { transform: scale(0.96); opacity: 0.6; }
   100% { transform: scale(1); opacity: 1; }
 }
+
+.kardex-print {
+  display: none;
+}
+
+@media print {
+  body:has(.kardex-print) > :not(.kardex-print) {
+    display: none !important;
+  }
+
+  body:has(.kardex-print) {
+    background: white;
+  }
+
+  .kardex-print {
+    display: block;
+    color: black;
+    font: 9pt/1.25 Arial, sans-serif;
+    overflow-wrap: anywhere;
+  }
+
+  .kardex-print h1 {
+    font-size: 15pt;
+    font-weight: bold;
+  }
+
+  .kardex-print table {
+    width: 100%;
+    margin-top: 10pt;
+    border-collapse: collapse;
+  }
+
+  .kardex-print thead {
+    display: table-header-group;
+  }
+
+  .kardex-print thead,
+  .kardex-print tr {
+    break-inside: avoid;
+  }
+
+  .kardex-print header,
+  .kardex-print tbody tr:nth-last-child(2) {
+    break-after: avoid;
+  }
+
+  .kardex-print th,
+  .kardex-print td {
+    border: 0.5pt solid black;
+    padding: 3pt;
+    vertical-align: top;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .kardex-print :is(th, td):first-child {
+    width: 100%;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .kardex-print thead tr:first-child {
+    font-size: 11pt;
+  }
+
+  .kardex-print td div {
+    font-size: 8pt;
+  }
+
+  .kardex-print > p {
+    margin-top: 10pt;
+    white-space: pre-wrap;
+  }
+}
