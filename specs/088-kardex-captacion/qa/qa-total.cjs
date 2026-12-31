@@ -19,9 +19,9 @@ const T = 'TECNO SPARK 40 4-128'
     return p
   }
   const s = (p) => p.locator('#section-phone')
-  const total = async (p) => (await s(p).locator('tfoot tr').locator('td').allInnerTexts()).map(Number)
-  const suma = (p) => s(p).locator('tbody').evaluateAll((bs) => bs.map((b) => [...b.rows[0].cells].slice(1).map((c) => Number(c.innerText))).reduce((a, r) => a.map((n, i) => n + r[i]), [0, 0, 0, 0, 0]))
-  const igual = (a, b) => a.length === 5 && String(a) === String(b)
+  const total = async (p) => (await s(p).locator('tfoot tr').locator('td').allInnerTexts()).map((t) => parseInt(t))
+  const suma = (p) => s(p).locator('tbody').evaluateAll((bs) => bs.map((b) => [...b.rows[0].cells].slice(1).map((c) => parseInt(c.innerText))).reduce((a, r) => a.map((n, i) => n + r[i]), [0, 0, 0, 0, 0, 0, 0]))
+  const igual = (a, b) => a.length === 7 && String(a) === String(b)
   const campo = (p, l) => p.locator('fieldset').getByLabel(l, { exact: true })
   const nota = (p) => p.getByText(/^El total incluye/)
   try {
@@ -29,17 +29,17 @@ const T = 'TECNO SPARK 40 4-128'
     await p.goto(B + '/kardex'); await s(p).locator('tfoot').waitFor()
     const antes = await total(p)
     ok(igual(antes, await suma(p)) && antes[0] > 0, `el total es la suma de las filas (${antes})`)
-    ok(antes[4] === antes[0] + antes[1] - antes[2] - antes[3], 'inicial + ingresos − vendidos − otras = final')
+    ok(antes[4] === antes[0] + antes[1] - antes[2] - antes[3] - antes[5] - antes[6], 'inicial + ingresos − vendidos − otras − garantía − prestados = final')
     ok(await s(p).getByRole('rowheader', { name: 'Total' }).isVisible() && !(await nota(p).count()), 'dice «Total», sin nota si se ve todo')
     ok(await s(p).evaluate((e) => { const b = [...e.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Agregar equipo'); return e.querySelector('tfoot').getBoundingClientRect().bottom <= b.getBoundingClientRect().top }), 'está encima de «Agregar equipo»')
     await p.getByRole('button', { name: T, exact: true }).click()
     await campo(p, 'De proveedor').fill('3'); await campo(p, 'Vendidos').fill('2'); await campo(p, 'Garantía').fill('1')
-    ok(igual(await total(p), [antes[0], antes[1] + 3, antes[2] + 2, antes[3] + 1, antes[4]]), 'cambia al escribir, sin guardar')
+    ok(igual(await total(p), [antes[0], antes[1] + 3, antes[2] + 2, antes[3], antes[4], antes[5] + 1, antes[6]]), 'cambia al escribir, sin guardar')
     await p.getByText(/^Guardado \d\d:\d\d/).waitFor()
     await s(p).locator('tfoot').scrollIntoViewIfNeeded(); await p.screenshot({ path: OUT + '/1-360.png' })
     ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '360 px sin desborde')
     ok(await s(p).evaluate((e) => { const x = (r) => [...r.cells].map((c) => Math.round(c.getBoundingClientRect().left)); return String(x(e.querySelector('tbody tr'))) === String(x(e.querySelector('tfoot tr'))) }), 'cada total queda bajo su columna')
-    await campo(p, 'Vendidos').fill('900'); ok((await total(p))[4] < 0 && await s(p).locator('tfoot td').last().evaluate((e) => /text-rb-red/.test(e.className + e.innerHTML)), 'final negativo en rojo')
+    await campo(p, 'Vendidos').fill('900'); ok((await total(p))[4] < 0 && await s(p).locator('tfoot td').nth(4).evaluate((e) => /text-rb-red/.test(e.className + e.innerHTML)), 'final negativo en rojo')
     await campo(p, 'Vendidos').fill('2'); await p.waitForTimeout(300); await p.getByText(/^Guardado \d\d:\d\d/).waitFor()
 
     await j.goto(B + '/kardex?sucursal=7'); await s(j).locator('tfoot').waitFor(); const lleno = await total(j), filas = await s(j).locator('tbody').count()

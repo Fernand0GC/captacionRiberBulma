@@ -4,7 +4,7 @@ import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { digits, NUMERIC_INPUT } from '@/lib/numeric'
 import { matchesAll, normalizeText } from '@/lib/search'
-import { clean, finalOf, findSame, findSimilar, type KardexItem, type Kind } from './logic'
+import { clean, finalOf, findSame, findSimilar, type KardexItem, type Kind, type Previous } from './logic'
 import { request, type Branch } from './api'
 
 export const input =
@@ -12,7 +12,7 @@ export const input =
 type Props = {
   item: KardexItem
   branches: Branch[]
-  previous: number | null
+  previous: Previous | null | undefined
   locked: boolean
   change: (i: KardexItem) => void
   remove: () => void
@@ -92,15 +92,25 @@ export function Equipment({ item, branches, previous, locked, change, remove, du
       {branch('from_branch', 'Desde')}
       {amount('sent', 'Enviados')}
       {branch('to_branch', 'Hacia')}
-      {amount('warranty', 'Garantía')}
-      {amount('loaned', 'Prestados')}
       {amount('adjusted', 'Ajuste')}
       {item.adjusted > 0 && reason('adjusted_reason', 'Motivo del ajuste')}
       {amount('initial', 'Inicial')}
       {previous !== null &&
-        previous !== item.initial &&
-        reason('initial_reason', 'Motivo del cambio · Antes ' + previous)}
-      {!locked && (!previous || duplicate) && (
+        (previous?.units ?? 0) !== item.initial &&
+        reason('initial_reason', 'Motivo del cambio · Antes ' + (previous?.units ?? 0))}
+      <fieldset className="col-span-full grid min-w-0 grid-cols-2 gap-x-3 rounded-xl border border-ink/15 p-3">
+        <legend className="px-1 font-semibold">Siguen en la sucursal</legend>
+        <p className="col-span-2 mb-2">Mañana quedan igual hasta que los cambies.</p>
+        <div>
+          {amount('warranty', 'Garantía')}
+          {previous && <small>Ayer: {previous.warranty ?? 0}</small>}
+        </div>
+        <div>
+          {amount('loaned', 'Prestados')}
+          {previous && <small>Ayer: {previous.loaned ?? 0}</small>}
+        </div>
+      </fieldset>
+      {!locked && (!previous?.units || duplicate) && (
         <Button variant="danger" onClick={remove}>
           Quitar
         </Button>

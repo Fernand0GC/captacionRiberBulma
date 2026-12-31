@@ -12,7 +12,7 @@ export function printSections(items: KardexItem[], branches: Branch[]) {
       .filter((i) => i.class === kind)
       .sort((a, b) => order.compare(a.name, b.name))
       .map((i) => {
-        const values = [i.initial, income(i), i.sold, i.sent, i.warranty, i.loaned, i.adjusted, finalOf(i)]
+        const values = [i.initial, income(i), i.sold, i.sent, i.adjusted, finalOf(i), i.warranty, i.loaned]
         values.forEach((value, index) => {
           total[index] = total[index]! + value
         })

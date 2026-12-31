@@ -24,11 +24,11 @@ describe('088 · hoja impresa (D20)', () => {
     expect(sections[0]!.rows.map((r) => r.name)).toEqual(['SPARK 5', 'SPARK 40'])
     expect(items[0]!.name).toBe('SPARK 40')
   })
-  it('separa las salidas: inicial, ingresos, vendidos, enviados, garantía, prestados, ajuste, final', () => {
+  it('separa las salidas: inicial, ingresos, vendidos, enviados, ajuste, final y, aparte, garantía y prestados (D21)', () => {
     expect(sections[0]!.rows[1]!.values).toEqual([5, 3, 3, 1, 1, 1, 1, 1])
-    expect(sections[0]!.total).toEqual([14, 3, 3, 1, 1, 1, 1, 10])
+    expect(sections[0]!.total).toEqual([14, 3, 3, 1, 1, 10, 1, 1])
   })
-  it('un final negativo se imprime negativo', () => expect(sections[1]!.total.at(-1)).toBe(-1))
+  it('un final negativo se imprime negativo', () => expect(sections[1]!.total[5]).toBe(-1))
   it('explica sucursales y motivos', () => {
     expect(sections[0]!.rows[1]!.details).toEqual(['Desde TRINIDAD: 1', 'Hacia TRINIDAD: 1', 'Ajuste: se rompió'])
     expect(sections[0]!.rows[0]!.details).toEqual(['Inicial: conteo físico'])

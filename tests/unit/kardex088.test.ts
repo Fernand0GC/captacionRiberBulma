@@ -9,7 +9,7 @@ const eq = (name: string, initial: number, extra: Partial<KardexItem> = {}): Kar
   class: 'phone', name, initial, initial_reason: '', supplier: 0, collections: 0, other_branch: 0, from_branch: null,
   sold: 0, sent: 0, to_branch: null, adjusted: 0, adjusted_reason: '', warranty: 0, loaned: 0, ...extra,
 })
-const previous = [{ class: 'phone' as const, name: 'TECNO SPARK 3 4-128', units: 4 }]
+const previous = [{ class: 'phone' as const, name: 'TECNO SPARK 3 4-128', units: 4, warranty: 0, loaned: 0 }]
 
 describe('088 · cuenta (D7)', () => {
   const item = eq('A', 5, { supplier: 2, other_branch: 1, sold: 1, sent: 1, adjusted: 1, warranty: 1, loaned: 1 })
@@ -100,7 +100,7 @@ it('088 · quién entra (H5)', () => {
 })
 
 describe('088 · el saldo anterior cambió con el borrador abierto', () => {
-  const prev = [{ class: 'phone' as const, name: 'A UNO', units: 1 }, { class: 'phone' as const, name: 'NUEVO DOS', units: 2 }]
+  const prev = [{ class: 'phone' as const, name: 'A UNO', units: 1, warranty: 0, loaned: 0 }, { class: 'phone' as const, name: 'NUEVO DOS', units: 2, warranty: 0, loaned: 0 }]
   const items = [eq('A UNO', 5, { sold: 1 }), eq('YA NO TRES', 3), eq('CON MOTIVO', 4, { initial_reason: 'Conteo a mano' }), eq('LLEGÓ HOY', 0, { supplier: 2 })]
   it('nombra lo que cambió y respeta lo que tiene motivo', () => {
     expect(balanceChanges(items, prev)).toEqual([

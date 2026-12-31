@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase'
-import type { Balance, KardexItem, Kind, Model } from './logic'
+import type { Balance, KardexItem, Kind, Model, Previous } from './logic'
 export type Branch = { id: number; name: string }
 export type Draft = { items: KardexItem[]; note: string }
 export type Entry = Draft & {
@@ -14,7 +14,7 @@ export type Entry = Draft & {
   balance_changed: boolean
   can_edit: boolean
   can_reopen: boolean
-  previous: { day: string; source: 'riber' | 'captacion'; items: Balance[] } | null
+  previous: { day: string; source: 'riber' | 'captacion'; items: Previous[] } | null
   unclosed_day: string | null
   sales: Record<Kind, number> | null
   sales_read_at: string | null

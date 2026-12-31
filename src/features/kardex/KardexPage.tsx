@@ -283,7 +283,7 @@ function Editor({
     changeItems(refreshInitials(items, previous))
   }
   function choose(kind: Kind, name: string, duplicate = false) {
-    const next = addItem(items, kind, name)
+    const next = addItem(items, kind, name, findSame(previous ?? [], kind, name))
     const item = duplicate
       ? next
           .slice()
@@ -293,7 +293,6 @@ function Editor({
     if (!item) return
     if (next !== items) {
       if (locked) return
-      item.initial = findSame(previous ?? [], kind, name)?.units ?? 0
       changeItems(next)
     }
     clear()
@@ -538,6 +537,13 @@ function Editor({
               <p>
                 Vendidos: {summary.sold} · Ingresos: {summary.income} · Otras salidas: {summary.outgoing}
               </p>
+              {summary.held > 0 && (
+                <p>
+                  Garantía y prestados{' '}
+                  {data.previous ? 'vuelven a como estaban en el último cierre' : 'quedan en cero'}:{' '}
+                  {summary.held} {summary.held === 1 ? 'equipo' : 'equipos'}.
+                </p>
+              )}
               {summary.removed > 0 && <p>Equipos que se quitarán: {summary.removed}</p>}
               <p className="mt-2">
                 {data.previous

@@ -8,8 +8,8 @@ const eq = (name: string, initial: number, extra: Partial<KardexItem> = {}): Kar
   sold: 0, sent: 0, to_branch: null, adjusted: 0, adjusted_reason: '', warranty: 0, loaned: 0, ...extra,
 })
 const previous = [
-  { class: 'phone' as const, name: 'HONOR X7D 6-256', units: 1 },
-  { class: 'major' as const, name: 'LG TV 43', units: 2 },
+  { class: 'phone' as const, name: 'HONOR X7D 6-256', units: 1, warranty: 0, loaned: 0 },
+  { class: 'major' as const, name: 'LG TV 43', units: 2, warranty: 0, loaned: 0 },
 ]
 const loaded = [
   eq('HONOR X7D 6-256', 3, { sold: 2 }),
@@ -37,7 +37,7 @@ describe('088 · empezar de nuevo (D18)', () => {
 
 describe('088 · qué se borra', () => {
   it('suma movimientos y cuenta los equipos que se van', () => {
-    expect(resetSummary(loaded, previous)).toEqual({ sold: 3, income: 3, outgoing: 3, removed: 2 })
+    expect(resetSummary(loaded, previous)).toEqual({ sold: 3, income: 3, outgoing: 2, held: 1, removed: 2 })
   })
   it('null si no hay nada que borrar', () => {
     expect(resetSummary(resetItems(loaded, previous), previous)).toBeNull()
@@ -46,7 +46,7 @@ describe('088 · qué se borra', () => {
   })
   it('un inicial distinto, un motivo, un destino suelto o un equipo que falta también cuentan', () => {
     const p = [previous[0]!]
-    const zero = { sold: 0, income: 0, outgoing: 0, removed: 0 }
+    const zero = { sold: 0, income: 0, outgoing: 0, held: 0, removed: 0 }
     expect(resetSummary([eq('HONOR X7D 6-256', 5)], p)).toEqual(zero)
     expect(resetSummary([eq('HONOR X7D 6-256', 1, { to_branch: 7 })], p)).toEqual(zero)
     expect(resetSummary([eq('HONOR X7D 6-256', 1, { initial_reason: 'algo' })], p)).toEqual(zero)

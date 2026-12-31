@@ -3,6 +3,7 @@ import { classes, labels } from '../night/logic'
 export type Kind = keyof typeof labels
 export type Model = { class: Kind; name: string }
 export type Balance = Model & { units: number }
+export type Previous = Balance & { warranty: number; loaned: number }
 export type KardexItem = Model & {
   initial: number
   initial_reason: string
@@ -19,11 +20,11 @@ export type KardexItem = Model & {
   loaned: number
 }
 export const income = (i: KardexItem) => i.supplier + i.collections + i.other_branch
-export const outgoing = (i: KardexItem) => i.sent + i.adjusted + i.warranty + i.loaned
-export const finalOf = (i: KardexItem) => i.initial + income(i) - i.sold - outgoing(i)
+export const outgoing = (i: KardexItem) => i.sent + i.adjusted
+export const finalOf = (i: KardexItem) => i.initial + income(i) - i.sold - outgoing(i) - i.warranty - i.loaned
 export const tomorrow = (i: KardexItem) => finalOf(i) + i.warranty + i.loaned
 export function totals(items: KardexItem[], kind: Kind) {
-  const total = { initial: 0, income: 0, sold: 0, outgoing: 0, final: 0 }
+  const total = { initial: 0, income: 0, sold: 0, outgoing: 0, final: 0, warranty: 0, loaned: 0 }
   for (const i of items) {
     if (i.class !== kind) continue
     total.initial += i.initial
@@ -31,6 +32,8 @@ export function totals(items: KardexItem[], kind: Kind) {
     total.sold += i.sold
     total.outgoing += outgoing(i)
     total.final += finalOf(i)
+    total.warranty += i.warranty
+    total.loaned += i.loaned
   }
   return total
 }
@@ -53,36 +56,45 @@ export function findSame<T extends Model>(items: T[], kind: Kind, name: string) 
   const key = kardexKey(name)
   return items.find((i) => i.class === kind && kardexKey(i.name) === key)
 }
+export function moved(item: KardexItem, previous: Previous[] | null) {
+  const before = previous && findSame(previous, item.class, item.name)
+  return (
+    income(item) + outgoing(item) + item.sold > 0 ||
+    item.initial !== (before?.units ?? 0) ||
+    item.warranty !== (before?.warranty ?? 0) ||
+    item.loaned !== (before?.loaned ?? 0)
+  )
+}
 export function findSimilar(items: KardexItem[], kind: Kind, name: string) {
   const key = kardexKey(name)
   const sorted = (v: string) => tokens(v).split(' ').sort().join(' ')
   return items.filter((i) => i.class === kind && kardexKey(i.name) !== key && sorted(i.name) === sorted(name))
 }
-export function addItem(items: KardexItem[], kind: Kind, name: string) {
+export function newItem(kind: Kind, name: string, before?: Previous): KardexItem {
+  return {
+    class: kind,
+    name: clean(name),
+    initial: before?.units ?? 0,
+    initial_reason: '',
+    supplier: 0,
+    collections: 0,
+    other_branch: 0,
+    from_branch: null,
+    sold: 0,
+    sent: 0,
+    to_branch: null,
+    adjusted: 0,
+    adjusted_reason: '',
+    warranty: before?.warranty ?? 0,
+    loaned: before?.loaned ?? 0,
+  }
+}
+export function addItem(items: KardexItem[], kind: Kind, name: string, before?: Previous) {
   if (findSame(items, kind, name)) return items
-  return [
-    ...items,
-    {
-      class: kind,
-      name: clean(name),
-      initial: 0,
-      initial_reason: '',
-      supplier: 0,
-      collections: 0,
-      other_branch: 0,
-      from_branch: null,
-      sold: 0,
-      sent: 0,
-      to_branch: null,
-      adjusted: 0,
-      adjusted_reason: '',
-      warranty: 0,
-      loaned: 0,
-    },
-  ]
+  return [...items, newItem(kind, name, before)]
 }
 export type Problem = Partial<Model> & { code: string; message: string }
-export function problems(items: KardexItem[], previous: Balance[] | null) {
+export function problems(items: KardexItem[], previous: Previous[] | null) {
   const list: Problem[] = []
   const seen = new Set<string>()
   for (const i of items) {
@@ -128,7 +140,7 @@ export function salesCheck(items: KardexItem[], sales: Record<Kind, number> | nu
 function balanceKey(i: Model) {
   return i.class + ':' + kardexKey(i.name)
 }
-export function balanceChanges(items: KardexItem[], previous: Balance[] | null) {
+export function balanceChanges(items: KardexItem[], previous: Previous[] | null) {
   const changes: (Model & { from: number | null; to: number })[] = []
   if (!previous) return changes
   const balances = new Map(previous.map((i) => [balanceKey(i), i.units]))
@@ -145,16 +157,18 @@ export function balanceChanges(items: KardexItem[], previous: Balance[] | null) 
   return changes
 }
 
-export function refreshInitials(items: KardexItem[], previous: Balance[] | null) {
+export function refreshInitials(items: KardexItem[], previous: Previous[] | null) {
   const changes = balanceChanges(items, previous)
   const amounts = new Map(changes.map((i) => [balanceKey(i), i.to]))
-  let next = items.flatMap((i) => {
+  const next = items.flatMap((i) => {
     const initial = amounts.get(balanceKey(i))
     if (initial === undefined || clean(i.initial_reason) || i.initial === initial) return [i]
     if (
       !initial &&
       !income(i) &&
       !outgoing(i) &&
+      !i.warranty &&
+      !i.loaned &&
       !i.sold &&
       !i.adjusted_reason &&
       !i.from_branch &&
@@ -163,10 +177,8 @@ export function refreshInitials(items: KardexItem[], previous: Balance[] | null)
       return []
     return [{ ...i, initial }]
   })
-  for (const c of changes)
-    if (c.from === null) {
-      next = addItem(next, c.class, c.name)
-      next[next.length - 1]!.initial = c.to
-    }
+  const missing = new Set(changes.filter((c) => c.from === null).map(balanceKey))
+  for (const before of previous ?? [])
+    if (missing.has(balanceKey(before))) next.push(newItem(before.class, before.name, before))
   return next
 }

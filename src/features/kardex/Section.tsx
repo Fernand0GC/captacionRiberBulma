@@ -6,10 +6,12 @@ import { Equipment, AddEquipment } from './Equipment'
 import {
   finalOf,
   income,
+  kardexKey,
+  moved,
   outgoing,
   totals,
   findSame,
-  type Balance,
+  type Previous,
   type KardexItem,
   type Kind,
   type salesCheck,
@@ -23,13 +25,22 @@ export const titles: Record<Kind, string> = {
   minor: 'Electro menor',
   appliance_used: 'Electro usados',
 }
-const headings = ['Equipo', 'Inicial', 'Ingresos', 'Vendidos', 'Otras salidas', 'Final']
-const shortHeadings = ['Equipo', 'Inic.', 'Ingr.', 'Vend.', 'Otras', 'Final']
+const headings = [
+  'Equipo',
+  'Inicial',
+  'Ingresos',
+  'Vendidos',
+  'Otras salidas',
+  'Final',
+  'Garantía',
+  'Prestados',
+]
+const shortHeadings = ['Equipo', 'Inic.', 'Ingr.', 'Vend.', 'Otras', 'Final', 'G', 'P']
 type Props = {
   check: ReturnType<typeof salesCheck>[number]
   read: string
   items: KardexItem[]
-  previous: Balance[] | null
+  previous: Previous[] | null
   locked: boolean
   branches: Branch[]
   branch: number
@@ -62,18 +73,24 @@ export function Section({
   const [sort, setSort] = useState({ column: 0, desc: false })
   const all = items.flatMap((i, index) =>
     i.class === kind
-      ? [{ i, index, values: [i.name, i.initial, income(i), i.sold, outgoing(i), finalOf(i)] }]
+      ? [
+          {
+            i,
+            index,
+            values: [i.name, i.initial, income(i), i.sold, outgoing(i), finalOf(i), i.warranty, i.loaned],
+          },
+        ]
       : [],
   )
+  const balances =
+    previous && new Map(previous.filter((i) => i.class === kind).map((i) => [kardexKey(i.name), i]))
   const total = totals(items, kind)
   const rows = all
     .filter(
       ({ i, values, index }) =>
         index === selected ||
         (matchesAll(normalizeText(values.join(' ')), query) &&
-          (!moving ||
-            income(i) + outgoing(i) + i.sold > 0 ||
-            i.initial !== (findSame(previous ?? [], kind, i.name)?.units ?? 0)) &&
+          (!moving || moved(i, previous)) &&
           values.every((v, c) => !filters[c] || filters[c] === String(v))),
     )
     .sort((a, b) => {
@@ -96,7 +113,7 @@ export function Section({
       setFilters({ ...filters, [c]: v })
     }
     return (
-      <th key={c} className={c === 0 ? 'sticky left-0 z-10 bg-ink' : 'max-md:w-[14%]'}>
+      <th key={c} className={c === 0 ? 'sticky left-0 z-10 bg-ink' : undefined}>
         <ColumnFilter
           label={label + arrow}
           shortLabel={shortHeadings[c] + arrow}
@@ -137,12 +154,17 @@ export function Section({
         <>
           <div className="overflow-x-auto [container-type:inline-size]">
             <table className="w-full border-separate border-spacing-0 text-center text-sm tabular-nums max-md:table-fixed max-md:text-xs">
-              <thead className="bg-ink text-gold-light">
+              <colgroup>
+                <col />
+                <col span={5} className="max-md:w-[11%]" />
+                <col span={2} className="max-md:w-[8%]" />
+              </colgroup>
+              <thead className="bg-ink text-gold-light max-md:[&_button]:whitespace-normal">
                 <tr>{headings.map(header)}</tr>
               </thead>
               {rows.map(({ i, index, values }) => {
                 const active = selected === index
-                const before = active && previous ? (findSame(previous, kind, i.name)?.units ?? 0) : null
+                const before = balances && balances.get(kardexKey(i.name))
                 return (
                   <tbody key={index} id={'equipment-' + index}>
                     <tr
@@ -157,21 +179,28 @@ export function Section({
                           {i.name}
                         </button>
                       </td>
-                      {values.slice(1).map((v, c) => (
-                        <td
-                          key={c}
-                          className={
-                            'border-b border-ink/10 [overflow-wrap:anywhere] ' +
-                            (c === 4 && Number(v) < 0 ? 'font-bold text-rb-red' : '')
-                          }
-                        >
-                          {v}
-                        </td>
-                      ))}
+                      {values.slice(1).map((v, c) => {
+                        const held = c === 5 ? 'warranty' : c === 6 ? 'loaned' : null
+                        const yesterday = held && previous ? (before?.[held] ?? 0) : null
+                        return (
+                          <td
+                            key={c}
+                            className={
+                              'border-b border-ink/10 [overflow-wrap:anywhere] ' +
+                              (c === 4 && Number(v) < 0 ? 'font-bold text-rb-red' : '')
+                            }
+                          >
+                            {v}
+                            {yesterday !== null && yesterday !== v && (
+                              <small className="block text-ink/65">ayer {yesterday}</small>
+                            )}
+                          </td>
+                        )
+                      })}
                     </tr>
                     {active && (
                       <tr>
-                        <td className="p-0" colSpan={6}>
+                        <td className="p-0" colSpan={headings.length}>
                           <Equipment
                             item={i}
                             previous={before}
@@ -201,6 +230,8 @@ export function Section({
                     <td>{total.sold}</td>
                     <td>{total.outgoing}</td>
                     <td className={total.final < 0 ? 'text-rb-red' : undefined}>{total.final}</td>
+                    <td>{total.warranty}</td>
+                    <td>{total.loaned}</td>
                   </tr>
                 </tfoot>
               )}

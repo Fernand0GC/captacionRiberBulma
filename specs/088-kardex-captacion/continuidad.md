@@ -18,3 +18,13 @@ Evidencia: Vitest 1.250/1.250, tipos y lint 0, `qa/qa-total.cjs` 15/15, `qa/qa-k
 Solo pantalla, sin migraciones. Código: `reset.ts`, `print.ts`, `KardexPrint.tsx`, `KardexPage.tsx`, `index.css`. App local: puerto 5188.
 Caso que lo originó: en Verdolago cargaron las ventas del 30/12 en el 31/12. Arreglo puntual: `RB-union/borrar-borrador-kardex-verdolago-produccion.sql` (lo ejecuta el usuario; ensayado en local; no confirmado en producción).
 La hoja impresa está siempre en el DOM, oculta: en QA, buscar los textos de estado dentro de `main`.
+
+## D21 · Garantía y prestados, aparte y de un día al otro (2026-12-31)
+**PARCIAL**: terminada y probada en local; falta el sí del usuario para producción. Pedido de Jessica Cortez. Worktree `worktrees/captacion-union-mcp`, rama `feat/088-garantia-prestados`
+sobre `main` `c94873c`, **sin commit ni push** (los hace el usuario). Con migración: `20270108000100_kardex_held.sql`, aplicada en la base local. Pase: `pase/README.md`, sección D21 (base antes que app).
+Programó Codex (`codex/garantia-prestados.md`); pruebas, revisión y QA, Claude.
+Evidencia: Vitest 1.282/1.282, tipos, lint y build; pgTAP `kardex_088` 152/152, `kardex_held_088` 19/19, 089 38/38, resumen 087 40/40; `night_087` 83 y 14 rojos, igual que antes del cambio.
+Navegador: `qa-garantia` 21/21, `qa-total` 15/15, `qa-reinicio` 23/23, `qa-kardex` 51/51. La reversión deja las dos funciones idénticas.
+`kardex_088_test.sql` fallaba en local por `shipment_events` ajenos: ahora los limpia dentro de su transacción.
+«Ayer N» compara con el último cierre, que puede ser de un día anterior. Pendiente: teléfono e impresora reales y el visto bueno de Jessica en pantalla.
+App local: `npx vite --port 5189` con las variables de `captacionRiberBulma/.env.local`.

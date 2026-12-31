@@ -6,7 +6,9 @@ grant select on k to authenticated, service_role;
 delete from public.profile_branches where profile_id = '00000000-0000-4000-8000-000000000009';
 insert into public.profile_branches (profile_id, branch_id) values ('00000000-0000-4000-8000-000000000009', 5), ('00000000-0000-4000-8000-000000000009', 7);
 delete from public.kardex_daily; delete from public.riber_sales_daily; delete from public.riber_reads;
+delete from public.shipment_events where shipment_id in (select id from public.shipments where branch_id in (5, 7));
 delete from public.shipments where branch_id in (5, 7);
+delete from public.kardex_entry_events; delete from public.kardex_entries;
 
 create function pg_temp.falla(p_sql text) returns text language plpgsql as $$
 declare v_d text; v_m text; v_h text; begin
@@ -73,7 +75,7 @@ reset role;
 select tests.login_as('00000000-0000-4000-8000-000000000003');
 select is(jsonb_typeof(pg_temp.get(5, 2) -> 'unclosed_day'), 'null', 'un borrador anterior al último cerrado ya no se avisa');
 select is(jsonb_array_length(pg_temp.get(5) -> 'items'), 1, 'lo que quedó en cero no aparece');
-select is(pg_temp.get(5) #> '{items,0}', pg_temp.eq('TECNO SPARK 3 4-128', 4), 'inicial = final + garantía + prestados, con todas las claves');
+select is(pg_temp.get(5) #> '{items,0}', pg_temp.eq('TECNO SPARK 3 4-128', 4, '{"warranty":1,"loaned":1}'), 'inicial = final + garantía + prestados, que se arrastran (D21)');
 select is(pg_temp.get(5) #> '{can_edit}', 'true'::jsonb, 'la encargada llena hoy');
 select is(pg_temp.get(5) #> '{can_reopen}', 'false'::jsonb, 'la encargada no reabre');
 select is(pg_temp.get(5) #> '{in_report}', 'true'::jsonb, 'su sucursal está en el reporte');

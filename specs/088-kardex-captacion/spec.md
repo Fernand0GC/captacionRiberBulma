@@ -28,7 +28,7 @@ solo anota lo que se movió. La jefa y Gerencia lo ven cerrado en «Reporte de l
 - **D7 · Cuenta de Riber Bulma**, no la del artefacto:
   `final = inicial + ingresos − vendidos − enviados − ajustes − garantía − prestados`; saldo para mañana = `final + garantía + prestados`.
 - **D8 · Inicial precargado** del último kárdex cerrado de cualquiera de las dos aplicaciones. Cambiarlo pide motivo. El primero de una
-  sucursal es libre. Un equipo con saldo no se puede quitar. Garantía y prestados se anotan cada día, como en Riber Bulma.
+  sucursal es libre. Un equipo con saldo no se puede quitar. Garantía y prestados se arrastran (D21; antes se anotaban cada día).
 - **D9 · Las ventas del sistema se muestran al lado y avisan; no bloquean el cierre.** Se leen cada 30 minutos: una venta recién hecha
   dejaría a la sucursal sin poder cerrar.
 - **D10 · Usados**: el ingreso es «De cobros». En el resto, «De proveedor». «De otra sucursal» y «Enviados» piden cuál.
@@ -49,6 +49,12 @@ solo anota lo que se movió. La jefa y Gerencia lo ven cerrado en «Reporte de l
   hasta el siguiente cambio de equipos, porque un borrador no guarda historial.
 - **D19 · «Actualizar iniciales» avisa** si algún equipo que cambia ya tiene movimientos: podrían descontarse dos veces.
 - **D20 · Imprimir** (usuario, 2026-12-31): hoja con todos los equipos, sin importar filtros ni secciones plegadas, con el detalle de las salidas y el total por sección. Un borrador sale marcado «BORRADOR».
+- **D21 · Garantía y prestados, aparte y de un día al otro** (Jessica Cortez, aprobado por el usuario, 2026-12-31). No son salidas: el equipo sigue siendo de la sucursal.
+  - «Otras salidas» = enviados + ajuste. Garantía y Prestados tienen columna propia después del Final, en la tabla, el total y la hoja impresa. La cuenta del final (D7) no cambia.
+  - El día siguiente abre con la garantía y los prestados del último cierre; el inicial los incluye. Siguen así hasta que alguien los cambie a mano; al bajarlos, el equipo vuelve al final.
+  - Si el número difiere del último cierre, la tabla muestra «ayer N» debajo. Un borrador ya empezado no se modifica solo.
+  - Cuenta como movimiento que cambie la garantía o el préstamo, no que siga igual. «Empezar de nuevo» vuelve a los del último cierre. «Actualizar iniciales» no toca los de un equipo que ya está
+    en la lista, los trae en los que agrega y no borra un equipo en garantía o prestado.
 
 ## Historias y criterios
 
@@ -81,6 +87,14 @@ letras), equipo repetido, equipo con saldo quitado. Con diferencias contra el si
 **H7 · Imprimir (D20).** Botón «Imprimir» para quien puede ver el kárdex, abierto o cerrado. La hoja lleva sucursal, día, estado, quién cerró, secciones con equipos y observación;
 no lleva menú, botones ni filtros. Imprimir no crea ni cambia el kárdex.
 
+**H8 · Garantía y prestados (D21).**
+1. Dado inicial 1, cuando anota Garantía 1, queda Otras salidas 0, Final 0 y Garantía 1. Con Prestados, igual. Enviados y ajuste siguen en Otras salidas.
+2. El total suma Garantía y Prestados por separado.
+3. Dado ese kárdex cerrado, el día siguiente abre con Inicial 1, Garantía 1 y Final 0, y se puede cerrar sin tocar nada; el tercer día sigue igual.
+4. Cuando pone Garantía 0, el Final sube a 1, la tabla dice «ayer 1», y el día siguiente abre con Garantía 0.
+5. Si garantía más prestados supera lo disponible, el Final sale negativo en rojo y no deja cerrar.
+6. Las columnas tienen filtro y orden, y se leen a 360 px sin desplazarse de lado. Un kárdex cerrado sigue en solo lectura; los permisos no cambian (H5).
+
 ## Contratos (`supabase/migrations/20270105000100_kardex_entry.sql`)
 
 Clases: `phone`, `phone_used`, `major`, `minor`, `appliance_used`. Equipo guardado, siempre con estas claves:
@@ -91,7 +105,7 @@ enteros de 0 a 9999, `*_branch` id o null, motivos hasta 200 letras, nombre de 2
   `kardex_entry_events (id, day, branch_id, action close|reopen, at, actor, acting_by, reason, items)`.
 - `kardex_get(p_branch smallint, p_day date) → jsonb`: `{day, today, branch_id, in_report, status none|draft|closed, revision (0 si no hay), items, note, updated_by_name, updated_at, closed_by_name, closed_at, reopens,
   can_edit, can_reopen, previous {day, source, items:[{class,name,units}]}|null, unclosed_day|null, sales {clase:n}|null, sales_read_at, riber {status, closed_by, closed_at}|null, incoming:[{branch, class, name, units}], arrived {phones, appliances}, balance_changed}`.
-  Sin kárdex guardado, `items` viene armado desde `previous`.
+  Sin kárdex guardado, `items` viene armado desde `previous`. D21 (`20270108000100_kardex_held.sql`): cada equipo de `previous.items` suma `warranty` y `loaned`; `units` sigue siendo el total.
 - `kardex_catalog(p_branch smallint) → jsonb`: `[{class, name}]` de los últimos 60 días en todas las sucursales, sin repetidos.
 - `kardex_save(p_branch, p_day, p_revision int, p_items jsonb, p_note text) → {revision, updated_at}`: borrador; admite negativos y campos sin completar.
 - `kardex_close(p_branch, p_day, p_revision int, p_items jsonb, p_note text) → {revision, closed_at}`: guarda y cierra en una transacción.

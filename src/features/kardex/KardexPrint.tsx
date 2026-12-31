@@ -11,10 +11,10 @@ const headings = [
   'Ingresos',
   'Vendidos',
   'Enviados',
-  'Garantía',
-  'Prestados',
   'Ajuste',
   'Final',
+  'Garantía',
+  'Prestados',
 ]
 
 type Props = Draft & { branch: string; branches: Branch[]; day: string; status: string }
