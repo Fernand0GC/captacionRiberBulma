@@ -1,3 +1,11 @@
+import { formatDay } from '@/features/transit/logic'
+
+export function cutoverNotice(today: string, lastDay: string): string | null {
+  return today > lastDay
+    ? `Falta conectar el sistema nuevo. Los datos llegan hasta el ${formatDay(lastDay)}.`
+    : null
+}
+
 export const labels = {
   phone: 'Celular nuevo',
   phone_used: 'Celular seminuevo',

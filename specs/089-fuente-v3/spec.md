@@ -1,7 +1,7 @@
 # Especificación: el Reporte de la noche lee del sistema nuevo (v3)
 
 **Rama**: `feat/089-fuente-v3` (worktree `RB-union/worktrees/captacion-union-mcp`) · **Creada**: 2026-12-31 ·
-**Estado**: Paso 1 aprobado por el usuario (2026-12-31, «si te doy mi si») y en desarrollo. **v3 en pausa por decisión del usuario (2026-12-31): por ahora solo las fuentes de hoy.** Vigente: paso 1.
+**Estado**: Paso 1 implementado en local (2026-12-31): base 38/38, lógica 1.246/1.246, navegador 13/13 y repetición de 087 y 088 (51/51 cada una), ensayo de pase y reversión correcto. **Falta el sí del usuario para producción** (`pase/README.md`). **v3 en pausa por decisión del usuario (2026-12-31): por ahora solo las fuentes de hoy.** Vigente: paso 1.
 
 **Origen**: riesgo «14/01/2027» de la spec 087. Pedido del usuario, 2026-12-31.
 

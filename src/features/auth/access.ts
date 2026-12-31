@@ -80,6 +80,10 @@ export function canSeeNight(p: Who): boolean {
   return GLOBAL_ROLES.includes(p.role) || p.role === 'sales_lead'
 }
 
+export function canChangeNightCutover(p: Who): boolean {
+  return GLOBAL_ROLES.includes(p.role)
+}
+
 export function canFillKardex(p: Who): boolean {
   return BRANCH_LEAD_ROLES.includes(p.role)
 }

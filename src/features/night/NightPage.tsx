@@ -5,7 +5,10 @@ import { supabase } from '@/lib/supabase'
 import { Button } from '@/ui/Button'
 import { PageTitle } from '@/ui/PageTitle'
 import { formatWhen } from '@/features/transit/logic'
-import { hasKardex, selectScope, type NightData, type Comparison, type Kardex } from './logic'
+import { canChangeNightCutover } from '@/features/auth/access'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { CutoverSetting } from './CutoverSetting'
+import { cutoverNotice, hasKardex, selectScope, type NightData, type Comparison, type Kardex } from './logic'
 import { ReportView } from './ReportView'
 import { ComparisonView } from './ComparisonView'
 import { KardexView } from './KardexView'
@@ -27,6 +30,7 @@ function useReading<K extends keyof Responses>(name: K, day: string, branch?: nu
   })
 }
 export function NightPage() {
+  const { profile } = useAuth()
   const { search, change } = useNightSearch()
   const today = laPazDate(new Date())
   const date = search.dia
@@ -41,6 +45,7 @@ export function NightPage() {
   const tab = search.vista === 'comparativas' || search.vista === 'kardex' ? search.vista : 'reporte'
   const query = useReading('night_report', day)
   const data = query.data
+  const notice = data && cutoverNotice(data.today, data.last_day)
   const branch = data?.branches.find((b) => String(b.id) === search.sucursal)?.id
   const report = useMemo(() => data && selectScope(data, branch), [data, branch])
   const comparison = useReading('night_comparison', day, branch, !!data && tab === 'comparativas')
@@ -71,6 +76,7 @@ export function NightPage() {
       setDownloadError(true)
     }
   }
+  const afterCutover = data && day > data.last_day
   const hasReading = report?.rows.some((r) => !r.noData)
   return (
     <main className="mx-auto grid min-w-0 max-w-screen-2xl grid-cols-1 gap-4 p-3 [overflow-wrap:anywhere] sm:p-6">
@@ -128,7 +134,8 @@ export function NightPage() {
           </button>
         ))}
       </nav>
-      {report?.disconnected && <p role="alert">Falta conectar el sistema nuevo.</p>}
+      {data && profile && canChangeNightCutover(profile) && <CutoverSetting lastDay={data.last_day} />}
+      {notice && <p role="alert">{notice}</p>}
       {report?.oldest && <p>Leído a las {formatWhen(report.oldest).slice(-5)} · La Paz</p>}
       {report?.failed && !failedRefresh && (
         <p role="alert">
@@ -147,10 +154,10 @@ export function NightPage() {
         </p>
       )}
       {active.some((q) => q.isLoading) && <p role="status">Cargando…</p>}
-      {report && !hasReading && (
+      {report && !hasReading && !afterCutover && (
         <p>{day === today ? 'Todavía no hay lectura de hoy.' : 'No se guardó el reporte de ese día.'}</p>
       )}
-      {report && tab === 'reporte' && hasReading && <ReportView report={report} />}
+      {report && tab === 'reporte' && (hasReading || afterCutover) && <ReportView report={report} />}
       {report && tab === 'comparativas' && comparison.data && (
         <ComparisonView report={report} data={comparison.data} />
       )}
