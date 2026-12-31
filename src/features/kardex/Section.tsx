@@ -7,6 +7,7 @@ import {
   finalOf,
   income,
   outgoing,
+  totals,
   findSame,
   type Balance,
   type KardexItem,
@@ -64,6 +65,7 @@ export function Section({
       ? [{ i, index, values: [i.name, i.initial, income(i), i.sold, outgoing(i), finalOf(i)] }]
       : [],
   )
+  const total = totals(items, kind)
   const rows = all
     .filter(
       ({ i, values, index }) =>
@@ -188,8 +190,29 @@ export function Section({
                   </tbody>
                 )
               })}
+              {all.length > 0 && (
+                <tfoot className="bg-sand font-bold [overflow-wrap:anywhere]">
+                  <tr>
+                    <th scope="row" className="sticky left-0 bg-sand p-1 text-left md:p-3">
+                      Total
+                    </th>
+                    <td>{total.initial}</td>
+                    <td>{total.income}</td>
+                    <td>{total.sold}</td>
+                    <td>{total.outgoing}</td>
+                    <td className={total.final < 0 ? 'text-rb-red' : undefined}>{total.final}</td>
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
+          {rows.length < all.length && (
+            <p className="p-3 text-sm">
+              {all.length === 1
+                ? 'El total incluye el único equipo de la sección, aunque no se vea.'
+                : `El total incluye los ${all.length} equipos de la sección, también los que no se ven.`}
+            </p>
+          )}
           {!rows.length && <p className="p-3 text-sm">Sin equipos para mostrar.</p>}
           {!locked && (
             <Button className="m-2" variant="secondary" onClick={() => setAdding(true)}>

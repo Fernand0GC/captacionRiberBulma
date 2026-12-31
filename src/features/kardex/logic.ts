@@ -22,6 +22,19 @@ export const income = (i: KardexItem) => i.supplier + i.collections + i.other_br
 export const outgoing = (i: KardexItem) => i.sent + i.adjusted + i.warranty + i.loaned
 export const finalOf = (i: KardexItem) => i.initial + income(i) - i.sold - outgoing(i)
 export const tomorrow = (i: KardexItem) => finalOf(i) + i.warranty + i.loaned
+export function totals(items: KardexItem[], kind: Kind) {
+  const total = { initial: 0, income: 0, sold: 0, outgoing: 0, final: 0 }
+  for (const i of items) {
+    if (i.class !== kind) continue
+    total.initial += i.initial
+    total.income += income(i)
+    total.sold += i.sold
+    total.outgoing += outgoing(i)
+    total.final += finalOf(i)
+  }
+  return total
+}
+
 export const clean = (v: string) => v.trim().replace(/\s+/g, ' ')
 function tokens(name: string) {
   const plain = name.toLowerCase().replace(/[áéíóúüñ]/g, (c) => 'aeiouun'.charAt('áéíóúüñ'.indexOf(c)))

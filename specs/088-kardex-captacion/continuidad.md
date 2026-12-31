@@ -8,3 +8,7 @@
 - Si otra sesión carga la máquina, los recorridos fallan al ingresar: esperar y repetir.
 - Los datos demo de la 088 borran el estado «Falta» que usa el QA de la 087: recargar los de la 087 antes de correrlo.
 - Pendiente: validar con Jessica D9 (la diferencia con ventas avisa, no bloquea) y D5 (encargada: hoy y ayer).
+
+## D17 · Fila «Total» (2026-12-31)
+**PARCIAL**: terminada en local, rama `feat/088-total-kardex`, sin push. Falta el sí del usuario para producción. Solo pantalla: sin migraciones; se vuelve atrás con la app anterior.
+Evidencia: Vitest 1.250/1.250, tipos y lint 0, `qa/qa-total.cjs` 15/15, `qa/qa-kardex.cjs` 51/51, 114,42 KB de 170.
