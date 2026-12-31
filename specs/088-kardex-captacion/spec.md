@@ -39,6 +39,9 @@ solo anota lo que se movió. La jefa y Gerencia lo ven cerrado en «Reporte de l
   un día ya cerrado muestra el aviso, también en el Reporte de la noche. No se recalcula solo.
 - **D16 · Lo no guardado queda en el teléfono** (por persona, sucursal y día) hasta que la base lo confirme, y se recupera al volver a abrir.
 - **D13 · Solo cantidades**: sin precios, clientes, series ni forma de pago (esa ya viene del sistema).
+- **D17 · Total por sección** (pedido y aprobado por el usuario, 2026-12-31). Fila «Total» al final de cada tabla: Inicial, Ingresos, Vendidos, Otras salidas y
+  Final. No se suman clases distintas. Suma todos los equipos de la sección aunque haya búsqueda, filtros o «solo movidos»; si esconden filas, una nota lo dice.
+  Cambia al escribir y también se ve en los cerrados. Sin equipos no hay fila. Solo pantalla: la base no cambia.
 - **D14 · «En cobros»** sigue en Metas › Ventas del día. **Estrategias** sigue como en la 086: encargada y supervisor solo ven (usuario).
 
 ## Historias y criterios
